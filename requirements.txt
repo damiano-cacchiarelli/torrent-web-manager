@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+qbittorrent-api
+sqlalchemy
+aiosqlite
+pydantic
+guessit
+tmdbsimple

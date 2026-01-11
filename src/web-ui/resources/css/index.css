@@ -1,0 +1,17 @@
+:root {
+    /* accessible everywhere */
+    --ms-color: #c4c7cc;
+}
+
+tr {
+    margin-bottom: 15px;
+    margin-top: 15px;
+}
+
+#contracts-table td {
+    cursor: pointer;
+}
+
+#ms {
+    color: var(--ms-color);
+}

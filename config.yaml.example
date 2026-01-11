@@ -1,0 +1,13 @@
+# General app settings
+app_name: "Torrent Web Manager"
+log_level: "INFO"
+version: "0.1.0"
+
+# List of Torrent instances
+instances:
+  - name: "QBIT_HOME"
+    type: "QBITTORRENT"
+    host: "http://192.168.1.10"
+    port: 8080
+    username: "username"
+    password: "${EXAMPLE_QBIT_SECRET}"
