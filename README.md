@@ -38,7 +38,7 @@ The application never accesses the filesystem directly, ensuring seeding is alwa
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
-uvicorn backend.main:app --reload
+uvicorn src.main:app --reload
 ```
 Open: http://localhost:8000
 
