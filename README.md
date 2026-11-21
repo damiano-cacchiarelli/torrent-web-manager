@@ -8,6 +8,10 @@ clients (e.g. Transmission, Deluge) through a common abstraction layer.
 
 The application never accesses the filesystem directly, ensuring seeding is always preserved.
 
+## Documentation
+
+See the [product wiki](docs/wiki/README.md) for features, actors, use cases, and acceptance criteria.
+
 ## Features
 
 - Unified torrent dashboard (status, category, progress)
