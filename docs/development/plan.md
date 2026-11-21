@@ -1,0 +1,71 @@
+# Development plan
+
+Implement the seven features and use cases in the product wiki for one configured qBittorrent instance. Preserve the shared torrent client interface, API-mediated file operations, SQLite persistence, and the single FastAPI service. [Product requirements](../wiki/features.md)
+
+## Code baseline
+
+The baseline is commit `91d3abe619d840b2664af1f2ba2e7667cbb9db80`. These observations come from reading the repository. Runtime verification is part of S01.
+
+| Area | Existing implementation | Work to complete |
+| --- | --- | --- |
+| Startup | FastAPI mounts `/api` and serves `src/web-ui`. | Verify clean installation. `src/config.py` imports `yaml` and `dotenv`, which are absent from the direct dependency list. |
+| Configuration | YAML supports a list of named instances and environment variable secrets. | Surface configuration and connection failures, apply the configured timeout, and replace the frontend's hardcoded `QBIT_HOME` selection. |
+| Client abstraction | The adapter lists torrents and files, adds torrents, and requests rechecks. | Define reliable errors and outcomes. Verify rename signatures and add folder and reseeding operations. |
+| API | List, detail, add, and recheck routes exist. | Handle missing torrents, rejected operations, and upstream errors consistently. Add the missing feature endpoints. |
+| Dashboard | The table displays name, progress, raw state, and category. | Add search, combined filters, refresh controls, empty and error states, and freshness information. |
+| Torrent details | File list, save path, refresh, and recheck controls exist. | Track operation outcomes and implement rename previews and reseeding. File names are currently inserted as HTML strings. |
+| Addition | The API passes `magnet` to the adapter and returns `status: ok`. | Interpret the client result and provide the input form and actionable feedback. |
+| Media tasks | SQLite dependencies and a zero-byte tracked `database.db` exist. | Implement schema initialization, transactions, API, and UI. |
+| Verification | The repository has no test directory or automated workflow. | Establish focused checks for integration boundaries and the seven user workflows. |
+
+Source entry points are identified in each step. Preserve existing routes and configured instance names as their behavior is strengthened.
+
+## Development sequence
+
+The tracker stores the dependency graph and live statuses. The sequence below supplies the implementation rationale. [Tracker](tracker.json)
+
+| Step | Deliverable | Purpose |
+| --- | --- | --- |
+| [S01](steps/S01-baseline.md) | Reproducible environment and compatibility evidence | Verify startup and settle API behavior that affects later operations. |
+| [S02](steps/S02-connection.md) | Reliable configuration and connection handling | Make the configured instance available to the UI and expose failures. |
+| [S03](steps/S03-api-contracts.md) | Stable API and adapter contracts | Establish consistent validation, errors, and torrent state handling. |
+| [S04](steps/S04-ui-foundation.md) | Shared UI request and feedback handling | Give all workflows consistent loading, error, and rendering behavior. |
+| [S05](steps/S05-dashboard.md) | Searchable, filterable dashboard | Complete the torrent consultation workflow. |
+| [S06](steps/S06-add-torrent.md) | Torrent addition from the browser | Complete magnet and URL submission with truthful feedback. |
+| [S07](steps/S07-recheck.md) | Observable recheck workflow | Establish progress and outcome handling reused by reseeding. |
+| [S08](steps/S08-renaming.md) | File and folder rename preview | Complete client-mediated renaming with confirmation. |
+| [S09](steps/S09-reseeding.md) | Assisted reuse of existing data | Implement the verified client-side location and recheck sequence. |
+| [S10](steps/S10-task-storage.md) | Persistent media task API | Add the task schema, transactional storage, and validation. |
+| [S11](steps/S11-task-ui.md) | Media task interface | Complete creation, listing, and completion in the browser. |
+| [S12](steps/S12-integration.md) | Integrated validation and operational documentation | Verify the complete workflows and a reproducible setup. |
+
+S10 can begin after S03. S05, S06, S07, and S08 can progress after S04, subject to the dependencies in the tracker. S09 follows S07 to reuse observable integrity checking. It can also reuse client path handling from S08 when available. Integrate and verify each completed step before dependent work proceeds.
+
+## Requirement coverage
+
+| Feature and use case | Actors | Primary implementation | Supporting work |
+| --- | --- | --- | --- |
+| F-01 / UC-01 connection | A-02, A-03 | S02 | S01, S03, S04, S12 |
+| F-02 / UC-02 dashboard | A-01, A-03 | S05 | S03, S04, S12 |
+| F-03 / UC-03 addition | A-01, A-03 | S06 | S01, S03, S04, S12 |
+| F-04 / UC-04 renaming | A-01, A-03 | S08 | S01, S03, S04, S12 |
+| F-05 / UC-05 reseeding | A-01, A-03 | S09 | S01, S03, S07, S12 |
+| F-06 / UC-06 recheck | A-01, A-03 | S07 | S01, S03, S04, S12 |
+| F-07 / UC-07 media tasks | A-01 | S10, S11 | S03, S04, S12 |
+
+## Verification approach
+
+Use isolated adapter responses for error and state sequences, FastAPI boundary checks for route behavior, and browser walkthroughs for user flows. Exercise file and location operations against disposable torrent data on a test qBittorrent instance. The tests added during implementation should cover the specific regressions and failure modes listed in each step.
+
+Verification covers empty data, upstream failures, stale responses, duplicate submissions, missing torrents, partial completion, and persisted data after restart. Record the exact supported Python, qBittorrent, Web API, and wrapper versions in S01 and repeat the integrated workflows against that combination in S12.
+
+## Completion criteria
+
+- Each of the seven use cases has passing acceptance evidence through its normal browser entry point.
+- Configuration and upstream failures are visible, and accepted asynchronous requests have distinguishable progress and outcomes.
+- File and folder operations are performed by qBittorrent, and renamed or reused complete data can still be located for seeding.
+- Media tasks retain saved values across page reloads and service restarts and remain available while qBittorrent is offline.
+- A clean installation can run the single FastAPI service using the documented commands and configuration.
+- Tracker statuses, step records, technical decisions, and product documentation agree with the delivered behavior.
+
+Multiple-instance management, additional torrent clients, bulk actions, external metadata, and automation are recorded as potential extensions in the wiki. Add development steps when those capabilities enter the requested scope. [Potential extensions](../wiki/features.md#potential-extensions)

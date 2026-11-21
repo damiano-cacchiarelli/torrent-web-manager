@@ -1,8 +1,7 @@
-fastapi
-uvicorn[standard]
-qbittorrent-api
-sqlalchemy
-aiosqlite
-pydantic
-guessit
-tmdbsimple
+fastapi==0.128.0
+uvicorn==0.40.0
+qbittorrent-api==2025.11.1
+SQLAlchemy==2.0.45
+pydantic==2.12.5
+PyYAML==6.0.3
+python-dotenv==1.2.1

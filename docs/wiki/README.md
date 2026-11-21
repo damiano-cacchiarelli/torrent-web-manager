@@ -9,3 +9,5 @@ Torrent Web Manager is a web dashboard for managing torrents through official cl
 - [Use cases](use-cases.md) defines workflows, error handling, and observable acceptance criteria.
 
 For the project overview and local development setup, see the [project README](../../README.md).
+
+For implementation sequencing and progress, see the [development plan](../development/README.md).

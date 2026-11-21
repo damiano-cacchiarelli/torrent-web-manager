@@ -1,42 +1,14 @@
 import os
 import re
-import yaml
-from typing import List, Optional
-from pydantic import BaseModel, Field, SecretStr
-from dotenv import load_dotenv
 from enum import Enum
+from pathlib import Path
+from urllib.parse import urlsplit
 
-# 1. Load environment variables from .env file immediately
+import yaml
+from dotenv import load_dotenv
+from pydantic import BaseModel, Field, SecretStr, ValidationError, field_validator, model_validator
+
 load_dotenv()
-
-
-# --- Helper: YAML Environment Variable Resolver ---
-def env_var_constructor(loader, node):
-    """
-    Custom YAML constructor that looks for patterns like ${VAR_NAME}
-    and replaces them with the actual environment variable value.
-    """
-    value = loader.construct_scalar(node)
-    # Regex to find ${VARIABLE}
-    pattern = re.compile(r"\$\{(\w+)\}")
-
-    match = pattern.fullmatch(value)
-    if match:
-        var_name = match.group(1)
-        # Get from OS env, return None if missing (or raise error)
-        return os.environ.get(var_name, None)
-    return value
-
-
-# Register the constructor with PyYAML to handle strings implicitly
-# This allows it to scan all string values for the ${} pattern
-yaml.add_implicit_resolver(
-    "!env_var", re.compile(r"\$\{(\w+)\}"), None, yaml.SafeLoader
-)
-yaml.add_constructor("!env_var", env_var_constructor, yaml.SafeLoader)
-
-
-# --- Pydantic Models (The Structure) ---
 
 
 class TorrentClientType(str, Enum):
@@ -44,44 +16,100 @@ class TorrentClientType(str, Enum):
 
 
 class TorrentInstanceConf(BaseModel):
-    name: str
+    name: str = Field(min_length=1)
     type: TorrentClientType
     host: str
-    port: int = 8080  # Default value
-    username: str
-    password: Optional[SecretStr] = None  # SecretStr hides value in logs
-    timeout: int = 30
+    port: int = Field(default=8080, ge=1, le=65535)
+    username: str = Field(min_length=1)
+    password: SecretStr
+    timeout: int = Field(default=30, ge=1, le=300)
+
+    @field_validator("name", "username")
+    @classmethod
+    def trim_name(cls, value):
+        if not value.strip():
+            raise ValueError("Required value")
+        return value.strip()
+
+    @field_validator("host")
+    @classmethod
+    def validate_host(cls, value):
+        value = value.strip().rstrip("/")
+        if "://" not in value:
+            value = "http://" + value
+        parts = urlsplit(value)
+        if (parts.scheme not in {"http", "https"} or not parts.hostname or parts.username is not None
+                or parts.password is not None or parts.path or parts.query or parts.fragment
+                or parts.port is not None or any(c.isspace() for c in value)):
+            raise ValueError("Use an HTTP(S) host and configure the port separately")
+        return value
+
+    @field_validator("password")
+    @classmethod
+    def nonempty_secret(cls, value):
+        if not value.get_secret_value():
+            raise ValueError("Password required")
+        return value
+
+
+class ConfigurationError(ValueError):
+    pass
+
+
+def resolve_reference(value):
+    if isinstance(value, dict):
+        return {key: resolve_reference(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [resolve_reference(item) for item in value]
+    match = re.fullmatch(r"\$\{(\w+)\}", value) if isinstance(value, str) else None
+    if match:
+        result = os.getenv(match[1])
+        if not result:
+            raise ConfigurationError(f"Set the environment variable {match[1]} and restart the service.")
+        return result
+    return value
 
 
 class Settings(BaseModel):
-    app_name: str = "-"
-    log_level: str = "-"
-    version: str = "-"
-    instances: List[TorrentInstanceConf] = []
+    app_name: str = "Torrent Web Manager"
+    log_level: str = "INFO"
+    version: str = "0.1.0"
+    instances: list[TorrentInstanceConf] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def distinct_instances(self):
+        names = [instance.name for instance in self.instances]
+        if len(names) != len(set(names)):
+            raise ConfigurationError("Instance names must be unique.")
+        return self
 
     @classmethod
-    def load(cls, path: str = "config.yaml") -> "Settings":
-        if not os.path.exists(path):
-            raise FileNotFoundError(f"Config file not found at: {path}")
+    def load(cls, path="config.yaml"):
+        try:
+            raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+            settings = cls.model_validate(resolve_reference(raw))
+        except (OSError, UnicodeError):
+            raise ConfigurationError("Cannot read configuration. Copy config.yaml.example to config.yaml and restart.") from None
+        except yaml.YAMLError:
+            raise ConfigurationError("Invalid YAML in the configuration file.") from None
+        except ValidationError as exc:
+            error = exc.errors(include_input=False)[0]
+            field = ".".join(map(str, error["loc"])) or "instances"
+            raise ConfigurationError(f"Invalid configuration. Check {field} and the example configuration.") from None
+        if not settings.instances:
+            raise ConfigurationError("Configure at least one qBittorrent instance and restart.")
+        return settings
 
-        with open(path, "r") as f:
-            # We use SafeLoader which we patched above to handle env vars
-            data = yaml.safe_load(f)
-
-        # Validate and return the Settings object
-        return cls(**data)
-
-    def get_client_by_name(self, client_name: str) -> TorrentInstanceConf | None:
-        return next((c for c in self.instances if c.name == client_name), None)
+    def get_client_by_name(self, client_name):
+        return next((client for client in self.instances if client.name == client_name), None)
 
     def get_version(self):
         return {"app_name": self.app_name, "version": self.version}
 
 
-# Create a singleton instance to use everywhere
+configuration_error = None
 try:
-    config = Settings.load()
-except Exception as e:
-    print(f"Error loading config: {e}")
-    # Fallback or exit
+    config = Settings.load(os.getenv("TWM_CONFIG", "config.yaml"))
+except ConfigurationError as exc:
     config = Settings()
+    configuration_error = str(exc)

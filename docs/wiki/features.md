@@ -35,6 +35,7 @@ Users can create, view, and complete tasks in the `Files`, `Movies`, `TV Series`
 - The dashboard displays the time of the last successful refresh once data is available and reports any subsequent refresh failure.
 - For operations that take time, the dashboard shows progress and the outcome when available. For a recheck, it distinguishes an accepted request from a completed check.
 - File and folder operations use the official qBittorrent Web API. Reseeding paths refer to locations accessible from the machine or container running qBittorrent.
+- A check that finishes between observations has an unconfirmed outcome. Location changes can move existing files and switch the torrent to manual management. The confirmation screen identifies the current and proposed paths before requesting the change.
 - FastAPI serves the frontend and backend as one service. Torrent operations go through a common client interface.
 
 ## Potential extensions

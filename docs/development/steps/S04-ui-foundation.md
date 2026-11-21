@@ -1,0 +1,47 @@
+# S04 Shared UI behavior
+
+## Goal
+
+Give the browser workflows reliable configuration, request handling, feedback, and rendering. [Shared requirements](../../wiki/features.md#shared-requirements)
+
+## Context and entry points
+
+The UI uses Bootstrap and jQuery. The dashboard and shared torrent details show inline loading and failure messages, and detail actions report their outcome near the selected torrent. [Browser API](../../../src/web-ui/resources/js/api.js), [utilities](../../../src/web-ui/resources/js/utils.js), [dashboard script](../../../src/web-ui/resources/js/index.js), [detail script](../../../src/web-ui/resources/js/torrent-details.js), [dashboard](../../../src/web-ui/index.html), [details](../../../src/web-ui/torrent-details.html)
+
+Apply the shared visual and interaction rules when adding browser workflows. [Interface guide](../ui-guide.md)
+
+## Implementation tasks
+
+- [x] Load the active instance from S02 and pass its identity consistently through list, detail, and action requests.
+- [x] Reuse the existing request functions and extend their error handling to show the messages defined in S03.
+- [x] Add inline loading, empty, success, and error feedback with labeled controls and keyboard-accessible actions.
+- [x] Render torrent names, paths, categories, and file names as text, including markup-like characters. Replace the interpolated file-name HTML.
+- [x] Preserve the last successful data and timestamp after failed refreshes. Handle missing or invalid torrent identifiers with a useful page state.
+- [x] Prevent stale responses from replacing newer results and duplicate clicks from creating overlapping mutations. Stop action polling when the relevant view is left.
+- [x] Reuse current Bootstrap and JavaScript assets where practical and document any dependency changes needed for the workflows.
+- [x] Apply the shared Slate Blue theme to the dashboard and details. Provide light, dark, and system appearances and keep torrent data readable at mobile widths.
+
+## Validation
+
+Walk through loading, empty, disconnected, failed refresh, and missing torrent states. Check text containing HTML-like characters, long names, keyboard navigation, and a narrow viewport. Simulate out-of-order responses and confirm the most recent requested view is preserved.
+
+## Completion criteria
+
+- Dashboard and detail requests use the configured instance.
+- Failed requests provide visible feedback and retain useful previous data.
+- Client-supplied text is safely rendered and controls are usable with the keyboard.
+
+## Implementation record
+
+- **Changed files** — `src/web-ui/resources/js/api.js`, `utils.js`, `index.js`, `torrent-details.js` and the shared pages use native fetch, named instances, local feedback and cancellable reads.
+- **Validation** — Chrome exercised failure recovery and last-good data. Markup-like names and titles appeared as text. Both theme modes and system appearance worked across pages. Layout checks covered 320, 390, 689, 690 and 1200 pixels.
+- **Decisions and deviations** — Native controls, the existing Slate Blue stylesheet and local scripts keep the workbench usable without external asset servers.
+- **Follow-up** — Repeat layout and keyboard checks for new shared controls.
+- **Next action** — Retain these checks in the integrated S12 walkthrough.
+
+### Work history
+
+- 2026-11-21 — Applied the Slate Blue theme to the dashboard and torrent details in light and dark appearances.
+- 2026-11-21 — Shared the detail view between the desktop inspector and the standalone page, with local loading and action feedback.
+- 2026-11-21 — Recorded the approved Slate Blue workbench and shared rules for future screens. Verified the guide links and all ten light and dark color roles against the stylesheet. [Interface guide](../ui-guide.md)
+- 2026-11-21 — Implemented and verified the scope above in the working tree.

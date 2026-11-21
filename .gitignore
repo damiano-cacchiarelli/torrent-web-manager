@@ -11,6 +11,8 @@
 *.sln.docstates
 *.env
 config.yaml
+media-tasks.sqlite3*
+.venv*/
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
