@@ -2,6 +2,8 @@
 
 Torrent Web Manager serves a torrent dashboard and a persistent media task list from one FastAPI process. It operates on the first configured qBittorrent instance through its Web API. The desktop workbench keeps the list and selected torrent side by side. Phones open the same inspector on a dedicated page.
 
+> This project's code was written with the assistance of artificial intelligence (AI).
+
 ## Run with Docker Compose
 
 After the first GHCR publication, copy `compose.yaml`, `config.yaml.example` and `.env.example` to the host. Create `config.yaml` and `.env` from the examples. Set the qBittorrent credentials and a host address reachable from inside the container. A qBittorrent container on the same Docker network can be reached by its service name.
