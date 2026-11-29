@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Torrent details · Torrent Web Manager</title>
+    <link rel="icon" href="resources/data/favicon.ico">
+    <script src="resources/js/theme.js"></script>
+    <link rel="stylesheet" href="resources/css/index.css">
+</head>
+<body>
+    <header class="app-header">
+        <div class="app-width app-header-content">
+            <a class="app-brand" href="/"><span class="app-mark" aria-hidden="true">↓</span> Torrent Web Manager</a>
+            <nav aria-label="Workspace">
+                <a href="/">Torrents</a>
+                <a href="tasks.html">Media tasks</a>
+            </nav>
+            <label class="theme-control"><span aria-hidden="true">Appearance</span>
+                <select aria-label="Appearance" data-theme-appearance>
+                    <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
+                </select>
+            </label>
+        </div>
+    </header>
+    <main class="app-width app-content detail-page">
+        <a href="/" class="app-back">← Torrents</a>
+        <div data-torrent-details></div>
+    </main>
+    <script src="resources/js/utils.js"></script>
+    <script src="resources/js/api.js"></script>
+    <script src="resources/js/torrent-details.js"></script>
+</body>
+</html>

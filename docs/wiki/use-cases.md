@@ -1,0 +1,155 @@
+# Use cases
+
+[Wiki home](README.md) · [Features](features.md) · [Actors](actors.md)
+
+UC-02 through UC-06 assume a configured connection to qBittorrent. UC-07 requires only a running Torrent Web Manager service.
+
+## UC-01 Connect to qBittorrent
+
+- **Primary actor** [Administrator](actors.md#a-02-administrator)
+- **Supporting system** [qBittorrent](actors.md#a-03-qbittorrent)
+- **Feature** [F-01 qBittorrent connection](features.md#f-01-qbittorrent-connection)
+
+**Main flow**
+
+1. The administrator configures the instance address, port, and credentials. [Example configuration](../../config.yaml.example)
+2. The administrator starts Torrent Web Manager and opens the dashboard.
+3. The app authenticates with qBittorrent and loads its torrents.
+
+**Exception**
+
+If the instance is unreachable or rejects authentication, the dashboard reports a connection failure.
+
+**Acceptance criteria**
+
+- A valid configuration loads the specified instance's torrent list.
+- A connection failure and a successfully loaded empty list produce distinct dashboard states.
+
+## UC-02 Browse torrents
+
+- **Primary actor** [User](actors.md#a-01-user)
+- **Supporting system** [qBittorrent](actors.md#a-03-qbittorrent)
+- **Feature** [F-02 Torrent dashboard](features.md#f-02-torrent-dashboard)
+
+**Main flow**
+
+1. The user opens the dashboard and reviews each torrent's name, status, category, and progress.
+2. The user searches by name, applies category or status filters, or opens a status view.
+3. The user refreshes the dashboard to retrieve current data.
+
+**Exception**
+
+If a refresh fails, the dashboard reports the failure and retains the time of the last successful refresh, when available.
+
+**Acceptance criteria**
+
+- Combined search and filters display only matching torrents. Status views show torrents in the selected state.
+- A successful refresh updates the data and the timestamp.
+
+## UC-03 Add a torrent
+
+- **Primary actor** [User](actors.md#a-01-user)
+- **Supporting system** [qBittorrent](actors.md#a-03-qbittorrent)
+- **Feature** [F-03 Torrent addition](features.md#f-03-torrent-addition)
+
+**Main flow**
+
+1. The user submits a magnet link or a torrent URL.
+2. The app sends the link to qBittorrent and displays the request outcome.
+3. The torrent appears on the dashboard once qBittorrent includes it in its torrent list.
+
+**Exception**
+
+If the link is invalid or the request is rejected, the app shows the error and lets the user edit and resubmit the link.
+
+**Acceptance criteria**
+
+- A valid magnet link and a valid torrent URL each add the corresponding torrent to qBittorrent.
+- A rejected request displays an error.
+
+## UC-04 Rename a file or folder
+
+- **Primary actor** [User](actors.md#a-01-user)
+- **Supporting system** [qBittorrent](actors.md#a-03-qbittorrent)
+- **Feature** [F-04 Assisted renaming](features.md#f-04-assisted-renaming)
+
+**Main flow**
+
+1. The user opens a torrent's details and selects a file or folder.
+2. The user compares the current and proposed names, edits the proposal if needed, and confirms the change.
+3. The app requests the rename through qBittorrent and refreshes the torrent details to display the name reported by the client.
+
+**Alternate flows**
+
+- The user cancels the preview. The name stays unchanged.
+- qBittorrent rejects the rename. The app shows the error and displays the name still reported by the client.
+
+**Acceptance criteria**
+
+- qBittorrent receives the rename request only after confirmation.
+- After a successful rename on a torrent with complete data, the dashboard shows the new name and qBittorrent can locate the data for seeding at the updated path.
+
+## UC-05 Reuse existing data for seeding
+
+- **Primary actor** [User](actors.md#a-01-user)
+- **Supporting system** [qBittorrent](actors.md#a-03-qbittorrent)
+- **Feature** [F-05 Assisted reseeding](features.md#f-05-assisted-reseeding)
+
+**Main flow**
+
+1. The user identifies the torrent and provides the path where qBittorrent can find the existing data.
+2. The app asks qBittorrent to use that location and check the data.
+3. The user reviews the check result. qBittorrent can seed verified, complete data according to the client's settings.
+
+**Exception**
+
+If qBittorrent rejects the path or finds missing or incomplete data, the app shows the outcome and lets the user correct the path and retry.
+
+**Acceptance criteria**
+
+- After qBittorrent accepts the request, the check remains pending until qBittorrent reports its progress or outcome.
+- The interface distinguishes a check in progress from a completed check with complete or incomplete data.
+
+## UC-06 Force a recheck
+
+- **Primary actor** [User](actors.md#a-01-user)
+- **Supporting system** [qBittorrent](actors.md#a-03-qbittorrent)
+- **Feature** [F-06 Forced recheck](features.md#f-06-forced-recheck)
+
+**Main flow**
+
+1. The user selects an existing torrent and requests a recheck at its current location.
+2. qBittorrent starts the integrity check.
+3. The app displays the status reported by qBittorrent during and after the check.
+
+**Exception**
+
+If qBittorrent rejects the request, the app displays the error for the selected torrent.
+
+**Acceptance criteria**
+
+- The recheck applies only to the selected torrent.
+- The dashboard distinguishes a check in progress from the completed result reported by the client.
+
+## UC-07 Manage a media task
+
+- **Primary actor** [User](actors.md#a-01-user)
+- **Feature** [F-07 Media to-do list](features.md#f-07-media-to-do-list)
+
+**Main flow**
+
+1. The user enters a title, selects one of the four media categories, and can add a description and a list of magnet links before saving.
+2. The task appears in the list with the saved details and the status *To do*.
+3. The user can edit the details and links or mark the task as *Completed* after finishing the work.
+4. The user can delete the task and its saved links after confirming the deletion.
+
+**Exception**
+
+If saving fails or a magnet link is invalid, the app reports the error, preserves the form input, and displays the last saved state in the list.
+
+**Acceptance criteria**
+
+- A task can be created in any of the four media categories and marked as *Completed*.
+- Task details, links, and completion status survive a page reload and service restart.
+- Confirmed deletions remove the saved task and its links from the list.
+- Tasks created before the description and magnet fields were added open with empty fields ready to edit.

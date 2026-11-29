@@ -1,0 +1,20 @@
+services:
+  manager:
+    image: ghcr.io/damiano-cacchiarelli/torrent-web-manager:${TWM_IMAGE_TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "${TWM_BIND_ADDRESS:-127.0.0.1}:8000:8000"
+    env_file: .env
+    environment:
+      TWM_CONFIG: /config/config.yaml
+      TWM_TASK_DB: /data/media-tasks.sqlite3
+    volumes:
+      - type: bind
+        source: ./config.yaml
+        target: /config/config.yaml
+        read_only: true
+        bind:
+          create_host_path: false
+      - tasks:/data
+volumes:
+  tasks:

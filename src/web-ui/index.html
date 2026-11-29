@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Torrents · Torrent Web Manager</title>
+    <link rel="icon" href="resources/data/favicon.ico">
+    <script src="resources/js/theme.js"></script>
+    <link rel="stylesheet" href="resources/css/index.css">
+</head>
+<body>
+    <header class="app-header">
+        <div class="app-width app-header-content">
+            <a class="app-brand" href="/"><span class="app-mark" aria-hidden="true">↓</span> Torrent Web Manager</a>
+            <nav aria-label="Workspace">
+                <a href="/" aria-current="page">Torrents</a>
+                <a href="tasks.html">Media tasks</a>
+            </nav>
+            <label class="theme-control"><span aria-hidden="true">Appearance</span>
+                <select aria-label="Appearance" data-theme-appearance>
+                    <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
+                </select>
+            </label>
+        </div>
+    </header>
+    <main class="app-width app-content">
+        <div class="page-heading">
+            <div><h1>Torrents</h1><p class="instance-line" id="instance-status" role="status">Connecting…</p></div>
+            <div class="action-row">
+                <button class="app-button" id="refresh-list" type="button">Refresh</button>
+                <button class="app-button app-button-primary" id="open-add" type="button" disabled>Add torrent</button>
+            </div>
+        </div>
+        <dialog id="add-dialog" aria-labelledby="add-title">
+            <form id="add-form">
+                <h2 id="add-title">Add torrent</h2>
+                <label class="field">Magnet link or torrent URL
+                    <input name="source" type="text" required inputmode="url" spellcheck="false" aria-describedby="add-feedback" autofocus>
+                </label>
+                <p class="view-message" id="add-feedback" role="status"></p>
+                <div class="action-row"><button class="app-button" id="close-add" type="button">Close</button>
+                    <button class="app-button app-button-primary" type="submit">Add</button></div>
+            </form>
+        </dialog>
+        <div class="workbench">
+            <section class="transfer-list" aria-label="Torrent list">
+                <div class="list-controls">
+                    <label class="field">Search by name<input id="search" type="search" autocomplete="off"></label>
+                    <div class="filter-fields">
+                        <label class="field"><span id="category-label">Category</span><select id="category" aria-labelledby="category-label"><option value="">All categories</option></select></label>
+                        <label class="field"><span id="status-label">Status</span><select id="status" aria-labelledby="status-label"><option value="">All statuses</option></select></label>
+                    </div>
+                    <div class="quick-views" aria-label="Status views" role="group">
+                        <button type="button" data-view="Error">Errors</button>
+                        <button type="button" data-view="Checking">Checking</button>
+                        <button type="button" data-view="Seeding">Seeding</button>
+                        <button type="button" id="clear-filters">Clear filters</button>
+                    </div>
+                </div>
+                <table class="torrent-table" id="torrent-table" aria-label="Torrents" hidden>
+                    <thead><tr><th scope="col">Name</th><th scope="col" class="torrent-table-desktop">Status</th><th scope="col">Progress</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+                <p class="view-message list-message" data-list-message role="status">Loading torrents…</p>
+                <footer class="list-footer" hidden><span data-torrent-count></span><span>Last refresh <time id="last-refresh"></time></span></footer>
+            </section>
+            <aside class="workbench-inspector" aria-label="Torrent details" data-torrent-details hidden></aside>
+        </div>
+    </main>
+    <script src="resources/js/utils.js"></script>
+    <script src="resources/js/api.js"></script>
+    <script src="resources/js/torrent-details.js"></script>
+    <script src="resources/js/index.js"></script>
+</body>
+</html>
