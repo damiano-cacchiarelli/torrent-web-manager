@@ -77,15 +77,65 @@ def add(page, source):
 
 def saved_tasks(page, base):
     page.goto(base + "/tasks.html")
+    form = page.locator("#task-form")
     for category in ["Files", "Movies", "TV Series", "Music"]:
         title = "<test> " + category
-        page.get_by_label("Task title").fill(title)
-        page.get_by_label("Category", exact=True).select_option(category)
-        page.get_by_role("button", name="Add task").click()
+        form.get_by_label("Task title").fill(title)
+        form.get_by_label("Category", exact=True).select_option(category)
+        form.get_by_role("button", name="Add task").click()
         page.get_by_role("button", name="Complete " + title, exact=True).click()
         expect(page.get_by_text(category + " · Completed", exact=True)).to_be_visible()
     page.reload()
     expect(page.get_by_text(" · Completed", exact=False)).to_have_count(4)
+
+
+def manage_task(page):
+    rows = page.locator(".task-list > li")
+    initial_count = rows.count()
+    first = "magnet:?xt=urn:btih:" + "a" * 40
+    second = "magnet:?xt=urn:btih:" + "b" * 40 + "&dn=" + "name" * 90
+    third = "magnet:?xt=urn:btih:" + "c" * 40
+    page.locator("#task-form").get_by_label("Task title").fill("Weeknight queue")
+    page.locator("#task-form").get_by_label("Description").fill("Films to review")
+    page.locator("#task-form").get_by_label("Magnet links").fill(first + "\n" + second)
+    page.get_by_role("button", name="Add task").click()
+    expect(page.get_by_role("link", name=second, exact=True)).to_have_attribute("href", second)
+    check_layout(page)
+
+    page.get_by_role("button", name="Edit Weeknight queue").click()
+    dialog = page.get_by_role("dialog", name="Edit media task")
+    expect(dialog.get_by_label("Magnet links")).to_have_value(first + "\n" + second)
+    dialog.get_by_label("Task title").fill("Weekend queue")
+    dialog.get_by_label("Category").select_option("Movies")
+    dialog.get_by_label("Description").fill("<updated>\nKeep this note.")
+    dialog.get_by_label("Magnet links").fill("invalid")
+    dialog.get_by_role("button", name="Save changes").click()
+    expect(dialog.get_by_role("status")).to_contain_text("Enter a valid magnet link.")
+    expect(dialog.get_by_label("Task title")).to_have_value("Weekend queue")
+    expect(dialog.get_by_label("Magnet links")).to_have_value("invalid")
+    dialog.get_by_label("Magnet links").fill(third)
+    dialog.get_by_role("button", name="Save changes").click()
+    expect(dialog).to_be_hidden()
+    page.reload()
+    expect(page.get_by_role("link", name=third, exact=True)).to_be_visible()
+    expect(page.get_by_text("<updated>", exact=False)).to_be_visible()
+    expect(page.get_by_role("link", name=first, exact=True)).to_have_count(0)
+    page.get_by_role("button", name="Complete Weekend queue").click()
+    task = rows.filter(has=page.get_by_text("Weekend queue", exact=True))
+    expect(task.get_by_text("Movies · Completed", exact=True)).to_be_visible()
+
+    delete = page.get_by_role("button", name="Delete Weekend queue")
+    page.once("dialog", lambda confirmation: confirmation.dismiss())
+    delete.click()
+    expect(delete).to_be_visible()
+    page.once("dialog", lambda confirmation: confirmation.accept())
+    delete.click()
+    expect(page.locator("#task-message")).to_have_text("Task deleted.")
+    expect(page.get_by_role("link", name=third, exact=True)).to_have_count(0)
+    page.reload()
+    expect(rows).to_have_count(initial_count)
+    expect(page.get_by_text("Weekend queue", exact=True)).to_have_count(0)
+    print("Issue #3: create, edit, reject invalid links, retain input, complete and delete with qBittorrent offline", flush=True)
 
 
 def check_layout(page):
@@ -272,6 +322,7 @@ def run(client_path, browser_channel):
             page.get_by_role("link", name="Media tasks", exact=True).click()
             expect(page.get_by_text(" · Completed", exact=False)).to_have_count(4)
             check_layout(page)
+            manage_task(page)
             print("UC-07: all categories persisted across reload, restart and client outage", flush=True)
         browser.close()
         assert not errors, errors

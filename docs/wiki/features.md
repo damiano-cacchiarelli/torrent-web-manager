@@ -28,7 +28,7 @@ Users can ask qBittorrent to recheck an existing torrent at its current location
 
 ## F-07 Media to-do list
 
-Users can create, view, and complete tasks in the `Files`, `Movies`, `TV Series`, and `Music` categories. The app saves each task's title, category, and status, either *To do* or *Completed*. [UC-07 Manage a media task](use-cases.md#uc-07-manage-a-media-task)
+Users can create, view, edit, complete, and delete tasks in the `Files`, `Movies`, `TV Series`, and `Music` categories. The app saves each task's title, category, optional description and magnet links, and status, either *To do* or *Completed*. [UC-07 Manage a media task](use-cases.md#uc-07-manage-a-media-task)
 
 ## Shared requirements
 

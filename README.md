@@ -51,11 +51,11 @@ Open the [dashboard](http://127.0.0.1:8000/). The [media task list](http://127.0
 - **Rename.** Select a file or folder in the inspector, edit its final path component and confirm. The server validates the original path and checks for collisions. Refresh reads back qBittorrent's current names.
 - **Recheck.** The inspector follows queued and active checks. After observing an active check, it uses the client's reported piece counts to distinguish complete and incomplete data. Short checks can finish between observations. In that case the outcome is shown as unconfirmed.
 - **Reuse existing data.** Enter the parent directory containing the relative paths listed under Files. The directory must be accessible to the qBittorrent process. qBittorrent can create the directory, move files from their old location and switch the torrent to manual management. Confirm the proposed location. The manager waits for qBittorrent to report the requested save path before asking for a check. The client controls downloading and seeding according to its settings.
-- **Media tasks.** Create a task in Files, Movies, TV Series or Music and mark it complete. A retried save from the form uses the same request ID.
+- **Media tasks.** Create a task in Files, Movies, TV Series or Music. Add a description and enter one magnet link per line. Open Edit to change the details and links of a saved task. Mark the task complete or delete its record and saved links after confirmation. A retried create from the form uses the same request ID.
 
 ## Storage and recovery
 
-The default runtime database is `media-tasks.sqlite3` in the working directory. Set `TWM_TASK_DB` to another writable SQLite file to use a persistent volume. Its parent directory must exist. First use creates the versioned task table in a missing or empty database. Restarts reuse existing rows.
+The default runtime database is `media-tasks.sqlite3` in the working directory. Set `TWM_TASK_DB` to another writable SQLite file to use a persistent volume. Its parent directory must exist. First use creates the versioned task table in a missing or empty database. Upgrading from beta.1 adds empty descriptions and magnet lists to existing tasks automatically. Restarts reuse existing rows.
 
 To back up or restore tasks, stop Torrent Web Manager, copy the database file to or from the backup location, and restart with the same database path. Torrent content and qBittorrent configuration are managed separately by qBittorrent.
 

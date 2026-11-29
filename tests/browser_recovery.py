@@ -92,10 +92,11 @@ def task_recovery(page, base):
         return route.continue_()
 
     page.route(url, lose_first_response)
-    page.get_by_label("Task title").fill("<recover>")
+    title = page.locator("#task-form").get_by_label("Task title")
+    title.fill("<recover>")
     page.get_by_role("button", name="Add task").click()
     expect(page.locator("#task-message")).to_contain_text("Service unavailable")
-    expect(page.get_by_label("Task title")).to_have_value("<recover>")
+    expect(title).to_have_value("<recover>")
     expect(page.locator(".task-list li")).to_have_count(5)
     page.get_by_role("button", name="Add task").click()
     expect(page.locator("#task-message")).to_contain_text("Task added")

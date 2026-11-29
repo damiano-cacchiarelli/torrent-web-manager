@@ -39,6 +39,7 @@ The tracker stores the dependency graph and live statuses. The sequence below su
 | [S11](steps/S11-task-ui.md) | Media task interface | Complete creation, listing, and completion in the browser. |
 | [S12](steps/S12-integration.md) | Integrated validation and operational documentation | Verify the complete workflows and a reproducible setup. |
 | [S13](steps/S13-container-releases.md) | Docker images and GHCR release channels | Build and test the container, validate release ancestry, and publish versioned multi-platform images. |
+| [S14](steps/S14-task-management.md) | Media task editing, deletion, and magnet links | Extend task storage and browser management and verify the upgrade from beta.1. |
 
 S10 can begin after S03. S05, S06, S07, and S08 can progress after S04, subject to the dependencies in the tracker. S09 follows S07 to reuse observable integrity checking. It can also reuse client path handling from S08 when available. Integrate and verify each completed step before dependent work proceeds.
 
@@ -52,7 +53,7 @@ S10 can begin after S03. S05, S06, S07, and S08 can progress after S04, subject 
 | F-04 / UC-04 renaming | A-01, A-03 | S08 | S01, S03, S04, S12 |
 | F-05 / UC-05 reseeding | A-01, A-03 | S09 | S01, S03, S07, S12 |
 | F-06 / UC-06 recheck | A-01, A-03 | S07 | S01, S03, S04, S12 |
-| F-07 / UC-07 media tasks | A-01 | S10, S11 | S03, S04, S12 |
+| F-07 / UC-07 media tasks | A-01 | S10, S11, S14 | S03, S04, S12 |
 
 ## Verification approach
 

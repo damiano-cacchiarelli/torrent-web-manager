@@ -1,4 +1,5 @@
 import os
+import sqlite3
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
@@ -197,6 +198,58 @@ class StorageTests(unittest.TestCase):
         with patch.dict(os.environ, TWM_TASK_DB=str(self.path / "unwritable.db")):
             self.assertEqual(self.api.post("/api/tasks", json={"title": "Fail", "category": "Files"}).status_code, 503)
         self.assertEqual(self.api.get("/api/tasks").json(), [])
+
+    def test_task_details_validation_and_create_retry(self):
+        second = "magnet:?xt=urn:btmh:1220" + "b" * 64
+        details = {"title": "Library", "category": "Files", "description": "<notes>\nLine 2",
+                   "magnet_links": [MAGNET, second], "request_id": str(uuid4())}
+        saved = self.api.post("/api/tasks", json=details)
+        self.assertEqual(saved.status_code, 200)
+        row = saved.json()
+        self.assertEqual(row["description"], details["description"])
+        self.assertEqual(row["magnet_links"], [MAGNET, second])
+        self.assertEqual(self.api.post("/api/tasks", json=details).json(), row)
+        for change in [{"description": "Different notes"}, {"magnet_links": [second, MAGNET]}]:
+            self.assertEqual(self.api.post("/api/tasks", json={**details, **change}).status_code, 409)
+
+        endpoint = "/api/tasks/" + row["id"]
+        for invalid in ["https://example.test/file.torrent", "magnet:?xt=bad", "javascript:void(0)"]:
+            with self.subTest(invalid=invalid):
+                wrong = {**details, "magnet_links": [MAGNET, invalid]}
+                self.assertEqual(self.api.put(endpoint, json=wrong).status_code, 422)
+                self.assertEqual(self.api.post("/api/tasks", json=wrong).status_code, 422)
+        self.assertEqual(self.api.get("/api/tasks").json(), [row])
+
+    def test_upgrade_existing_tasks_and_persist_edits_and_deletion(self):
+        task_id = str(uuid4())
+        with sqlite3.connect(self.path) as db:
+            db.execute("""
+                CREATE TABLE media_tasks_v1 (
+                    sequence INTEGER PRIMARY KEY, id VARCHAR(36) NOT NULL UNIQUE,
+                    title VARCHAR(300) NOT NULL, category VARCHAR(12) NOT NULL, completed BOOLEAN NOT NULL
+                )
+            """)
+            db.execute("INSERT INTO media_tasks_v1 VALUES (1, ?, 'Saved before upgrade', 'Music', 1)", (task_id,))
+        db.close()
+
+        endpoint = "/api/tasks/" + task_id
+        original = {"id": task_id, "title": "Saved before upgrade", "category": "Music", "completed": True,
+                    "description": "", "magnet_links": []}
+        self.assertEqual(self.api.get("/api/tasks").json(), [original])
+        details = {"title": "Updated task", "category": "Movies", "description": "Keep these notes",
+                   "magnet_links": [MAGNET]}
+        edited = {**original, **details}
+        self.assertEqual(self.api.put(endpoint, json=details).json(), edited)
+        self.assertEqual(self.api.patch(endpoint, json={"completed": False}).json(), {**edited, "completed": False})
+        self.restart()
+        self.assertEqual(self.api.get("/api/tasks").json(), [{**edited, "completed": False}])
+
+        other = self.api.post("/api/tasks", json=details).json()
+        self.assertEqual(self.api.delete(endpoint).json(), {"id": task_id})
+        self.assertEqual(self.api.put(endpoint, json=details).status_code, 404)
+        self.assertEqual(self.api.delete(endpoint).status_code, 404)
+        self.restart()
+        self.assertEqual(self.api.get("/api/tasks").json(), [other])
 
     def test_concurrent_creates(self):
         with ThreadPoolExecutor(max_workers=4) as pool:
