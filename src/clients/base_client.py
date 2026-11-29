@@ -1,77 +1,74 @@
 from abc import ABC, abstractmethod
-from typing import List, Optional, Dict
+from dataclasses import dataclass, field
 
 
+def state_group(state: str) -> str:
+    groups = {
+        "Error": {"error", "missingFiles"},
+        "Checking": {"checkingDL", "checkingUP", "checkingResumeData", "queuedForChecking"},
+        "Seeding": {"uploading", "stalledUP", "forcedUP"},
+        "Downloading": {"downloading", "stalledDL", "forcedDL", "metaDL", "forcedMetaDL"},
+        "Stopped": {"pausedDL", "pausedUP", "stoppedDL", "stoppedUP"},
+        "Queued": {"queuedDL", "queuedUP"},
+        "Moving": {"moving"},
+    }
+    return next((group for group, states in groups.items() if state in states), "Other")
+
+
+@dataclass
 class TorrentFile:
-    def __init__(self, index: int, name: str, size: int, progress: float):
-        self.index = index
-        self.name = name
-        self.size = size
-        self.progress = progress
+    index: int
+    name: str
+    size: int
+    progress: float
 
 
+@dataclass
 class Torrent:
-    def __init__(
-        self,
-        hash: str,
-        name: str,
-        progress: float,
-        state: str,
-        category: Optional[str] = None,
-        save_path: Optional[str] = None,
-        files: List[TorrentFile] = [],
-    ):
-        self.hash = hash
-        self.name = name
-        self.progress = progress
-        self.state = state
-        self.category = category
-        self.save_path = save_path
-        self.files = files
+    hash: str
+    name: str
+    progress: float
+    state: str
+    category: str | None = None
+    save_path: str | None = None
+    files: list[TorrentFile] = field(default_factory=list)
+    auto_tmm: bool = False
+    download_path: str = ""
+    pieces_have: int | None = None
+    pieces_num: int | None = None
+    state_group: str = field(init=False)
 
+    def __post_init__(self):
+        self.state_group = state_group(self.state)
 
 
 class BaseTorrentClient(ABC):
-    """Abstract interface for any torrent client"""
+    @abstractmethod
+    def list_torrents(self) -> list[Torrent]: ...
 
     @abstractmethod
-    def list_torrents(self) -> List[Torrent]:
-        pass
+    def add_torrent(self, magnet_or_url: str, category=None, save_path=None): ...
 
     @abstractmethod
-    def add_torrent(
-        self,
-        magnet_or_url: str,
-        category: Optional[str] = None,
-        save_path: Optional[str] = None,
-    ) -> None:
-        pass
+    def get_files(self, torrent_hash: str) -> list[TorrentFile]: ...
 
     @abstractmethod
-    def get_files(self, torrent_hash: str) -> List[TorrentFile]:
-        pass
+    def get_torrent(self, torrent_hash: str, *, include_files=True) -> Torrent | None: ...
 
     @abstractmethod
-    def get_torrent(self, torrent_hash: str) -> Optional[Torrent]:
-        pass
+    def rename_file(self, torrent_hash: str, file_index: int, new_name: str): ...
 
     @abstractmethod
-    def rename_file(
-        self,
-        torrent_hash: str,
-        file_index: int,
-        new_name: str,
-    ) -> None:
-        pass
+    def rename_path(self, torrent_hash: str, old_path: str, new_path: str): ...
 
     @abstractmethod
-    def rename_torrent(
-        self,
-        torrent_hash: str,
-        new_name: str,
-    ) -> None:
-        pass
+    def rename_folder(self, torrent_hash: str, old_path: str, new_path: str): ...
 
     @abstractmethod
-    def recheck(self, torrent_hash: str) -> None:
-        pass
+    def rename_torrent(self, torrent_hash: str, new_name: str): ...
+
+    @abstractmethod
+    def set_location(self, torrent_hash: str, path: str): ...
+
+    @abstractmethod
+    def recheck(self, torrent_hash: str): ...

@@ -1,7 +1,8 @@
 from fastapi import APIRouter
-from src.api import torrents, public
+from src.api import torrents, public, tasks
 
 api_router = APIRouter(prefix="/api")
 
 api_router.include_router(torrents.router, prefix="/torrents")
 api_router.include_router(public.router)
+api_router.include_router(tasks.router, prefix="/tasks")

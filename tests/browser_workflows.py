@@ -1,0 +1,285 @@
+"""Run the seven browser workflows against a new, disposable qBittorrent profile."""
+import argparse
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import os
+import re
+import shutil
+from pathlib import Path
+import subprocess
+import sys
+import threading
+
+import requests
+import yaml
+from playwright.sync_api import expect, sync_playwright
+
+from live_profile import disposable_client, fixture, free_port, until
+from browser_recovery import browser_recovery, task_recovery
+
+
+@contextmanager
+def fixture_server(content):
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.send_header("Content-Type", "application/x-bittorrent")
+            self.send_header("Content-Length", str(len(content)))
+            self.end_headers()
+            self.wfile.write(content)
+
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_port}/album.torrent"
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()
+
+
+@contextmanager
+def service(root, qbt_port, password, api_port):
+    path = root / "service.yaml"
+    path.write_text(yaml.safe_dump({"instances": [{"name": "Test studio", "type": "QBITTORRENT",
+        "host": "http://127.0.0.1", "port": qbt_port, "username": "admin", "password": password, "timeout": 1}]}))
+    env = {**os.environ, "TWM_CONFIG": str(path), "TWM_TASK_DB": str(root / "tasks.db")}
+    base = f"http://127.0.0.1:{api_port}"
+    process = subprocess.Popen([sys.executable, "-m", "uvicorn", "src.main:app", "--port", str(api_port),
+                                "--no-access-log", "--log-level", "warning"], env=env,
+                               cwd=Path(__file__).resolve().parents[1])
+
+    def ready():
+        if process.poll() is not None:
+            raise RuntimeError("Test service stopped")
+        try:
+            return requests.get(base + "/api/ping", timeout=0.5).ok
+        except requests.ConnectionError:
+            return False
+
+    try:
+        until(ready)
+        yield base
+    finally:
+        process.terminate()
+        process.wait(timeout=10)
+
+
+def add(page, source):
+    page.get_by_role("button", name="Add torrent", exact=True).click()
+    page.get_by_label("Magnet link or torrent URL").fill(source)
+    page.get_by_role("button", name="Add", exact=True).click()
+
+
+def saved_tasks(page, base):
+    page.goto(base + "/tasks.html")
+    for category in ["Files", "Movies", "TV Series", "Music"]:
+        title = "<test> " + category
+        page.get_by_label("Task title").fill(title)
+        page.get_by_label("Category", exact=True).select_option(category)
+        page.get_by_role("button", name="Add task").click()
+        page.get_by_role("button", name="Complete " + title, exact=True).click()
+        expect(page.get_by_text(category + " · Completed", exact=True)).to_be_visible()
+    page.reload()
+    expect(page.get_by_text(" · Completed", exact=False)).to_have_count(4)
+
+
+def check_layout(page):
+    for width in [320, 390, 689, 690, 1200]:
+        page.set_viewport_size({"width": width, "height": 850})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"Overflow at {width}px"
+    for mode in ["dark", "light", "system"]:
+        page.get_by_label("Appearance").select_option(mode)
+        if mode != "system":
+            expect(page.locator("html")).to_have_attribute("data-mode", mode)
+
+
+def live_torrents(page, base, root, client):
+    page.goto(base)
+    expect(page.get_by_text("No torrents to display.")).to_be_visible()
+    expect(page.locator("#instance-status")).to_contain_text("Test studio · Connected")
+    source, torrent_hash = fixture("Studio Album", root / "downloads", blocks=80)
+    client.app_set_preferences({"save_path": str(root / "downloads"), "torrent_content_layout": "Original"})
+    with fixture_server(source) as url:
+        add(page, url)
+        expect(page.locator("#add-feedback")).to_contain_text("accepted")
+        page.get_by_role("button", name="Close", exact=True).click()
+        until(lambda: client.torrents_info(torrent_hashes=torrent_hash))
+    page.locator("#refresh-list").click()
+    link = page.get_by_role("link", name="Studio Album", exact=True)
+    expect(link).to_be_visible()
+    expect(page.get_by_role("heading", name="Studio Album")).to_be_visible()
+    until(lambda: not client.torrents_info(torrent_hashes=torrent_hash)[0].state.startswith("checking"))
+    if client.torrents_info(torrent_hashes=torrent_hash)[0].progress != 1:
+        client.torrents_recheck(torrent_hash)
+    try:
+        until(lambda: client.torrents_info(torrent_hashes=torrent_hash)[0].progress == 1)
+    except AssertionError:
+        selected = client.torrents_info(torrent_hashes=torrent_hash)[0]
+        print({k: selected.get(k) for k in ("state", "progress", "save_path", "content_path", "download_path")})
+        print("Synthetic files:", list((root / "downloads").rglob("*")))
+        print("Related client events:", [entry.message for entry in client.log_main() if "Studio Album" in entry.message])
+        raise
+    print("UC-01, UC-03: connected, empty instance and local torrent URL verified", flush=True)
+
+    # A distinct private fixture supplies a magnet hash, with no public tracker or peers.
+    _, magnet_hash = fixture("Magnet Item", root / "other")
+    magnet = "magnet:?xt=urn:btih:" + magnet_hash + "&dn=Magnet+Item"
+    add(page, magnet)
+    expect(page.locator("#add-feedback")).to_have_text(
+        re.compile(r"Torrent added|Link accepted"))
+    page.get_by_role("button", name="Close", exact=True).click()
+    until(lambda: client.torrents_info(torrent_hashes=magnet_hash))
+    metadata_view = requests.get(base + "/api/torrents/" + magnet_hash, params={"client_name": "Test studio"}, timeout=5)
+    assert metadata_view.ok, metadata_view.text
+    add(page, magnet)
+    expect(page.locator("#add-feedback")).to_contain_text("already")
+    expect(page.get_by_label("Magnet link or torrent URL")).to_have_value(magnet)
+    page.get_by_role("button", name="Close", exact=True).click()
+
+    page.get_by_label("Search by name").fill("sTuDio")
+    page.locator("#category").select_option("none")
+    page.get_by_role("button", name="Errors", exact=True).click()
+    expect(page.get_by_text("No torrents match these filters.")).to_be_visible()
+    page.get_by_role("button", name="Errors", exact=True).click()
+    expect(link).to_be_visible()
+    link.focus()
+    link.press("Enter")
+    expect(link).to_be_focused()
+    check_layout(page)
+    page.set_viewport_size({"width": 390, "height": 850})
+    link.click()
+    expect(page.get_by_role("heading", name="Studio Album")).to_be_visible()
+    page.get_by_role("link", name="← Torrents").click()
+    expect(page.get_by_label("Search by name")).to_have_value("sTuDio")
+    page.set_viewport_size({"width": 1200, "height": 850})
+    print("UC-02: search, filters, desktop selection and phone round trip verified", flush=True)
+
+    file = page.get_by_role("button", name="Rename file Studio Album/disc/sample.txt", exact=True)
+    file.click()
+    page.get_by_label("Proposed name").fill("track.txt")
+    page.get_by_role("button", name="Cancel", exact=True).click()
+    expect(file).to_be_focused()
+    file.click()
+    page.get_by_label("Proposed name").fill("track.txt")
+    page.get_by_role("button", name="Rename", exact=True).click()
+    until(lambda: client.torrents_files(torrent_hash)[0].name.endswith("/track.txt"))
+    page.locator("[data-refresh]").click()
+    folder = page.get_by_role("button", name="Rename folder Studio Album/disc", exact=True)
+    folder.click()
+    page.get_by_label("Proposed name").fill("volume")
+    page.get_by_role("button", name="Rename", exact=True).click()
+    until(lambda: client.torrents_files(torrent_hash)[0].name == "Studio Album/volume/track.txt")
+    page.locator("[data-refresh]").click()
+    expect(page.get_by_role("button", name="Rename file Studio Album/volume/track.txt")).to_be_visible()
+    page.get_by_role("button", name="Recheck", exact=True).click()
+    expect(page.locator("[data-operation]")).to_contain_text(re.compile("check|Check"))
+    until(lambda: client.torrents_info(torrent_hashes=torrent_hash)[0].state in {"stalledUP", "uploading"})
+    assert (root / "downloads" / "Studio Album" / "volume" / "track.txt").is_file()
+    print("UC-04, UC-06: renamed file and nested folder are available for seeding", flush=True)
+
+    # Use a stopped torrent with missing data at its old location and complete data at its new location.
+    target = root / "existing"
+    other, selected = fixture("Reuse", target)
+    client.torrents_add(torrent_files=other, save_path=str(root / "empty"), is_stopped=True,
+                        content_layout="Original")
+    until(lambda: client.torrents_info(torrent_hashes=selected) and
+          client.torrents_info(torrent_hashes=selected)[0].state == "stoppedDL")
+    page.goto(base + "/torrent-details.html?id=" + selected)
+    page.get_by_role("button", name="Reuse existing data").click()
+    page.get_by_label("Existing data directory").fill(str(target))
+    page.get_by_role("button", name="Use location and recheck").click()
+    until(lambda: Path(client.torrents_info(torrent_hashes=selected)[0].save_path) == target)
+    until(lambda: client.torrents_info(torrent_hashes=selected)[0].state == "stoppedUP"
+          and client.torrents_info(torrent_hashes=selected)[0].progress == 1)
+    page.reload()
+    expect(page.locator("[data-path]")).to_contain_text("existing")
+    check_layout(page)
+    print("UC-05: existing content rechecked at the new path and stopped state preserved", flush=True)
+
+
+def location_cases(base, root, client):
+    for case in ["partial", "missing", "nested"]:
+        name = "Fixture-" + case
+        target = root / case
+        source, torrent_hash = fixture(name, root / "source", blocks=40)
+        sample = root / "source" / name / "disc" / "sample.txt"
+        if case == "partial":
+            destination = target / name / "disc" / "sample.txt"
+            destination.parent.mkdir(parents=True)
+            destination.write_bytes(sample.read_bytes()[:262144])
+        elif case == "nested":
+            (target / "extra").mkdir(parents=True)
+            shutil.copytree(sample.parent.parent, target / "extra" / name)
+        client.torrents_add(torrent_files=source, is_stopped=case != "partial",
+                            save_path=str(root / "empty"), use_auto_torrent_management=case == "partial",
+                            content_layout="Original")
+
+        def current():
+            rows = client.torrents_info(torrent_hashes=torrent_hash)
+            return rows[0] if rows else None
+
+        until(lambda: current() and current().state in {"stoppedDL", "stalledDL", "downloading"})
+        before = current()
+        url = base + "/api/torrents/" + torrent_hash
+        query = {"client_name": "Test studio"}
+        if case == "partial":
+            assert before.auto_tmm
+            invalid = root / "regular-file"
+            invalid.write_bytes(b"fixture")
+            rejected = requests.post(url + "/location", params=query, timeout=10,
+                                     json={"current_path": before.save_path, "location": str(invalid)})
+            assert rejected.status_code == 409
+        result = requests.post(url + "/location", params=query, timeout=10,
+                               json={"current_path": before.save_path, "location": str(target)})
+        assert result.ok, result.text
+        until(lambda: Path(current().save_path) == target)
+        if case == "partial":
+            until(lambda: 0 < current().progress < 1 and current().state in {"stalledDL", "downloading"})
+            assert not current().auto_tmm
+        else:
+            until(lambda: current().progress == 0 and current().state == "stoppedDL")
+        data = requests.get(url, params=query, timeout=5).json()
+        assert data["pieces_have"] < data["pieces_num"]
+    print("Location cases: rejected, partial, missing and incorrectly nested data; automatic and running state verified", flush=True)
+
+
+def run(client_path, browser_channel):
+    with disposable_client(client_path) as (root, client, qport, password), sync_playwright() as playwright:
+        browser = playwright.chromium.launch(channel=browser_channel)
+        page = browser.new_page(viewport={"width": 1200, "height": 850})
+        page.set_default_timeout(12000)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        port = free_port()
+        with service(root, qport, password, port) as base:
+            assert requests.get(base + "/api/version", timeout=2).ok
+            live_torrents(page, base, root, client)
+            location_cases(base, root, client)
+            saved_tasks(page, base)
+            recovery_page = browser.new_page()
+            browser_recovery(recovery_page, base)
+            task_recovery(page, base)
+            recovery_page.close()
+        # Restart the service with the same database and an unreachable client.
+        with service(root, free_port(), password, port) as base:
+            page.goto(base)
+            expect(page.get_by_text("Could not load torrents.")).to_be_visible()
+            page.get_by_role("link", name="Media tasks", exact=True).click()
+            expect(page.get_by_text(" · Completed", exact=False)).to_have_count(4)
+            check_layout(page)
+            print("UC-07: all categories persisted across reload, restart and client outage", flush=True)
+        browser.close()
+        assert not errors, errors
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("qbittorrent", help="Path to the qBittorrent 5.1.2 executable")
+    parser.add_argument("--browser", default="chrome", help="Installed Chromium browser channel")
+    args = parser.parse_args()
+    run(args.qbittorrent, args.browser)

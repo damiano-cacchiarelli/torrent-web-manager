@@ -1,32 +1,26 @@
-from fastapi import HTTPException, status
+from threading import local
 
-from src.clients.qbittorrent.qbitttorrent_client import QBittorrentClient
+from fastapi import HTTPException
+
 from src.clients.base_client import BaseTorrentClient
-from src.config import TorrentClientType
-from src.config import config
+from src.clients.qbittorrent.qbitttorrent_client import QBittorrentClient
+from src.config import config, configuration_error
+
+# requests.Session is reused within one worker thread. The wrapper renews expired sessions.
+_workers = local()
 
 
 def get_client(name: str) -> BaseTorrentClient:
-    client = config.get_client_by_name(name)
-
-    if not client:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Client '{name}' not found",
+    if configuration_error:
+        raise HTTPException(503, configuration_error)
+    instance = config.get_client_by_name(name)
+    if instance is None:
+        raise HTTPException(404, "Configured instance not found.")
+    if not hasattr(_workers, "clients"):
+        _workers.clients = {}
+    if name not in _workers.clients:
+        _workers.clients[name] = QBittorrentClient(
+            host=f"{instance.host}:{instance.port}", username=instance.username,
+            password=instance.password.get_secret_value(), timeout=instance.timeout,
         )
-    
-    # Add here new clients -> TODO: improve clients creation #
-
-    if client.type == TorrentClientType.QBITTORRENT:
-        return QBittorrentClient(
-            host=f"{client.host}:{client.port}",
-            username=client.username,
-            password=client.password.get_secret_value() if client.password else "",
-        )
-    
-    # --------------- #
-    
-    raise HTTPException(
-        status_code=status.HTTP_400_BAD_REQUEST,
-        detail=f"Unsupported torrent client type: {client.type}",
-    )
+    return _workers.clients[name]

@@ -1,0 +1,45 @@
+# Features
+
+[Wiki home](README.md) · [Actors](actors.md) · [Use cases](use-cases.md)
+
+## F-01 qBittorrent connection
+
+An administrator can configure one qBittorrent instance. The dashboard uses that connection to read and manage its torrents. [UC-01 Connect to qBittorrent](use-cases.md#uc-01-connect-to-qbittorrent)
+
+## F-02 Torrent dashboard
+
+Users can see each torrent's name, status, category, and progress. They can search by name, combine category and status filters, and open views for torrents with errors, torrents being checked, and torrents that are seeding. [UC-02 Browse torrents](use-cases.md#uc-02-browse-torrents)
+
+## F-03 Torrent addition
+
+Users can submit a magnet link or URL and see the outcome of the add request. [UC-03 Add a torrent](use-cases.md#uc-03-add-a-torrent)
+
+## F-04 Assisted renaming
+
+Users can preview the current and proposed name of a torrent file or folder, edit the proposed name, and confirm the change. [UC-04 Rename a file or folder](use-cases.md#uc-04-rename-a-file-or-folder)
+
+## F-05 Assisted reseeding
+
+Users can tell qBittorrent where to find existing torrent data and check whether the data is complete and ready to seed. [UC-05 Reuse existing data for seeding](use-cases.md#uc-05-reuse-existing-data-for-seeding)
+
+## F-06 Forced recheck
+
+Users can ask qBittorrent to recheck an existing torrent at its current location and see the progress and outcome. [UC-06 Force a recheck](use-cases.md#uc-06-force-a-recheck)
+
+## F-07 Media to-do list
+
+Users can create, view, and complete tasks in the `Files`, `Movies`, `TV Series`, and `Music` categories. The app saves each task's title, category, and status, either *To do* or *Completed*. [UC-07 Manage a media task](use-cases.md#uc-07-manage-a-media-task)
+
+## Shared requirements
+
+- The dashboard displays the time of the last successful refresh once data is available and reports any subsequent refresh failure.
+- For operations that take time, the dashboard shows progress and the outcome when available. For a recheck, it distinguishes an accepted request from a completed check.
+- File and folder operations use the official qBittorrent Web API. Reseeding paths refer to locations accessible from the machine or container running qBittorrent.
+- A check that finishes between observations has an unconfirmed outcome. Location changes can move existing files and switch the torrent to manual management. The confirmation screen identifies the current and proposed paths before requesting the change.
+- FastAPI serves the frontend and backend as one service. Torrent operations go through a common client interface.
+
+## Potential extensions
+
+- Manage several qBittorrent instances from one dashboard, show each torrent's source instance, and let users choose a destination when adding a torrent.
+- Link media tasks to torrents, support bulk actions, and track share ratios and seeding times.
+- Add Transmission and Deluge integrations, metadata, automation, and RSS support.
