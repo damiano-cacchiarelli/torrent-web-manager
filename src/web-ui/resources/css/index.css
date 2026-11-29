@@ -448,11 +448,12 @@ a:hover {
 .list-controls { padding: 1rem; border-bottom: 1px solid var(--app-border); }
 .filter-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
 .field { display: grid; min-width: 0; gap: 0.25rem; font-size: 0.8125rem; font-weight: 550; color: var(--app-muted); }
-.field :is(input, select) {
+.field :is(input, select, textarea) {
     width: 100%; min-width: 0; min-height: 2.25rem; padding: 0.375rem 0.625rem;
     border: 1px solid var(--app-border); border-radius: 6px;
     background: var(--app-surface); color: var(--app-text); font: inherit; font-weight: 400;
 }
+.field textarea { resize: vertical; }
 .quick-views button {
     border: 1px solid var(--app-border); border-radius: 6px; background: var(--app-surface);
     padding: 0.25rem 0.625rem; font: inherit; font-size: 0.8125rem; color: var(--app-muted);
@@ -483,16 +484,23 @@ dialog .action-row { justify-content: flex-end; }
     text-decoration: underline; text-underline-offset: 0.15em;
 }
 .file-list li { align-items: center; }
-#task-form { display: grid; grid-template-columns: minmax(0, 2fr) minmax(7rem, 1fr) auto; align-items: end; gap: 0.75rem; }
+#task-form, .task-fields { display: grid; gap: 0.75rem; }
+#task-form > button { justify-self: start; }
+.task-fields { grid-template-columns: minmax(0, 2fr) minmax(7rem, 1fr); }
+.task-wide { grid-column: 1 / -1; }
 .task-list { padding: 0; margin: 0; list-style: none; }
-.task-list li {
-    display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+.task-list > li {
+    display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 0.75rem;
     border-top: 1px solid var(--app-border); padding-block: 0.625rem; overflow-wrap: anywhere; font-size: 0.875rem;
 }
+.task-copy { flex: 1 1 14rem; min-width: 0; }
+.task-description { margin: 0.5rem 0 0; white-space: pre-wrap; }
+.task-magnets { margin: 0.5rem 0 0; padding-inline-start: 1.25rem; }
+.task-magnets a { color: var(--app-accent); }
 @media (max-width: 689px) {
     .app-header nav { order: 1; width: 100%; }
     .app-header nav a, .torrent-link, .app-back, .detail-page-link { display: inline-flex; align-items: center; min-height: 44px; }
-    .field :is(input,select), .quick-views button, .path-button { min-height: 44px; font-size: 1rem; }
-    #task-form { grid-template-columns: minmax(0,1fr); }
+    .field :is(input, select, textarea), .quick-views button, .path-button { min-height: 44px; font-size: 1rem; }
+    .task-fields { grid-template-columns: minmax(0, 1fr); }
     .list-controls { padding: 0.75rem; }
 }

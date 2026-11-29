@@ -138,15 +138,18 @@ If qBittorrent rejects the request, the app displays the error for the selected 
 
 **Main flow**
 
-1. The user enters a title, selects one of the four media categories, and saves the task.
-2. The task appears in the list with the status *To do*.
-3. The user marks the task as *Completed* after finishing the work.
+1. The user enters a title, selects one of the four media categories, and can add a description and a list of magnet links before saving.
+2. The task appears in the list with the saved details and the status *To do*.
+3. The user can edit the details and links or mark the task as *Completed* after finishing the work.
+4. The user can delete the task and its saved links after confirming the deletion.
 
 **Exception**
 
-If saving fails, the app reports the error and the list reflects the last saved state.
+If saving fails or a magnet link is invalid, the app reports the error, preserves the form input, and displays the last saved state in the list.
 
 **Acceptance criteria**
 
 - A task can be created in any of the four media categories and marked as *Completed*.
-- After a page reload, the task has the saved title, category, and status.
+- Task details, links, and completion status survive a page reload and service restart.
+- Confirmed deletions remove the saved task and its links from the list.
+- Tasks created before the description and magnet fields were added open with empty fields ready to edit.

@@ -1,16 +1,14 @@
-import base64
 import ntpath
-import re
 import time
 from pathlib import PurePosixPath, PureWindowsPath
 from typing import Annotated, Literal
-from urllib.parse import parse_qs, urlsplit
 
 import qbittorrentapi
 from fastapi import APIRouter, HTTPException, Path
 from pydantic import BaseModel, Field
 
 from src.services.client_manager import get_client
+from src.services.torrent_links import torrent_link_hash
 
 router = APIRouter(tags=["torrents"])
 TorrentHash = Annotated[str, Path(pattern=r"^(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})$")]
@@ -22,30 +20,6 @@ def lookup(client, torrent_hash, *, files=False):
     if torrent is None:
         raise HTTPException(404, "Torrent no longer exists on this instance.")
     return torrent
-
-
-def link_hash(link):
-    invalid = HTTPException(422, "Enter a valid magnet link or HTTP(S) torrent URL.")
-    if not link or any(c.isspace() or ord(c) < 32 for c in link):
-        raise invalid
-    try:
-        url = urlsplit(link)
-        if url.scheme in {"http", "https"} and url.hostname:
-            _ = url.port
-            return None
-    except ValueError:
-        raise invalid from None
-    if url.scheme == "magnet":
-        for topic in parse_qs(url.query).get("xt", []):
-            kind, _, digest = topic.lower().rpartition(":")
-            if kind == "urn:btih":
-                if re.fullmatch("[a-f0-9]{40}", digest):
-                    return digest
-                if re.fullmatch("[a-z2-7]{32}", digest):
-                    return base64.b32decode(digest.upper()).hex()
-            if kind == "urn:btmh" and re.fullmatch("1220[a-f0-9]{64}", digest):
-                return digest[4:]
-    raise invalid
 
 
 @router.get("")
@@ -69,7 +43,10 @@ def add_torrent(client_name: str, magnet: str | None = None, category: str | Non
     link = (body.magnet if body else magnet or "").strip()
     if body and body.category is not None:
         category = body.category
-    expected_hash = link_hash(link)
+    try:
+        expected_hash = torrent_link_hash(link)
+    except ValueError:
+        raise HTTPException(422, "Enter a valid magnet link or HTTP(S) torrent URL.") from None
     client = get_client(client_name)
     if expected_hash and client.get_torrent(expected_hash, include_files=False):
         raise HTTPException(409, "This torrent is already on the instance.")

@@ -183,6 +183,20 @@
       "started_on": "2026-11-29",
       "completed_on": "2026-11-29",
       "blocking_reason": null
+    },
+    {
+      "id": "S14",
+      "title": "Media task editing, deletion, and magnet links",
+      "path": "steps/S14-task-management.md",
+      "status": "done",
+      "depends_on": ["S10", "S11"],
+      "feature_ids": ["F-07"],
+      "use_case_ids": ["UC-07"],
+      "decision_ids": ["D-06"],
+      "owner": "Codex",
+      "started_on": "2026-11-29",
+      "completed_on": "2026-11-29",
+      "blocking_reason": null
     }
   ]
 }
