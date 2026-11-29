@@ -7,7 +7,7 @@ import qbittorrentapi
 from fastapi import APIRouter, HTTPException, Path
 from pydantic import BaseModel, Field
 
-from src.services.client_manager import get_client
+from src.services.client_manager import get_client, log_client_failure
 from src.services.torrent_links import torrent_link_hash
 
 router = APIRouter(tags=["torrents"])
@@ -52,8 +52,10 @@ def add_torrent(client_name: str, magnet: str | None = None, category: str | Non
         raise HTTPException(409, "This torrent is already on the instance.")
     result = client.add_torrent(link, category)
     if result == "Fails.":
+        log_client_failure("add_torrent", client_name, "rejected")
         raise HTTPException(409, "qBittorrent rejected this link.")
     if result != "Ok.":
+        log_client_failure("add_torrent", client_name, "unrecognized_response")
         raise HTTPException(502, "Unrecognized add response. Refresh the list before retrying.")
     return {**ACCEPTED, "hash": expected_hash}
 
@@ -150,9 +152,10 @@ def change_location(torrent_hash: TorrentHash, client_name: str, change: Locatio
     if torrent.state_group != "Checking" and torrent.state != "queuedForChecking":
         try:
             request_check(client, torrent)
-        except qbittorrentapi.APIError:
+        except qbittorrentapi.APIError as exc:
             if not changing:
                 raise
+            log_client_failure("recheck_torrent", client_name, "check_unconfirmed", exc)
             return {"status": "uncertain", "outcome": "check_unconfirmed", "path": torrent.save_path,
                     "detail": "Location confirmed. Recheck submission could not be confirmed. Review the current state before retrying."}
     return {**ACCEPTED, "path": torrent.save_path}

@@ -197,6 +197,20 @@
       "started_on": "2026-11-29",
       "completed_on": "2026-11-29",
       "blocking_reason": null
+    },
+    {
+      "id": "S15",
+      "title": "Container diagnostic logging",
+      "path": "steps/S15-diagnostic-logging.md",
+      "status": "done",
+      "depends_on": ["S02", "S10", "S13"],
+      "feature_ids": ["F-01", "F-07"],
+      "use_case_ids": ["UC-01", "UC-07"],
+      "decision_ids": [],
+      "owner": "Codex",
+      "started_on": "2026-11-29",
+      "completed_on": "2026-11-29",
+      "blocking_reason": null
     }
   ]
 }
