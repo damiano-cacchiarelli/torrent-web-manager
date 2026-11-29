@@ -73,7 +73,6 @@ def resolve_reference(value):
 class Settings(BaseModel):
     app_name: str = "Torrent Web Manager"
     log_level: str = "INFO"
-    version: str = "0.1.0"
     instances: list[TorrentInstanceConf] = Field(default_factory=list)
 
     @model_validator(mode="after")
@@ -104,7 +103,9 @@ class Settings(BaseModel):
         return next((client for client in self.instances if client.name == client_name), None)
 
     def get_version(self):
-        return {"app_name": self.app_name, "version": self.version}
+        version_file = Path(__file__).with_name("VERSION")
+        version = version_file.read_text(encoding="utf-8").strip() if version_file.exists() else "dev"
+        return {"app_name": self.app_name, "version": version}
 
 
 configuration_error = None

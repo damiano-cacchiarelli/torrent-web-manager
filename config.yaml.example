@@ -1,7 +1,6 @@
 # General app settings
 app_name: "Torrent Web Manager"
 log_level: "INFO"
-version: "0.1.0"
 
 # List of Torrent instances
 instances:

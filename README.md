@@ -2,6 +2,23 @@
 
 Torrent Web Manager serves a torrent dashboard and a persistent media task list from one FastAPI process. It operates on the first configured qBittorrent instance through its Web API. The desktop workbench keeps the list and selected torrent side by side. Phones open the same inspector on a dedicated page.
 
+## Run with Docker Compose
+
+After the first GHCR publication, copy `compose.yaml`, `config.yaml.example` and `.env.example` to the host. Create `config.yaml` and `.env` from the examples. Set the qBittorrent credentials and a host address reachable from inside the container. A qBittorrent container on the same Docker network can be reached by its service name.
+
+Set `TWM_IMAGE_TAG` in `.env` to a published version for a reproducible deployment. For example, use `0.2.0` once that release exists. The default is `latest`. For a private image, authenticate to `ghcr.io` with `docker login ghcr.io` and an account with package read access before pulling.
+
+```sh
+docker compose pull
+docker compose up -d
+```
+
+Open the dashboard at <http://127.0.0.1:8000/>. To serve trusted LAN clients, set `TWM_BIND_ADDRESS` to the host's LAN IP and recreate the container. Anyone who can reach the dashboard can operate the configured torrent client. Compose mounts configuration read-only and persists SQLite in the `tasks` named volume. Keep this volume across upgrades. A host database from an earlier installation must be backed up and copied into the volume separately, with write access for UID 10001.
+
+To update or roll back, select the desired published tag and repeat the two commands above. Back up the database before upgrades involving schema changes. `/api/version` reports the version embedded in the image. Source checkouts report `dev`; existing YAML files containing a version remain usable.
+
+See the [release guide](docs/development/releases.md) for dev, beta and stable channels, tag protection and GHCR setup.
+
 ## Run locally
 
 The verified combination is Python 3.14.2, qBittorrent 5.1.2, Web API 2.11.4 and `qbittorrent-api` 2025.11.1. Enable the Web UI in qBittorrent settings and note its address, port and credentials.

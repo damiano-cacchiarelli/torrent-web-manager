@@ -169,6 +169,20 @@
       "started_on": "2026-11-21",
       "completed_on": "2026-11-21",
       "blocking_reason": null
+    },
+    {
+      "id": "S13",
+      "title": "Container distribution and releases",
+      "path": "steps/S13-container-releases.md",
+      "status": "done",
+      "depends_on": ["S12"],
+      "feature_ids": [],
+      "use_case_ids": [],
+      "decision_ids": [],
+      "owner": "Codex",
+      "started_on": "2026-11-29",
+      "completed_on": "2026-11-29",
+      "blocking_reason": null
     }
   ]
 }

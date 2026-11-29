@@ -9,6 +9,8 @@ This directory connects the product requirements to implementation work and veri
 3. Open the relevant step and its linked feature, use case, and decisions.
 4. Read the listed source files and verify their current behavior before changing them.
 
+The [container release guide](releases.md) describes GHCR setup, version selection and the publishing workflow.
+
 The general plan records the original baseline. Each step records its implementation evidence and the checks to repeat when behavior changes. The tracker shows its current status.
 
 ## File responsibilities

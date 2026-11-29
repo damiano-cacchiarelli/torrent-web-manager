@@ -38,6 +38,7 @@ The tracker stores the dependency graph and live statuses. The sequence below su
 | [S10](steps/S10-task-storage.md) | Persistent media task API | Add the task schema, transactional storage, and validation. |
 | [S11](steps/S11-task-ui.md) | Media task interface | Complete creation, listing, and completion in the browser. |
 | [S12](steps/S12-integration.md) | Integrated validation and operational documentation | Verify the complete workflows and a reproducible setup. |
+| [S13](steps/S13-container-releases.md) | Docker images and GHCR release channels | Build and test the container, validate release ancestry, and publish versioned multi-platform images. |
 
 S10 can begin after S03. S05, S06, S07, and S08 can progress after S04, subject to the dependencies in the tracker. S09 follows S07 to reuse observable integrity checking. It can also reuse client path handling from S08 when available. Integrate and verify each completed step before dependent work proceeds.
 
