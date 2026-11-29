@@ -72,7 +72,6 @@ def resolve_reference(value):
 
 class Settings(BaseModel):
     app_name: str = "Torrent Web Manager"
-    log_level: str = "INFO"
     instances: list[TorrentInstanceConf] = Field(default_factory=list)
 
     @model_validator(mode="after")

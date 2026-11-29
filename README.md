@@ -53,7 +53,13 @@ Open the [dashboard](http://127.0.0.1:8000/). The [media task list](http://127.0
 - **Reuse existing data.** Enter the parent directory containing the relative paths listed under Files. The directory must be accessible to the qBittorrent process. qBittorrent can create the directory, move files from their old location and switch the torrent to manual management. Confirm the proposed location. The manager waits for qBittorrent to report the requested save path before asking for a check. The client controls downloading and seeding according to its settings.
 - **Media tasks.** Create a task in Files, Movies, TV Series or Music. Add a description and enter one magnet link per line. Open Edit to change the details and links of a saved task. Mark the task complete or delete its record and saved links after confirmation. A retried create from the form uses the same request ID.
 
-## Storage and recovery
+## Logs and recovery
+
+Follow the manager's console output with `docker compose logs -f manager`. Application entries show the UTC timestamp, severity, component and event. qBittorrent failures report the operation and configured instance when available. HTTP access entries omit query strings. Application diagnostics omit credentials, authentication headers and torrent links.
+
+The default application log level is `INFO`. For troubleshooting, set `TWM_LOG_LEVEL=DEBUG` in `.env` and apply the change with `docker compose up -d manager`. For a local run, set the variable in the shell or `.env` before starting the service. Supported levels are `DEBUG`, `INFO`, `WARNING`, `ERROR` and `CRITICAL`. Invalid values fall back to `INFO`. Uvicorn keeps its own log level.
+
+### Task storage
 
 The default runtime database is `media-tasks.sqlite3` in the working directory. Set `TWM_TASK_DB` to another writable SQLite file to use a persistent volume. Its parent directory must exist. First use creates the versioned task table in a missing or empty database. Upgrading from beta.1 adds empty descriptions and magnet lists to existing tasks automatically. Restarts reuse existing rows.
 

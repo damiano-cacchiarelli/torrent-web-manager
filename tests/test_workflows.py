@@ -199,6 +199,26 @@ class StorageTests(unittest.TestCase):
             self.assertEqual(self.api.post("/api/tasks", json={"title": "Fail", "category": "Files"}).status_code, 503)
         self.assertEqual(self.api.get("/api/tasks").json(), [])
 
+    def test_failed_insert_does_not_log_sql_parameters(self):
+        self.assertEqual(self.api.get("/api/tasks").json(), [])
+        with sqlite3.connect(self.path) as db:
+            db.execute("""
+                CREATE TRIGGER reject_insert BEFORE INSERT ON media_tasks_v1
+                BEGIN SELECT RAISE(ABORT, 'insert blocked'); END
+            """)
+        db.close()
+
+        with self.assertLogs("src.services.task_storage", "ERROR") as captured:
+            response = self.api.post("/api/tasks", json={"title": "Private title", "category": "Files",
+                                                         "magnet_links": [MAGNET]})
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(len(captured.output), 1)
+        self.assertIn("operation=create_task", captured.output[0])
+        self.assertIn("sqlite_error=SQLITE_CONSTRAINT_TRIGGER", captured.output[0])
+        self.assertNotIn("Private title", captured.output[0])
+        self.assertNotIn(MAGNET, captured.output[0])
+        self.assertEqual(self.api.get("/api/tasks").json(), [])
+
     def test_task_details_validation_and_create_retry(self):
         second = "magnet:?xt=urn:btmh:1220" + "b" * 64
         details = {"title": "Library", "category": "Files", "description": "<notes>\nLine 2",
