@@ -18,3 +18,4 @@
 ### Work history
 
 - 2026-11-29 — Implemented the Docker deployment and GHCR release policy and verified the local build and deployment paths.
+- 2026-11-29 — Push run 46269898158 and PR run 46270170863 both exited with curl error 56 on the first container readiness probe. Updated the shared checks workflow to retry transient startup errors with bounded attempts. A delayed local container returned four empty responses before ping, version and task storage all succeeded.

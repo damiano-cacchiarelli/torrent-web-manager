@@ -26,6 +26,6 @@ jobs:
           echo 'version: "0.1.0"' >> "$RUNNER_TEMP/old-config.yaml"
           docker run -d --name twm -p 127.0.0.1:18000:8000 -v "$RUNNER_TEMP/old-config.yaml:/app/config.yaml:ro" -e EXAMPLE_QBIT_SECRET=test twm:check
           trap 'docker logs twm; docker rm -f twm' EXIT
-          curl -fsS --retry-connrefused --retry 10 http://localhost:18000/api/ping
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 1 --max-time 3 http://127.0.0.1:18000/api/ping
           curl -fsS http://localhost:18000/api/version | jq -e '.version == "ci-test"'
           curl -fsS http://localhost:18000/api/tasks | jq -e '. == []'
