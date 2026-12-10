@@ -6,7 +6,7 @@ Complete torrent consultation with search, combined filters, status views, and c
 
 ## Context and entry points
 
-The dashboard already renders the main torrent fields. Extend that screen and retain navigation to torrent details. [Dashboard](../../../src/web-ui/index.html), [dashboard script](../../../src/web-ui/resources/js/index.js), [browser API](../../../src/web-ui/resources/js/api.js), [torrent routes](../../../src/api/torrents.py)
+The dashboard already renders the main torrent fields. Extend that screen and retain navigation to torrent details. [Dashboard](../../../src/web-ui/index.html), [dashboard component](../../../src/web-ui/app/Dashboard.vue), [browser API](../../../src/web-ui/app/api.js), [torrent routes](../../../src/api/torrents.py)
 
 ## Design reference
 

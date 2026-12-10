@@ -6,7 +6,7 @@ Let users add a magnet link or URL and see the actual request outcome. [F-03](..
 
 ## Context and entry points
 
-The add endpoint accepts query parameters but has no browser form. The adapter discards the wrapper's return value. [Add route](../../../src/api/torrents.py), [adapter](../../../src/clients/qbittorrent/qbitttorrent_client.py), [browser API](../../../src/web-ui/resources/js/api.js), [dashboard](../../../src/web-ui/index.html)
+The add endpoint accepts query parameters but has no browser form. The adapter discards the wrapper's return value. [Add route](../../../src/api/torrents.py), [adapter](../../../src/clients/qbittorrent/qbitttorrent_client.py), [browser API](../../../src/web-ui/app/api.js), [dashboard](../../../src/web-ui/index.html)
 
 ## Implementation tasks
 

@@ -6,7 +6,7 @@ Give the browser workflows reliable configuration, request handling, feedback, a
 
 ## Context and entry points
 
-The UI uses Bootstrap and jQuery. The dashboard and shared torrent details show inline loading and failure messages, and detail actions report their outcome near the selected torrent. [Browser API](../../../src/web-ui/resources/js/api.js), [utilities](../../../src/web-ui/resources/js/utils.js), [dashboard script](../../../src/web-ui/resources/js/index.js), [detail script](../../../src/web-ui/resources/js/torrent-details.js), [dashboard](../../../src/web-ui/index.html), [details](../../../src/web-ui/torrent-details.html)
+The UI uses Bootstrap and jQuery. The dashboard and shared torrent details show inline loading and failure messages, and detail actions report their outcome near the selected torrent. [Browser API](../../../src/web-ui/app/api.js), [shared status component](../../../src/web-ui/app/components/StatusMessage.vue), [dashboard component](../../../src/web-ui/app/Dashboard.vue), [detail component](../../../src/web-ui/app/components/TorrentDetails.vue), [dashboard](../../../src/web-ui/index.html), [details](../../../src/web-ui/torrent-details.html)
 
 Apply the shared visual and interaction rules when adding browser workflows. [Interface guide](../ui-guide.md)
 
