@@ -110,3 +110,81 @@ def task_recovery(page, base):
     expect(complete).to_be_enabled()
     page.unroute(url, lose_first_response)
     page.unroute(change)
+
+
+def selection_recovery(page, base):
+    first, second = "a" * 40, "c" * 40
+    data = {
+        first: dict(hash=first, name="First torrent", state="checkingDL", state_group="Checking",
+                    category="Music", progress=0.5, files=[], save_path="/first"),
+        second: dict(hash=second, name="Second torrent", state="stoppedUP", state_group="Stopped",
+                     category="Music", progress=1, files=[], save_path="/second", pieces_have=5, pieces_num=5),
+    }
+
+    def list_torrents(route):
+        route.fulfill(json=[data[second], data[first]])
+
+    page.route("**/api/torrents?*", list_torrents)
+    def torrent_details(route):
+        torrent_hash = route.request.url.split("?")[0].rsplit("/", 1)[-1]
+        route.fulfill(json=data[torrent_hash])
+
+    for torrent_hash in data:
+        page.route("**/api/torrents/" + torrent_hash + "?*", torrent_details)
+
+    # Hold the first detail read and deliver its result even after the browser aborts it.
+    page.add_init_script("""
+        const fetchDetail = window.fetch;
+        window.fetch = (url, options) => {
+            if (new URL(url, location.origin).pathname === '/api/torrents/' + 'a'.repeat(40) && !window.lateRead) {
+                return new Promise(resolve => {
+                    window.lateRead = { signal: options.signal, resolve };
+                });
+            }
+            return fetchDetail(url, options);
+        };
+    """)
+    page.clock.install()
+    page.goto(base + "/?q=torrent&category=name%3AMusic&id=" + first)
+    first_link = page.get_by_role("link", name=data[first]["name"])
+    second_link = page.get_by_role("link", name=data[second]["name"])
+    expect(first_link).to_have_attribute("aria-current", "true")
+    page.wait_for_function("window.lateRead !== undefined")
+    second_link.press("Enter")
+    expect(second_link).to_be_focused()
+    expect(page.locator("[data-path]")).to_have_text("/second")
+    assert page.evaluate("window.lateRead.signal.aborted")
+    page.evaluate("""async payload => {
+        window.lateRead.resolve(new Response(JSON.stringify(payload)));
+        await new Promise(resolve => setTimeout(resolve, 0));
+    }""", data[first])
+    expect(page.locator("[data-path]")).to_have_text("/second")
+    expect(page.get_by_role("heading", name=data[first]["name"])).to_have_count(0)
+    expect(page).to_have_url(base + "/?q=torrent&category=name%3AMusic&id=" + second)
+
+    first_link.click()
+    notice = page.locator("[data-operation]")
+    expect(notice).to_contain_text("Checking torrent data")
+    second_link.click()
+    expect(page.locator("[data-path]")).to_have_text("/second")
+    previous_reads = []
+
+    def record_read(request):
+        if "/api/torrents/" + first in request.url:
+            previous_reads.append(request.url)
+
+    page.on("request", record_read)
+    page.clock.run_for(2500)
+    assert not previous_reads, previous_reads
+    first_link.click()
+    expect(notice).to_contain_text("Checking torrent data")
+
+    page.set_viewport_size({"width": 390, "height": 850})
+    expect(page.get_by_role("complementary", name="Torrent details")).to_be_hidden()
+    previous_reads.clear()
+    page.clock.run_for(2500)
+    assert not previous_reads, previous_reads
+    data[first].update(state="stoppedUP", state_group="Stopped", pieces_have=5, pieces_num=5)
+    page.set_viewport_size({"width": 1200, "height": 850})
+    expect(notice).to_contain_text("All data is complete.")
+    print("Recovery: late selection response discarded, mobile polling stops, tracked check resumes", flush=True)

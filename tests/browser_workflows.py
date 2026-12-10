@@ -8,6 +8,7 @@ import shutil
 from pathlib import Path
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 import threading
 
 import requests
@@ -15,7 +16,7 @@ import yaml
 from playwright.sync_api import expect, sync_playwright
 
 from live_profile import disposable_client, fixture, free_port, until
-from browser_recovery import browser_recovery, task_recovery
+from browser_recovery import browser_recovery, selection_recovery, task_recovery
 
 
 @contextmanager
@@ -313,8 +314,12 @@ def run(client_path, browser_channel):
             saved_tasks(page, base)
             recovery_page = browser.new_page()
             browser_recovery(recovery_page, base)
-            task_recovery(page, base)
             recovery_page.close()
+            selection_page = browser.new_page()
+            selection_page.on("pageerror", lambda error: errors.append(str(error)))
+            selection_recovery(selection_page, base)
+            selection_page.close()
+            task_recovery(page, base)
         # Restart the service with the same database and an unreachable client.
         with service(root, free_port(), password, port) as base:
             page.goto(base)
@@ -328,9 +333,35 @@ def run(client_path, browser_channel):
         assert not errors, errors
 
 
+def run_offline(browser_channel):
+    with TemporaryDirectory(prefix="twm-browser-") as directory, sync_playwright() as playwright:
+        with service(Path(directory), free_port(), "offline", free_port()) as base:
+            browser = playwright.chromium.launch(channel=browser_channel)
+            context = browser.new_context(viewport={"width": 1200, "height": 850})
+            recovery_page = context.new_page()
+            task_page = context.new_page()
+            selection_page = context.new_page()
+            errors = []
+            for page in [recovery_page, task_page, selection_page]:
+                page.on("pageerror", lambda error: errors.append(str(error)))
+            browser_recovery(recovery_page, base)
+            selection_recovery(selection_page, base)
+            saved_tasks(task_page, base)
+            manage_task(task_page)
+            task_recovery(task_page, base)
+            browser.close()
+            assert not errors, errors
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("qbittorrent", help="Path to the qBittorrent 5.1.2 executable")
+    parser.add_argument("qbittorrent", nargs="?", help="Path to the qBittorrent 5.1.2 executable")
+    parser.add_argument("--offline", action="store_true", help="Run recovery and media tasks with qBittorrent offline")
     parser.add_argument("--browser", default="chrome", help="Installed Chromium browser channel")
     args = parser.parse_args()
-    run(args.qbittorrent, args.browser)
+    if args.offline:
+        run_offline(args.browser)
+    elif args.qbittorrent:
+        run(args.qbittorrent, args.browser)
+    else:
+        parser.error("provide a qBittorrent executable or use --offline")

@@ -25,11 +25,13 @@ See the [release guide](docs/development/releases.md) for dev, beta and stable c
 
 The verified combination is Python 3.14.2, qBittorrent 5.1.2, Web API 2.11.4 and `qbittorrent-api` 2025.11.1. Enable the Web UI in qBittorrent settings and note its address, port and credentials.
 
-From the repository root on Windows, create an environment and install the runtime dependencies.
+Install Node.js 22.12 or later within the 22.x line, or Node.js 24 and later. From the repository root on Windows, create a Python environment, install dependencies and build the frontend.
 
 ```powershell
 py -3.14 -m venv venv
 .\venv\Scripts\python -m pip install -r requirements.txt
+npm --prefix src/web-ui ci
+npm --prefix src/web-ui run build
 ```
 
 On macOS or Linux, use `python3.14 -m venv venv` and `venv/bin/python` for the remaining Python commands.
@@ -75,10 +77,16 @@ To back up or restore tasks, stop Torrent Web Manager, copy the database file to
 
 ## Development and verification
 
-Install `requirements-dev.txt` into the environment. Run the offline API, configuration and storage checks from the repository root.
+Start FastAPI on port 8000, then run `npm --prefix src/web-ui run dev` in a second terminal and open <http://127.0.0.1:5173/>. Vite reloads the Vue pages as you edit and forwards `/api` requests to FastAPI. Rebuild the frontend to use the updated UI on port 8000.
+
+Install `requirements-dev.txt` into the environment. Run the offline API and browser checks from the repository root.
 
 ```sh
 python -m unittest discover -s tests -v
+npm --prefix src/web-ui ci
+npm --prefix src/web-ui run build
+python -m playwright install chromium
+python tests/browser_workflows.py --offline --browser chromium
 ```
 
 The optional live walkthrough starts qBittorrent with a temporary profile, private synthetic torrents, a loopback torrent URL, a temporary task database and a local FastAPI service. It requires an installed Chrome browser and the desktop qBittorrent executable on Windows. It closes the test processes when finished.
