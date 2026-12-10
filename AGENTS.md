@@ -9,3 +9,8 @@ For work covered by the product wiki, start with [the development guide](docs/de
 - Keep documentation in English and preserve feature, actor, use case, and step IDs when editing links.
 
 For work outside the existing plan, add or revise the relevant step when it helps track the requested change.
+
+## Finish development work
+
+- Check `git status --short` before closing the task. Commit the intended changes, trace any remaining modified or untracked files to their source, and remove temporary files and superseded drafts. Preserve unrelated work in its existing checkout or in a recoverable Git snapshot.
+- After merging into `develop`, verify that the merged changes are present, then delete the task's local and remote branches and remove its temporary checkouts. Verify that the development checkout is clean before reporting completion.
