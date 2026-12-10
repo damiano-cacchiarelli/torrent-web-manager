@@ -43,6 +43,7 @@ Walk through loading, empty, disconnected, failed refresh, and missing torrent s
 ### Work history
 
 - 2026-12-10 — Started the language preference and translation follow-up on the Vue frontend from S16.
+- 2026-12-10 — Opened [PR #17](https://github.com/damiano-cacchiarelli/torrent-web-manager/pull/17) to integrate both follow-ups into `develop` for `v0.2.0-beta.3`.
 - 2026-12-10 — Added `src/web-ui/app/i18n.js` and `app/locales/{en,it}.json`. The Vue views and shared API feedback use the browser's saved language with English fallback. User data and API identifiers retain their original values. Documented dictionary registration in [README.md](../../../README.md#adding-a-language). The production build and the offline browser test verified switching in both directions, reload, the standalone and sidebar detail views, task categories, narrow layout, and translated errors. Next action is to publish the combined beta with S05 after the container checks.
 - 2026-11-21 — Applied the Slate Blue theme to the dashboard and torrent details in light and dark appearances.
 - 2026-11-21 — Shared the detail view between the desktop inspector and the standalone page, with local loading and action feedback.

@@ -45,6 +45,7 @@ Use a mixed list with repeated categories, uncategorized torrents, checking, que
 ### Work history
 
 - 2026-12-10 — Started pagination on the Vue dashboard from S16.
+- 2026-12-10 — Opened [PR #17](https://github.com/damiano-cacchiarelli/torrent-web-manager/pull/17) to integrate both follow-ups into `develop` for `v0.2.0-beta.3`.
 - 2026-12-10 — Added client-side pagination after filtering in `Dashboard.vue`. Dashboard links carry the filters and pagination through `dashboard-query.js` and `DetailsPage.vue`. The dashboard defaults to 20 results and accepts 50 or 100. The production build and the offline browser test with 125 torrents verified page boundaries, filter resets, refresh clamping, empty and no-match states, and a return from details at 320 pixels. Next action is to publish the combined beta with S04 after the container checks.
 - 2026-11-21 — Adopted the Slate Blue workbench as the dashboard design reference.
 - 2026-11-21 — Applied the workbench layout to the dashboard and shared the detail view with the standalone page.
