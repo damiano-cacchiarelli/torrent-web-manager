@@ -48,7 +48,8 @@ Open the [dashboard](http://127.0.0.1:8000/). The [media task list](http://127.0
 
 ## Using the workbench
 
-- **Browse.** Search by name, combine category and status, or choose Errors, Checking or Seeding. Refresh updates the list and the last successful refresh time. A failed read leaves the previous data visible.
+- **Browse.** Search by name, combine category and status, or choose Errors, Checking or Seeding. Choose 20, 50 or 100 results per page. The dashboard restores your filters and page when you return from a torrent's details. Refresh updates the list and the last successful refresh time. A failed read leaves the previous data visible.
+- **Language.** Use the header selector to switch between English and Italian. The browser remembers the selection across views and reloads.
 - **Add.** Enter a magnet link or HTTP(S) torrent URL. For URL submissions, qBittorrent can acknowledge the request while it is still retrieving metadata. Refresh to check visibility. Edit and resubmit a rejected link.
 - **Rename.** Select a file or folder in the inspector, edit its final path component and confirm. The server validates the original path and checks for collisions. Refresh reads back qBittorrent's current names.
 - **Recheck.** The inspector follows queued and active checks. After observing an active check, it uses the client's reported piece counts to distinguish complete and incomplete data. Short checks can finish between observations. In that case the outcome is shown as unconfirmed.
@@ -78,6 +79,14 @@ To back up or restore tasks, stop Torrent Web Manager, copy the database file to
 ## Development and verification
 
 Start FastAPI on port 8000, then run `npm --prefix src/web-ui run dev` in a second terminal and open <http://127.0.0.1:5173/>. Vite reloads the Vue pages as you edit and forwards `/api` requests to FastAPI. Rebuild the frontend to use the updated UI on port 8000.
+
+### Adding a language
+
+1. Add a JSON dictionary under [`src/web-ui/app/locales/`](src/web-ui/app/locales/) named for the language's BCP 47 code. Use `en.json` as the reference for keys and preserve interpolation tokens such as `{title}`. Set `language.name` to the name used by speakers of that language.
+2. Import the dictionary in [`i18n.js`](src/web-ui/app/i18n.js) and add it to `dictionaries` under that code. The shared selector lists it automatically. Missing entries use English.
+3. Build the UI and check the dashboard, standalone details and media tasks in both languages. Keep stored category identifiers, filter values and user text independent of translated labels.
+
+### Running the checks
 
 Install `requirements-dev.txt` into the environment. Run the offline API and browser checks from the repository root.
 

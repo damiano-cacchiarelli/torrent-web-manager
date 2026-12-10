@@ -110,7 +110,7 @@ Use these locations and interaction patterns as the corresponding steps are impl
 
 ## Shared frontend code
 
-Use `.app-width`, `.app-header`, and `.theme-control` for the page shell. Use `.app-button` and its `.app-button-primary` modifier for actions, and `.view-message` for inline feedback. Keep the shared tokens and component rules in the existing stylesheet. Reuse `TorrentDetails` for any view that presents the same torrent details and actions. The runtime pages use native HTML controls, local CSS and compiled Vue assets so they also load on an isolated network. [Shared stylesheet](../../src/web-ui/resources/css/index.css) · [Shared detail component](../../src/web-ui/app/components/TorrentDetails.vue)
+Use `.app-width`, `.app-header`, and `.header-control` for the page shell. Use `.app-button` and its `.app-button-primary` modifier for actions, and `.view-message` for inline feedback. Keep the shared tokens and component rules in the existing stylesheet. Reuse `TorrentDetails` for any view that presents the same torrent details and actions. The runtime pages use native HTML controls, local CSS and compiled Vue assets so they also load on an isolated network. [Shared stylesheet](../../src/web-ui/resources/css/index.css) · [Shared detail component](../../src/web-ui/app/components/TorrentDetails.vue)
 
 ## Review checklist for new screens
 

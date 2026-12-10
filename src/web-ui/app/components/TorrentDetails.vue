@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from "vue";
 import { activeInstance, getTorrent, torrentAction } from "../api.js";
+import { msg, t, torrentState } from "../i18n.js";
 import StatusMessage from "./StatusMessage.vue";
 
 const props = defineProps({
@@ -42,7 +43,7 @@ const fileRows = computed(() => {
       const path = parts.slice(0, depth).join("/");
       if (folders.has(path)) continue;
       folders.add(path);
-      rows.push({ kind: "folder", old_path: path, progress: "Folder" });
+      rows.push({ kind: "folder", old_path: path });
     }
     rows.push({ kind: "file", old_path: file.name, file_index: file.index,
       progress: Math.round(file.progress * 100) + "%" });
@@ -95,11 +96,11 @@ function track(data, key) {
       check = { started: Date.now(), seen: active };
       remember(key, check);
     } else if (Date.now() - check.started > 30 * 60 * 1000) {
-      notice.value = { message: "Location still unconfirmed. Review the save path before retrying." };
+      notice.value = { message: msg("details.locationUnconfirmed") };
       remember(key, null);
       return;
     } else {
-      notice.value = { message: "Waiting for qBittorrent to confirm the new location." };
+      notice.value = { message: msg("details.waitLocation") };
       timer = setTimeout(load, 1200);
       return;
     }
@@ -108,26 +109,26 @@ function track(data, key) {
     check ||= { started: Date.now(), seen: false, external: true };
     if (active) check.seen = true;
     remember(key, check);
-    notice.value = { message: active ? "Checking torrent data · " + percent.value + "%" : "Check pending · " + data.state };
+    notice.value = { message: active ? msg("details.checking", { percent: percent.value })
+      : msg("details.checkPending", { state: msg("state." + data.state) }) };
   } else if (!check) {
     return;
   } else if (check.seen && ["Stopped", "Queued", "Seeding", "Downloading", "Error"].includes(data.state_group)) {
-    let message = "Check ended. The amount of verified data is unknown.";
-    if (data.state === "error") message = "Check ended with a qBittorrent error. Review the torrent and its path.";
-    else if (data.state === "missingFiles") message = "Check finished. Data is missing.";
+    let message = "details.checkUnknown";
+    if (data.state === "error") message = "details.checkError";
+    else if (data.state === "missingFiles") message = "details.checkMissing";
     else if (data.pieces_num > 0 && data.pieces_have != null && data.pieces_have >= 0) {
-      message = data.pieces_have === data.pieces_num ? "Check finished. All data is complete."
-        : "Check finished. Data is incomplete.";
+      message = data.pieces_have === data.pieces_num ? "details.checkComplete" : "details.checkIncomplete";
     }
-    notice.value = { message };
+    notice.value = { message: msg(message) };
     remember(key, null);
     return;
   } else if ((check.external && !check.seen) || Date.now() - check.started >= (check.seen ? 30 * 60 * 1000 : 15000)) {
-    notice.value = { message: "Check outcome unconfirmed. Refresh to inspect the current client state." };
+    notice.value = { message: msg("details.checkUnconfirmed") };
     remember(key, null);
     return;
   } else {
-    notice.value = { message: "Recheck requested. Waiting for qBittorrent to report the check." };
+    notice.value = { message: msg("details.waitCheck") };
   }
   timer = setTimeout(load, 1200);
 }
@@ -139,7 +140,7 @@ async function load() {
   const controller = new AbortController();
   request.value = controller;
   if (!checks.has(selection.key)) {
-    read.value = { message: torrent.value ? "Refreshing details." : "Loading details." };
+    read.value = { message: msg(torrent.value ? "details.refreshing" : "details.loading") };
   }
   try {
     if (!selection.clientName) {
@@ -160,8 +161,8 @@ async function load() {
   } catch (error) {
     if (request.value !== controller || error.name === "AbortError") return;
     fresh.value = false;
-    read.value = { message: error.message, error: true };
-    if (checks.has(selection.key)) notice.value = { message: "Check outcome unconfirmed. Refresh to reconnect." };
+    read.value = { message: error.feedback ?? error.message, error: true };
+    if (checks.has(selection.key)) notice.value = { message: msg("details.checkDisconnected") };
     if (error.status === 404) remember(selection.key, null);
   } finally {
     if (request.value === controller) request.value = null;
@@ -175,7 +176,7 @@ watch([() => props.hash, () => props.clientName], ([hash, clientName]) => {
   torrent.value = editor.value = null;
   fresh.value = false;
   notice.value = {};
-  read.value = { message: hash ? "Loading details." : "No torrent selected." };
+  read.value = { message: msg(hash ? "details.loading" : "details.noSelection") };
   if (key) restoreCheck(key);
   if (hash) load();
 }, { immediate: true });
@@ -205,8 +206,8 @@ async function mutate(action, body) {
   pending.add(key);
   const checking = action !== "rename";
   if (checking) remember(key, { started: Date.now(), seen: false });
-  const messages = { location: "Requesting location and check.", rename: "Requesting rename.", recheck: "Sending recheck request." };
-  notice.value = { message: messages[action] };
+  const messages = { location: "details.requestLocation", rename: "details.requestRename", recheck: "details.requestCheck" };
+  notice.value = { message: msg(messages[action]) };
   let result, failure;
   try {
     result = await torrentAction(selection.hash, selection.clientName, action, body);
@@ -227,20 +228,25 @@ async function mutate(action, body) {
   if (suspended || current.value !== selection) return;
   if (failure) {
     const feedback = editor.value ? changeError : notice;
-    const guidance = action === "location" ? " Review the reported save path before retrying." : "";
-    feedback.value = { message: failure.message + guidance, error: true };
+    const guidance = action === "location" && msg("details.locationRetry");
+    feedback.value = { message: [failure.feedback ?? failure.message, guidance], error: true };
   } else if (result.outcome === "check_unconfirmed") {
-    notice.value = { message: result.detail, error: true };
+    notice.value = { message: msg("details.locationCheckUnconfirmed"), error: true };
   } else if (action === "rename") {
     const changed = data?.files.some(file => file.name === result.path || file.name.startsWith(result.path + "/"));
-    notice.value = { message: changed ? "Rename confirmed by qBittorrent." : "Rename requested. Refresh to confirm the new path." };
+    notice.value = { message: msg(changed ? "details.renameConfirmed" : "details.renameUnconfirmed") };
   } else if (action === "location" && result.outcome === "accepted" && checks.has(key)) {
-    notice.value = { message: "Location confirmed. " + notice.value.message };
+    notice.value = { message: [msg("details.locationConfirmed"), notice.value.message] };
   }
 }
 
 function submitChange() {
   if (!editor.value || !fresh.value || actionBusy.value) return;
+  if (!proposal.value.trim()) {
+    changeError.value = { message: msg(moving.value ? "details.missingTarget" : "details.missingName"), error: true };
+    input.value.focus();
+    return;
+  }
   const { kind, old_path, file_index } = editor.value;
   if (moving.value) mutate("location", { current_path: old_path, location: proposal.value });
   else mutate("rename", { kind, old_path, file_index, new_name: proposal.value });
@@ -276,52 +282,52 @@ defineExpose({ refreshIfIdle });
 </script>
 
 <template>
-  <header class="detail-heading"><component :is="heading">{{ torrent?.name || name || "Torrent details" }}</component></header>
+  <header class="detail-heading"><component :is="heading">{{ torrent?.name || name || t("details.title") }}</component></header>
   <StatusMessage data-read v-bind="read" />
   <div v-if="torrent" class="detail-summary">
     <dl class="torrent-info">
-      <div><dt>Progress</dt><dd class="torrent-meter"><progress max="100" :value="percent" aria-label="Torrent progress"></progress><span>{{ percent }}%</span></dd></div>
-      <div><dt>Status</dt><dd>{{ torrent.state }}</dd></div>
-      <div class="torrent-info-path"><dt>Save path</dt><dd><code data-path>{{ torrent.save_path }}</code></dd></div>
+      <div><dt>{{ t("common.progress") }}</dt><dd class="torrent-meter"><progress max="100" :value="percent" :aria-label="t('common.progressLabel')"></progress><span>{{ percent }}%</span></dd></div>
+      <div><dt>{{ t("common.status") }}</dt><dd>{{ torrentState(torrent.state) }}</dd></div>
+      <div class="torrent-info-path"><dt>{{ t("details.savePath") }}</dt><dd><code data-path>{{ torrent.save_path }}</code></dd></div>
     </dl>
   </div>
   <div v-if="hash" class="detail-actions">
-    <button ref="refreshButton" class="app-button" data-refresh type="button" :disabled="!!request || actionBusy" @click="load">Refresh</button>
+    <button ref="refreshButton" class="app-button" data-refresh type="button" :disabled="!!request || actionBusy" @click="load">{{ t("common.refresh") }}</button>
     <button class="app-button app-button-primary" data-recheck type="button" :disabled="actionDisabled"
-            @click="mutate('recheck')">Recheck</button>
+            @click="mutate('recheck')">{{ t("details.recheck") }}</button>
     <button class="app-button" data-location type="button" :disabled="actionDisabled"
-            @click="edit({ kind: 'location', old_path: torrent.save_path }, $event.currentTarget)">Reuse existing data</button>
-    <a v-if="href" class="detail-page-link" :href="href">Open page ↗</a>
+            @click="edit({ kind: 'location', old_path: torrent.save_path }, $event.currentTarget)">{{ t("details.reuse") }}</button>
+    <a v-if="href" class="detail-page-link" :href="href">{{ t("details.openPage") }}</a>
   </div>
   <StatusMessage class="operation-message" data-operation v-bind="notice" />
-  <form v-if="editor" class="change-form" @submit.prevent="submitChange">
-    <h3>{{ moving ? "Reuse existing data" : "Rename " + editor.kind }}</h3>
+  <form v-if="editor" class="change-form" novalidate @submit.prevent="submitChange">
+    <h3>{{ t(moving ? "details.reuse" : editor.kind === "folder" ? "details.renameFolder" : "details.renameFile") }}</h3>
     <p v-if="moving" class="view-message">
-      Use a directory on the qBittorrent host. qBittorrent may move existing files there and create the directory.
-      <template v-if="torrent.auto_tmm">Changing the location switches this torrent to manual management.</template>
+      {{ t("details.useHost") }}
+      <template v-if="torrent.auto_tmm">{{ t("details.manualManagement") }}</template>
     </p>
-    <div class="field"><span>{{ moving ? "Current save path" : "Current path" }}</span><code>{{ editor.old_path }}</code></div>
+    <div class="field"><span>{{ t(moving ? "details.currentSavePath" : "details.currentPath") }}</span><code>{{ editor.old_path }}</code></div>
     <label class="field">
-      <span>{{ moving ? "Existing data directory" : "Proposed name" }}</span>
+      <span>{{ t(moving ? "details.target" : "details.proposedName") }}</span>
       <input ref="input" v-model="proposal" name="proposal" required aria-describedby="change-error" :disabled="actionBusy">
     </label>
     <StatusMessage id="change-error" v-bind="changeError" />
     <div class="action-row">
-      <button class="app-button" data-cancel type="button" :disabled="actionBusy" @click="closeEditor">Cancel</button>
+      <button class="app-button" data-cancel type="button" :disabled="actionBusy" @click="closeEditor">{{ t("common.cancel") }}</button>
       <button class="app-button app-button-primary" type="submit" :disabled="actionBusy || !fresh">
-        {{ moving ? "Use location and recheck" : "Rename" }}
+        {{ t(moving ? "details.useLocation" : "details.rename") }}
       </button>
     </div>
   </form>
   <section v-if="torrent" class="detail-files">
-    <div class="files-heading"><h2>Files</h2><span data-file-count>{{ files.length }}</span></div>
+    <div class="files-heading"><h2>{{ t("details.files") }}</h2><span data-file-count>{{ files.length }}</span></div>
     <ul class="file-list">
       <li v-for="row in fileRows" :key="row.kind + ':' + row.old_path">
-        <button class="path-button" type="button" :aria-label="'Rename ' + row.kind + ' ' + row.old_path"
+        <button class="path-button" type="button" :aria-label="t('details.renamePath', { action: msg(row.kind === 'folder' ? 'details.renameFolder' : 'details.renameFile'), path: row.old_path })"
                 :disabled="actionDisabled" @click="edit(row, $event.currentTarget)">{{ row.old_path }}</button>
-        <span>{{ row.progress }}</span>
+        <span>{{ row.kind === "folder" ? t("details.folder") : row.progress }}</span>
       </li>
     </ul>
-    <p v-if="!files.length" class="view-message" data-empty-files>No files to display.</p>
+    <p v-if="!files.length" class="view-message" data-empty-files>{{ t("details.emptyFiles") }}</p>
   </section>
 </template>

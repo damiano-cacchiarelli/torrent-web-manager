@@ -6,7 +6,7 @@ Give the browser workflows reliable configuration, request handling, feedback, a
 
 ## Context and entry points
 
-The UI uses Bootstrap and jQuery. The dashboard and shared torrent details show inline loading and failure messages, and detail actions report their outcome near the selected torrent. [Browser API](../../../src/web-ui/app/api.js), [shared status component](../../../src/web-ui/app/components/StatusMessage.vue), [dashboard component](../../../src/web-ui/app/Dashboard.vue), [detail component](../../../src/web-ui/app/components/TorrentDetails.vue), [dashboard](../../../src/web-ui/index.html), [details](../../../src/web-ui/torrent-details.html)
+The Vue frontend uses native controls and shared components. The dashboard and shared torrent details show inline loading and failure messages, and detail actions report their outcome near the selected torrent. [Browser API](../../../src/web-ui/app/api.js), [shared status component](../../../src/web-ui/app/components/StatusMessage.vue), [dashboard component](../../../src/web-ui/app/Dashboard.vue), [detail component](../../../src/web-ui/app/components/TorrentDetails.vue), [dashboard](../../../src/web-ui/index.html), [details](../../../src/web-ui/torrent-details.html)
 
 Apply the shared visual and interaction rules when adding browser workflows. [Interface guide](../ui-guide.md)
 
@@ -20,6 +20,7 @@ Apply the shared visual and interaction rules when adding browser workflows. [In
 - [x] Prevent stale responses from replacing newer results and duplicate clicks from creating overlapping mutations. Stop action polling when the relevant view is left.
 - [x] Reuse current Bootstrap and JavaScript assets where practical and document any dependency changes needed for the workflows.
 - [x] Apply the shared Slate Blue theme to the dashboard and details. Provide light, dark, and system appearances and keep torrent data readable at mobile widths.
+- [x] Follow-up [#6](https://github.com/damiano-cacchiarelli/torrent-web-manager/issues/6): add a shared language selector, English and Italian dictionaries, localized feedback, and contributor instructions.
 
 ## Validation
 
@@ -41,6 +42,9 @@ Walk through loading, empty, disconnected, failed refresh, and missing torrent s
 
 ### Work history
 
+- 2026-12-10 — Started the language preference and translation follow-up on the Vue frontend from S16.
+- 2026-12-10 — Opened [PR #17](https://github.com/damiano-cacchiarelli/torrent-web-manager/pull/17) to integrate both follow-ups into `develop` for `v0.2.0-beta.3`.
+- 2026-12-10 — Added `src/web-ui/app/i18n.js` and `app/locales/{en,it}.json`. The Vue views and shared API feedback use the browser's saved language with English fallback. User data and API identifiers retain their original values. Documented dictionary registration in [README.md](../../../README.md#adding-a-language). The production build and the offline browser test verified switching in both directions, reload, the standalone and sidebar detail views, task categories, narrow layout, and translated errors. Next action is to publish the combined beta with S05 after the container checks.
 - 2026-11-21 — Applied the Slate Blue theme to the dashboard and torrent details in light and dark appearances.
 - 2026-11-21 — Shared the detail view between the desktop inspector and the standalone page, with local loading and action feedback.
 - 2026-11-21 — Recorded the approved Slate Blue workbench and shared rules for future screens. Verified the guide links and all ten light and dark color roles against the stylesheet. [Interface guide](../ui-guide.md)

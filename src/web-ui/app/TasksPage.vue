@@ -4,6 +4,7 @@ import AppHeader from "./components/AppHeader.vue";
 import StatusMessage from "./components/StatusMessage.vue";
 import TaskFields from "./components/TaskFields.vue";
 import { api } from "./api.js";
+import { msg, t } from "./i18n.js";
 
 function emptyDraft(category = "Files") {
   return { title: "", category, description: "", links: "" };
@@ -35,19 +36,19 @@ async function load() {
 async function run(action, progress, feedback = message) {
   if (busy.value) return;
   busy.value = true;
-  feedback.value = { message: progress };
+  feedback.value = { message: msg(progress) };
   let result;
   try {
     result = await action?.();
     await load();
-    message.value = { message: result || (tasks.value.length ? "" : "No media tasks yet.") };
+    message.value = { message: result || (tasks.value.length ? "" : msg("tasks.empty")) };
   } catch (error) {
     if (error.name === "AbortError") return;
     if (action) {
       try { await load(); } catch { /* Keep the last saved list visible. */ }
     }
     const target = editDialog.value?.open ? feedback : message;
-    target.value = { message: [result, error.message].filter(Boolean).join(" "), error: true };
+    target.value = { message: [result, error.feedback ?? error.message], error: true };
   } finally {
     busy.value = false;
   }
@@ -56,7 +57,7 @@ async function run(action, progress, feedback = message) {
 function taskDetails(event, draft, feedback) {
   const title = draft.title.trim();
   if (!title) {
-    feedback.value = { message: "Enter a task title.", error: true };
+    feedback.value = { message: msg("tasks.enterTitle"), error: true };
     event.currentTarget.elements.title.focus();
     return;
   }
@@ -87,8 +88,8 @@ function createTask(event) {
     await api("tasks", { method: "POST", body: { ...details, request_id: creation.id } });
     Object.assign(createDraft, emptyDraft(createDraft.category));
     creation = null;
-    return "Task added.";
-  }, "Saving task.");
+    return msg("tasks.added");
+  }, "tasks.saving");
 }
 
 function startEditing(task) {
@@ -107,27 +108,27 @@ function saveEdit(event) {
   void run(async () => {
     await api("tasks/" + editingId, { method: "PUT", body: details });
     editDialog.value.close();
-    return "Task updated.";
-  }, "Saving task.", editMessage);
+    return msg("tasks.updated");
+  }, "tasks.saving", editMessage);
 }
 
 function complete(task) {
   void run(async () => {
     await api("tasks/" + task.id, { method: "PATCH", body: { completed: true } });
-    return "Task completed.";
-  }, "Saving task.");
+    return msg("tasks.completed");
+  }, "tasks.saving");
 }
 
 function remove(task) {
-  if (!confirm('Delete the media task "' + task.title + '" and its saved magnet links?')) return;
+  if (!confirm(t("tasks.confirmDelete", { title: task.title }))) return;
   void run(async () => {
     await api("tasks/" + task.id, { method: "DELETE" });
-    return "Task deleted.";
-  }, "Deleting task.");
+    return msg("tasks.deleted");
+  }, "tasks.deleting");
 }
 
 function refresh() {
-  return run(null, "Loading tasks.");
+  return run(null, "tasks.loading");
 }
 onMounted(refresh);
 onUnmounted(() => {
@@ -139,43 +140,43 @@ onUnmounted(() => {
 <template>
   <AppHeader page="tasks" />
   <main class="app-width app-content detail-page">
-    <div class="page-heading"><h1>Media tasks</h1><button id="refresh-tasks" class="app-button" type="button" :disabled="busy" @click="refresh">Refresh</button></div>
+    <div class="page-heading"><h1>{{ t("nav.tasks") }}</h1><button id="refresh-tasks" class="app-button" type="button" :disabled="busy" @click="refresh">{{ t("common.refresh") }}</button></div>
     <section class="task-panel">
-      <form id="task-form" @submit.prevent="createTask">
+      <form id="task-form" novalidate @submit.prevent="createTask">
         <fieldset class="task-form-fields" :disabled="busy">
           <TaskFields :draft="createDraft" message-id="task-message" />
-          <button class="app-button app-button-primary" type="submit">Add task</button>
+          <button class="app-button app-button-primary" type="submit">{{ t("tasks.add") }}</button>
         </fieldset>
       </form>
       <StatusMessage id="task-message" v-bind="message" />
-      <ul class="task-list" aria-label="Saved tasks">
+      <ul class="task-list" :aria-label="t('tasks.saved')">
         <li v-for="task in tasks" :key="task.id">
           <div class="task-copy">
             <strong>{{ task.title }}</strong>
-            <span class="torrent-category">{{ task.category }} · {{ task.completed ? "Completed" : "To do" }}</span>
+            <span class="torrent-category">{{ t("category." + task.category, {}, task.category) }} · {{ t(task.completed ? "tasks.done" : "tasks.todo") }}</span>
             <p v-if="task.description" class="task-description">{{ task.description }}</p>
-            <ul v-if="task.magnet_links.length" class="task-magnets" aria-label="Magnet links">
+            <ul v-if="task.magnet_links.length" class="task-magnets" :aria-label="t('tasks.magnets')">
               <li v-for="(link, index) in task.magnet_links" :key="index"><a :href="link">{{ link }}</a></li>
             </ul>
           </div>
           <div class="action-row">
-            <button v-if="!task.completed" class="app-button" type="button" :disabled="busy" :aria-label="'Complete ' + task.title" @click="complete(task)">Complete</button>
-            <button class="app-button" type="button" :disabled="busy" :aria-label="'Edit ' + task.title" @click="startEditing(task)">Edit</button>
-            <button class="app-button" type="button" :disabled="busy" :aria-label="'Delete ' + task.title" @click="remove(task)">Delete</button>
+            <button v-if="!task.completed" class="app-button" type="button" :disabled="busy" :aria-label="t('tasks.completeTitle', { title: task.title })" @click="complete(task)">{{ t("tasks.complete") }}</button>
+            <button class="app-button" type="button" :disabled="busy" :aria-label="t('tasks.editTitle', { title: task.title })" @click="startEditing(task)">{{ t("tasks.edit") }}</button>
+            <button class="app-button" type="button" :disabled="busy" :aria-label="t('tasks.deleteTitle', { title: task.title })" @click="remove(task)">{{ t("tasks.delete") }}</button>
           </div>
         </li>
       </ul>
     </section>
   </main>
   <dialog id="edit-task-dialog" ref="editDialog" aria-labelledby="edit-task-heading" @cancel="busy && $event.preventDefault()">
-    <form id="edit-task-form" ref="editForm" @submit.prevent="saveEdit">
-      <h2 id="edit-task-heading">Edit media task</h2>
+    <form id="edit-task-form" ref="editForm" novalidate @submit.prevent="saveEdit">
+      <h2 id="edit-task-heading">{{ t("tasks.editHeading") }}</h2>
       <fieldset class="task-form-fields" :disabled="busy">
         <TaskFields :draft="editDraft" message-id="edit-task-message" />
         <StatusMessage id="edit-task-message" v-bind="editMessage" />
         <div class="action-row">
-          <button id="cancel-task-edit" class="app-button" type="button" @click="editDialog.close()">Cancel</button>
-          <button class="app-button app-button-primary" type="submit">Save changes</button>
+          <button id="cancel-task-edit" class="app-button" type="button" @click="editDialog.close()">{{ t("common.cancel") }}</button>
+          <button class="app-button app-button-primary" type="submit">{{ t("tasks.save") }}</button>
         </div>
       </fieldset>
     </form>

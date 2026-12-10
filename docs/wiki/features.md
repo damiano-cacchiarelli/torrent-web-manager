@@ -8,7 +8,7 @@ An administrator can configure one qBittorrent instance. The dashboard uses that
 
 ## F-02 Torrent dashboard
 
-Users can see each torrent's name, status, category, and progress. They can search by name, combine category and status filters, and open views for torrents with errors, torrents being checked, and torrents that are seeding. [UC-02 Browse torrents](use-cases.md#uc-02-browse-torrents)
+Users can see each torrent's name, status, category, and progress. They can search by name, combine category and status filters, and open views for torrents with errors, torrents being checked, and torrents that are seeding. They can browse the matching results in pages of 20, 50, or 100. [UC-02 Browse torrents](use-cases.md#uc-02-browse-torrents)
 
 ## F-03 Torrent addition
 
@@ -33,6 +33,7 @@ Users can create, view, edit, complete, and delete tasks in the `Files`, `Movies
 ## Shared requirements
 
 - The dashboard displays the time of the last successful refresh once data is available and reports any subsequent refresh failure.
+- The dashboard, torrent details and media tasks share a language preference. The browser remembers the selection and missing translations use English.
 - For operations that take time, the dashboard shows progress and the outcome when available. For a recheck, it distinguishes an accepted request from a completed check.
 - File and folder operations use the official qBittorrent Web API. Reseeding paths refer to locations accessible from the machine or container running qBittorrent.
 - A check that finishes between observations has an unconfirmed outcome. Location changes can move existing files and switch the torrent to manual management. The confirmation screen identifies the current and proposed paths before requesting the change.

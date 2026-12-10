@@ -35,7 +35,8 @@ If the instance is unreachable or rejects authentication, the dashboard reports 
 
 1. The user opens the dashboard and reviews each torrent's name, status, category, and progress.
 2. The user searches by name, applies category or status filters, or opens a status view.
-3. The user refreshes the dashboard to retrieve current data.
+3. The user chooses how many results to show per page, moves between pages and opens torrent details.
+4. The user refreshes the dashboard to retrieve current data.
 
 **Exception**
 
@@ -44,6 +45,7 @@ If a refresh fails, the dashboard reports the failure and retains the time of th
 **Acceptance criteria**
 
 - Combined search and filters display only matching torrents. Status views show torrents in the selected state.
+- Pagination applies after filtering. Changing filters or page size returns to page one. Returning from torrent details restores the filters, page size and current page.
 - A successful refresh updates the data and the timestamp.
 
 ## UC-03 Add a torrent

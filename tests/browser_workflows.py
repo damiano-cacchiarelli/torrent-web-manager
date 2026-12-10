@@ -17,6 +17,7 @@ from playwright.sync_api import expect, sync_playwright
 
 from live_profile import disposable_client, fixture, free_port, until
 from browser_recovery import browser_recovery, selection_recovery, task_recovery
+from browser_preferences import check_language, check_pagination
 
 
 @contextmanager
@@ -379,6 +380,11 @@ def run_offline(browser_channel):
             errors = []
             for page in [recovery_page, task_page, selection_page, version_page]:
                 page.on("pageerror", lambda error: errors.append(str(error)))
+            for check in [check_pagination, check_language]:
+                page = context.new_page()
+                page.on("pageerror", lambda error: errors.append(str(error)))
+                check(page, base)
+                page.close()
             check_header_version(version_page, base)
             browser_recovery(recovery_page, base)
             selection_recovery(selection_page, base)

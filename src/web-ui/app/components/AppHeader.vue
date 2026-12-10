@@ -1,8 +1,11 @@
 <script setup>
-import { onMounted, onUnmounted, ref, watch } from "vue";
+import { onMounted, onUnmounted, ref, watch, watchEffect } from "vue";
 import { api } from "../api.js";
+import { language, languages, setLanguage, t } from "../i18n.js";
 
-defineProps({ page: String });
+const props = defineProps({ page: String, torrentsHref: { type: String, default: "/" } });
+const pageTitles = { torrents: "nav.torrents", tasks: "nav.tasks", details: "details.title" };
+watchEffect(() => { document.title = t(pageTitles[props.page]) + " – Torrent Web Manager"; });
 
 const storageKey = "torrent-web-manager.theme";
 const repository = "https://github.com/damiano-cacchiarelli/torrent-web-manager";
@@ -70,16 +73,23 @@ onUnmounted(() => {
   <header class="app-header">
     <div class="app-width app-header-content">
       <a class="app-brand" href="/"><span class="app-mark" aria-hidden="true">↓</span> Torrent Web Manager</a>
-      <nav aria-label="Workspace">
-        <a href="/" :aria-current="page === 'torrents' ? 'page' : undefined">Torrents</a>
-        <a href="/tasks.html" :aria-current="page === 'tasks' ? 'page' : undefined">Media tasks</a>
+      <nav :aria-label="t('header.workspace')">
+        <a :href="torrentsHref" :aria-current="page === 'torrents' ? 'page' : undefined">{{ t("nav.torrents") }}</a>
+        <a href="/tasks.html" :aria-current="page === 'tasks' ? 'page' : undefined">{{ t("nav.tasks") }}</a>
       </nav>
-      <label class="theme-control"><span aria-hidden="true">Appearance</span>
-        <select aria-label="Appearance" data-theme-appearance :value="appearance" @change="saveAppearance">
-          <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
-        </select>
-      </label>
-      <a class="app-version" :href="repository" :aria-label="version ? 'Version ' + version + ' on GitHub' : undefined">
+      <div class="header-preferences">
+        <label class="header-control"><span aria-hidden="true">{{ t("header.language") }}</span>
+          <select :aria-label="t('header.language')" data-language :value="language" @change="setLanguage($event.target.value)">
+            <option v-for="option in languages" :key="option.code" :value="option.code" :lang="option.code">{{ option.label }}</option>
+          </select>
+        </label>
+        <label class="header-control appearance-control"><span aria-hidden="true">{{ t("header.appearance") }}</span>
+          <select :aria-label="t('header.appearance')" data-theme-appearance :value="appearance" @change="saveAppearance">
+            <option v-for="mode in modes" :key="mode" :value="mode">{{ t("header.theme." + mode) }}</option>
+          </select>
+        </label>
+      </div>
+      <a class="app-version" :href="repository" :aria-label="version ? t('header.version', { version }) : undefined">
         {{ version || "GitHub" }}
       </a>
     </div>
