@@ -1,11 +1,15 @@
 <script setup>
 import { onMounted, onUnmounted, ref, watch } from "vue";
+import { api } from "../api.js";
 
 defineProps({ page: String });
 
 const storageKey = "torrent-web-manager.theme";
+const repository = "https://github.com/damiano-cacchiarelli/torrent-web-manager";
 const system = matchMedia("(prefers-color-scheme: dark)");
 const modes = ["system", "light", "dark"];
+const version = ref("");
+const versionRequest = new AbortController();
 
 function readAppearance() {
   try {
@@ -38,14 +42,27 @@ function restoreAppearance(event) {
   if (event.key === storageKey || event.key === null) appearance.value = readAppearance();
 }
 
+async function loadVersion() {
+  try {
+    const result = await api("version", { signal: versionRequest.signal });
+    if (typeof result.version === "string" && !versionRequest.signal.aborted) {
+      version.value = result.version.trim();
+    }
+  } catch {
+    // Keep the GitHub link available when the version endpoint is offline.
+  }
+}
+
 watch(appearance, applyTheme, { immediate: true });
 onMounted(() => {
   system.addEventListener("change", applyTheme);
   window.addEventListener("storage", restoreAppearance);
+  void loadVersion();
 });
 onUnmounted(() => {
   system.removeEventListener("change", applyTheme);
   window.removeEventListener("storage", restoreAppearance);
+  versionRequest.abort();
 });
 </script>
 
@@ -62,6 +79,9 @@ onUnmounted(() => {
           <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
         </select>
       </label>
+      <a class="app-version" :href="repository" :aria-label="version ? 'Version ' + version + ' on GitHub' : undefined">
+        {{ version || "GitHub" }}
+      </a>
     </div>
   </header>
 </template>

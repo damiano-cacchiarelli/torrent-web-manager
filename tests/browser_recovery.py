@@ -180,7 +180,8 @@ def selection_recovery(page, base):
     expect(notice).to_contain_text("Checking torrent data")
 
     page.set_viewport_size({"width": 390, "height": 850})
-    expect(page.get_by_role("complementary", name="Torrent details")).to_be_hidden()
+    # Wait for Vue to close the inspector before advancing the poll timer.
+    expect(page.locator("aside[data-torrent-details][hidden]")).to_have_count(1)
     previous_reads.clear()
     page.clock.run_for(2500)
     assert not previous_reads, previous_reads
