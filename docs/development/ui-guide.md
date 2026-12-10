@@ -30,7 +30,7 @@ Reuse the existing CSS variables for both appearances. Add a shared variable whe
 | Hover and selected row background | `--app-hover` | `#e4edf9` | `#293d58` |
 | Error messages | `--app-error` | `#892f37` | `#ffb0b5` |
 
-The Appearance control offers **System**, **Light**, and **Dark**. System is the default and follows the operating system. The shared theme script applies `data-mode` on the document root and remembers the preference in the browser. Keep the choice consistent between pages. [Theme script](../../src/web-ui/resources/js/theme.js)
+The Appearance control offers **System**, **Light**, and **Dark**. System is the default and follows the operating system. The shared header applies `data-mode` on the document root and remembers the preference in the browser. Keep the choice consistent between pages. [Shared header](../../src/web-ui/app/components/AppHeader.vue)
 
 ## Typography and spacing
 
@@ -57,7 +57,7 @@ The shared header contains the Torrent Web Manager mark and name on the left and
 | Below `690px` | Use a single-column list. Follow the torrent link to the dedicated detail page and provide a clear **Torrents** back link. |
 | `420px` and below | The Appearance label can be visually hidden while the control keeps its accessible name. |
 
-Keep torrent names as real links to `torrent-details.html?id=…`. On desktop, ordinary selection updates the inspector in place. The **Open page** link, modified clicks, and direct URLs provide access to the same full detail page. Preserve the list context when users return from a detail or action screen once search and filters are available. [Dashboard markup and behavior](../../src/web-ui/index.html) · [Dashboard script](../../src/web-ui/resources/js/index.js) · [Dashboard step S05](steps/S05-dashboard.md)
+Keep torrent names as real links to `torrent-details.html?id=…`. On desktop, ordinary selection updates the inspector in place. The **Open page** link, modified clicks, and direct URLs provide access to the same full detail page. Preserve the list context when users return from a detail or action screen once search and filters are available. [Dashboard markup and behavior](../../src/web-ui/index.html) · [Dashboard component](../../src/web-ui/app/Dashboard.vue) · [Dashboard step S05](steps/S05-dashboard.md)
 
 ## Components and placement
 
@@ -69,7 +69,7 @@ Mark the selected row with `--app-hover`, a `3px` inset blue bar at its leading 
 
 ### Torrent details and files
 
-Use the same component for the desktop inspector and the dedicated page. The torrent name leads, followed by progress and status side by side, then the save path across the full width. Wrap long names and paths. Place **Refresh** as an outlined secondary button and **Recheck** as the filled primary button. Keep **Open page** as a text link in the desktop action row. Use the **Files** heading with a small count and rows that show the file name and a right-aligned percentage. [Shared detail component](../../src/web-ui/resources/js/torrent-details.js) · [Dedicated detail page](../../src/web-ui/torrent-details.html)
+Use the same component for the desktop inspector and the dedicated page. The torrent name leads, followed by progress and status side by side, then the save path across the full width. Wrap long names and paths. Place **Refresh** as an outlined secondary button and **Recheck** as the filled primary button. Keep **Open page** as a text link in the desktop action row. Use the **Files** heading with a small count and rows that show the file name and a right-aligned percentage. [Shared detail component](../../src/web-ui/app/components/TorrentDetails.vue) · [Dedicated detail page](../../src/web-ui/torrent-details.html)
 
 ### Buttons and forms
 
@@ -110,7 +110,7 @@ Use these locations and interaction patterns as the corresponding steps are impl
 
 ## Shared frontend code
 
-Use `.app-width`, `.app-header`, and `.theme-control` for the page shell. Use `.app-button` and its `.app-button-primary` modifier for actions, and `.view-message` for inline feedback. Keep the shared tokens and component rules in the existing stylesheet. Reuse `createTorrentDetails()` for any view that presents the same torrent details and actions. The runtime pages use native HTML controls, local CSS and browser JavaScript so they also load on an isolated network. [Shared stylesheet](../../src/web-ui/resources/css/index.css) · [Shared detail component](../../src/web-ui/resources/js/torrent-details.js)
+Use `.app-width`, `.app-header`, and `.theme-control` for the page shell. Use `.app-button` and its `.app-button-primary` modifier for actions, and `.view-message` for inline feedback. Keep the shared tokens and component rules in the existing stylesheet. Reuse `TorrentDetails` for any view that presents the same torrent details and actions. The runtime pages use native HTML controls, local CSS and compiled Vue assets so they also load on an isolated network. [Shared stylesheet](../../src/web-ui/resources/css/index.css) · [Shared detail component](../../src/web-ui/app/components/TorrentDetails.vue)
 
 ## Review checklist for new screens
 

@@ -6,7 +6,7 @@ Track a recheck from request acceptance to a verified outcome for the selected t
 
 ## Context and entry points
 
-The existing button sends a request and leaves the page without operation feedback. A successful request response alone cannot establish that the check has finished. [Recheck route](../../../src/api/torrents.py), [client interface](../../../src/clients/base_client.py), [adapter](../../../src/clients/qbittorrent/qbitttorrent_client.py), [details script](../../../src/web-ui/resources/js/torrent-details.js)
+The existing button sends a request and leaves the page without operation feedback. A successful request response alone cannot establish that the check has finished. [Recheck route](../../../src/api/torrents.py), [client interface](../../../src/clients/base_client.py), [adapter](../../../src/clients/qbittorrent/qbitttorrent_client.py), [detail component](../../../src/web-ui/app/components/TorrentDetails.vue)
 
 ## Implementation tasks
 

@@ -6,7 +6,7 @@ Let users create, consult, and complete media tasks from the browser. [F-07](../
 
 ## Context and entry points
 
-There is no task interface. Use the task API from S10 and shared UI handling from S04. [Web UI entry point](../../../src/web-ui/index.html), [browser API](../../../src/web-ui/resources/js/api.js), [shared utilities](../../../src/web-ui/resources/js/utils.js)
+There is no task interface. Use the task API from S10 and shared UI handling from S04. [Web UI entry point](../../../src/web-ui/index.html), [browser API](../../../src/web-ui/app/api.js), [shared status component](../../../src/web-ui/app/components/StatusMessage.vue)
 
 ## Implementation tasks
 

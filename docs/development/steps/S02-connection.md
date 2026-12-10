@@ -6,7 +6,7 @@ Make the configured instance available to the browser and expose configuration, 
 
 ## Context and entry points
 
-The configuration loader falls back to empty settings after an exception. The browser hardcodes `QBIT_HOME`, and client construction authenticates on each request. The configured timeout is unused. [Configuration](../../../src/config.py), [client manager](../../../src/services/client_manager.py), [public API](../../../src/api/public.py), [browser API](../../../src/web-ui/resources/js/api.js), [example](../../../config.yaml.example)
+The configuration loader falls back to empty settings after an exception. The browser hardcodes `QBIT_HOME`, and client construction authenticates on each request. The configured timeout is unused. [Configuration](../../../src/config.py), [client manager](../../../src/services/client_manager.py), [public API](../../../src/api/public.py), [browser API](../../../src/web-ui/app/api.js), [example](../../../config.yaml.example)
 
 ## Implementation tasks
 

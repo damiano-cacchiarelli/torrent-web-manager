@@ -150,14 +150,14 @@ onUnmounted(() => {
         <div class="list-controls">
           <label class="field">Search by name<input v-model="query" id="search" type="search" autocomplete="off"></label>
           <div class="filter-fields">
-            <label class="field"><span>Category</span>
-              <select v-model="category" id="category">
+            <label class="field"><span id="category-label">Category</span>
+              <select v-model="category" id="category" aria-labelledby="category-label">
                 <option value="">All categories</option><option value="none">Uncategorized</option>
                 <option v-for="name in categories" :key="name" :value="'name:' + name">{{ name }}</option>
               </select>
             </label>
-            <label class="field"><span>Status</span>
-              <select v-model="status" id="status">
+            <label class="field"><span id="status-label">Status</span>
+              <select v-model="status" id="status" aria-labelledby="status-label">
                 <option value="">All statuses</option>
                 <option v-for="group in groups" :key="group">{{ group }}</option>
               </select>
