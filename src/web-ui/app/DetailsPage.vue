@@ -2,15 +2,17 @@
 import AppHeader from "./components/AppHeader.vue";
 import TorrentDetails from "./components/TorrentDetails.vue";
 import { dashboardParams } from "./dashboard-query.js";
+import { t } from "./i18n.js";
 
 const params = new URLSearchParams(location.search);
-const filters = dashboardParams().toString();
+const listParams = dashboardParams().toString();
+const torrentsHref = listParams ? "/?" + listParams : "/";
 </script>
 
 <template>
-  <AppHeader />
+  <AppHeader page="details" :torrents-href="torrentsHref" />
   <main class="app-width app-content detail-page">
-    <a :href="filters ? '/?' + filters : '/'" class="app-back">← Torrents</a>
+    <a :href="torrentsHref" class="app-back">{{ t("details.back") }}</a>
     <div data-torrent-details>
       <TorrentDetails heading="h1" :hash="params.get('id') || undefined"
                       :client-name="params.get('client_name') || undefined" />

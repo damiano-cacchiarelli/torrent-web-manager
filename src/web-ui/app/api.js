@@ -1,3 +1,12 @@
+import { apiFeedback, msg, renderMessage } from "./i18n.js";
+
+function serviceError(feedback, status) {
+  const error = new Error(renderMessage(feedback));
+  error.feedback = feedback;
+  error.status = status;
+  return error;
+}
+
 export async function api(path, {method = "GET", params = {}, body, signal} = {}) {
   const url = new URL("/api/" + path, location.origin);
   url.search = new URLSearchParams(params);
@@ -10,25 +19,21 @@ export async function api(path, {method = "GET", params = {}, body, signal} = {}
     });
   } catch (error) {
     if (error.name === "AbortError") throw error;
-    throw new Error("Service unavailable. Refresh to check the current state.");
+    throw serviceError(msg("api.unavailable"));
   }
   const result = await response.json().catch(error => {
     if (error.name === "AbortError") throw error;
     return null;
   });
   if (!response.ok || result == null) {
-    const detail = result?.detail;
-    const message = Array.isArray(detail) ? detail.map(item => item.msg).join(". ") : detail;
-    const error = new Error(message || "Unexpected service response. Refresh and try again.");
-    error.status = response.status;
-    throw error;
+    throw serviceError(apiFeedback(result?.detail), response.status);
   }
   return result;
 }
 
 export async function activeInstance(signal) {
   const instance = await api("instance", {signal});
-  if (!instance.name) throw new Error(instance.detail || "Configure a qBittorrent instance.");
+  if (!instance.name) throw serviceError(instance.detail ? apiFeedback(instance.detail) : msg("api.configure"));
   return instance.name;
 }
 
