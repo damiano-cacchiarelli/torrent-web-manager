@@ -214,20 +214,6 @@
     },
     {
       "id": "S16",
-      "title": "Vue frontend migration",
-      "path": "steps/S16-vue-frontend.md",
-      "status": "in_progress",
-      "depends_on": ["S12", "S13", "S14"],
-      "feature_ids": ["F-01", "F-02", "F-03", "F-04", "F-05", "F-06", "F-07"],
-      "use_case_ids": ["UC-01", "UC-02", "UC-03", "UC-04", "UC-05", "UC-06", "UC-07"],
-      "decision_ids": [],
-      "owner": "Codex",
-      "started_on": "2026-12-10",
-      "completed_on": null,
-      "blocking_reason": null
-    },
-    {
-      "id": "S16",
       "title": "Vue frontend and Vite build",
       "path": "steps/S16-vue-frontend.md",
       "status": "done",
@@ -238,6 +224,20 @@
       "owner": "Codex",
       "started_on": "2026-12-10",
       "completed_on": "2026-12-10",
+      "blocking_reason": null
+    },
+    {
+      "id": "S17",
+      "title": "Running version in the shared header",
+      "path": "steps/S17-header-version.md",
+      "status": "in_progress",
+      "depends_on": ["S13", "S16"],
+      "feature_ids": [],
+      "use_case_ids": [],
+      "decision_ids": [],
+      "owner": "Codex",
+      "started_on": "2026-12-10",
+      "completed_on": null,
       "blocking_reason": null
     }
   ]

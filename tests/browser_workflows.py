@@ -333,6 +333,40 @@ def run(client_path, browser_channel):
         assert not errors, errors
 
 
+def check_header_version(page, base):
+    repository = "https://github.com/damiano-cacchiarelli/torrent-web-manager"
+    deployed_version = requests.get(base + "/api/version", timeout=2).json()["version"]
+    header = page.get_by_role("banner")
+    link = header.get_by_role("link", name=re.compile("GitHub"))
+    appearance = header.get_by_label("Appearance")
+    for width in [1200, 320]:
+        page.set_viewport_size({"width": width, "height": 850})
+        for path in ["/", "/torrent-details.html?id=" + "a" * 40, "/tasks.html"]:
+            page.goto(base + path)
+            expect(link).to_have_text(deployed_version)
+            expect(link).to_have_attribute("href", repository)
+            appearance.press("Tab")
+            expect(link).to_be_focused()
+            bounds = link.bounding_box()
+            assert width - 32 <= bounds["x"] + bounds["width"] <= width
+            if width == 320:
+                assert bounds["y"] < appearance.bounding_box()["y"]
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+    version_route = "**/api/version"
+    page.route(version_route, lambda route: route.fulfill(json={"version": "0.2.0-beta.2"}))
+    page.reload()
+    expect(link).to_have_text("0.2.0-beta.2")
+    page.unroute(version_route)
+
+    page.route(version_route, lambda route: route.fulfill(status=503, json={"detail": "Unavailable"}))
+    with page.expect_response(version_route):
+        page.reload()
+    expect(link).to_have_text("GitHub")
+    expect(link).to_have_attribute("href", repository)
+    print("Issue #11: running version and GitHub link verified on all pages, including beta and offline fallback", flush=True)
+
+
 def run_offline(browser_channel):
     with TemporaryDirectory(prefix="twm-browser-") as directory, sync_playwright() as playwright:
         with service(Path(directory), free_port(), "offline", free_port()) as base:
@@ -341,9 +375,11 @@ def run_offline(browser_channel):
             recovery_page = context.new_page()
             task_page = context.new_page()
             selection_page = context.new_page()
+            version_page = context.new_page()
             errors = []
-            for page in [recovery_page, task_page, selection_page]:
+            for page in [recovery_page, task_page, selection_page, version_page]:
                 page.on("pageerror", lambda error: errors.append(str(error)))
+            check_header_version(version_page, base)
             browser_recovery(recovery_page, base)
             selection_recovery(selection_page, base)
             saved_tasks(task_page, base)

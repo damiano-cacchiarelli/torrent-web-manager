@@ -112,6 +112,17 @@ a:hover {
     font-size: 0.8125rem;
 }
 
+.app-version {
+    display: flex;
+    align-items: center;
+    max-width: 9rem;
+    min-height: 2.125rem;
+    margin-inline-start: auto;
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
 .theme-control select,
 .app-button {
     min-height: 2.125rem;
@@ -412,7 +423,16 @@ a:hover {
 @media (max-width: 689px) {
     .workbench-inspector { display: none; }
 
-    .theme-control select, .app-button {
+    .app-header-content {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .app-header nav { grid-area: 2 / 1; }
+    .theme-control { grid-area: 2 / 2; justify-self: end; }
+    .app-version { grid-area: 1 / 2; }
+
+    .theme-control select, .app-button, .app-version {
         min-height: 44px;
     }
 
