@@ -239,6 +239,34 @@
       "started_on": "2026-12-10",
       "completed_on": "2026-12-10",
       "blocking_reason": null
+    },
+    {
+      "id": "S18",
+      "title": "Interactive UI redesign preview",
+      "path": "steps/S18-ui-redesign-preview.md",
+      "status": "done",
+      "depends_on": ["S05", "S06", "S07", "S14", "S16"],
+      "feature_ids": ["F-02", "F-03", "F-06", "F-07"],
+      "use_case_ids": ["UC-02", "UC-03", "UC-06", "UC-07"],
+      "decision_ids": [],
+      "owner": "Codex",
+      "started_on": "2026-12-11",
+      "completed_on": "2026-12-11",
+      "blocking_reason": null
+    },
+    {
+      "id": "S19",
+      "title": "Integrate the approved UI redesign in Vue",
+      "path": "steps/S19-ui-redesign-integration.md",
+      "status": "done",
+      "depends_on": ["S16", "S17", "S18"],
+      "feature_ids": ["F-01", "F-02", "F-03", "F-04", "F-05", "F-06", "F-07"],
+      "use_case_ids": ["UC-01", "UC-02", "UC-03", "UC-04", "UC-05", "UC-06", "UC-07"],
+      "decision_ids": ["D-07"],
+      "owner": "Codex",
+      "started_on": "2026-12-11",
+      "completed_on": "2026-12-11",
+      "blocking_reason": null
     }
   ]
 }

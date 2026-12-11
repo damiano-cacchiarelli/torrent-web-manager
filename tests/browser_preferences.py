@@ -1,4 +1,4 @@
-"""Verify pagination and language preferences against the built browser UI."""
+"""Verify pagination, navigation, and preferences against the built browser UI."""
 from playwright.sync_api import expect
 
 
@@ -44,6 +44,7 @@ def check_pagination(page, base):
     expect(marker).to_have_text("Page 1 of 3")
     expect(rows).to_have_count(50)
 
+    page.get_by_role("button", name="Filters", exact=True).click()
     page.locator("#category").select_option("name:Library")
     page.locator("#status").select_option("Seeding")
     following.click()
@@ -115,6 +116,7 @@ def check_language(page, base):
     expect(language).to_have_value("it")
     expect(page.get_by_text("Percorso di salvataggio", exact=True)).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.get_by_role("button", name="Menu", exact=True).click()
     page.get_by_role("link", name="Attività multimediali").click()
     expect(page.get_by_role("heading", name="Attività multimediali")).to_be_visible()
     page.reload()
@@ -127,7 +129,69 @@ def check_language(page, base):
     expect(page.locator("#task-message")).to_have_text("Enter a task title.")
     expect(form.get_by_label("Category")).to_have_value("Movies")
     expect(form.get_by_label("Category").locator("option:checked")).to_have_text("Movies")
+    page.get_by_role("button", name="Menu", exact=True).click()
     page.get_by_role("link", name="Torrents", exact=True).click()
     expect(page.get_by_label("Search by name")).to_be_visible()
     expect(language).to_have_value("en")
     print("Issue #6: both languages, live feedback, sidebar, standalone details, tasks and reload verified", flush=True)
+
+
+def check_appearance_and_navigation(page, base):
+    mock_torrents(page)
+    page.goto(base)
+    page.evaluate("""localStorage.setItem('torrent-web-manager.theme', '{"appearance":"dark"}')""")
+    page.reload()
+    root = page.locator("html")
+    expect(root).to_have_attribute("data-mode", "dark")
+    expect(page.get_by_role("radio")).to_have_count(0)
+    expect(page.get_by_role("complementary", name="Torrent details")).to_be_visible()
+    destinations = page.get_by_role("navigation", name="Workspace").get_by_role("link")
+    expect(destinations).to_have_text(["Torrents", "Media tasks", "Settings"])
+
+    for width in [1024, 1025]:
+        page.set_viewport_size({"width": width, "height": 850})
+        inspector = page.get_by_role("complementary", name="Torrent details")
+        if width == 1024:
+            expect(inspector).to_have_count(0)
+        else:
+            expect(inspector).to_be_visible()
+
+    page.set_viewport_size({"width": 864, "height": 850})
+    menu = page.get_by_role("button", name="Menu", exact=True)
+    drawer = page.get_by_role("dialog", name="Menu")
+    menu.press("Enter")
+    expect(drawer.get_by_role("link")).to_have_text(["Torrents", "Media tasks", "Settings"])
+    expect(drawer.get_by_role("button")).to_have_text("Close")
+    expect(drawer.get_by_role("button")).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(menu).to_be_focused()
+    menu.click()
+    page.set_viewport_size({"width": 865, "height": 850})
+    expect(menu).to_have_count(0)
+    expect(drawer).to_be_hidden()
+    expect(destinations.first).to_be_focused()
+
+    page.set_viewport_size({"width": 320, "height": 850})
+    menu.click()
+    drawer.get_by_role("link", name="Settings").click()
+    expect(page.get_by_role("heading", name="Settings")).to_be_visible()
+    expect(page.get_by_role("radio", name="Dark")).to_be_checked()
+    page.get_by_role("radio", name="Light").check()
+    expect(root).to_have_attribute("data-mode", "light")
+    page.reload()
+    expect(page.get_by_role("radio", name="Light")).to_be_checked()
+    page.get_by_role("radio", name="System").check()
+    page.emulate_media(color_scheme="dark")
+    expect(root).to_have_attribute("data-mode", "dark")
+    page.emulate_media(color_scheme="light")
+    expect(root).to_have_attribute("data-mode", "light")
+    page.locator("[data-language]").select_option("it")
+    expect(page.get_by_role("heading", name="Impostazioni")).to_be_visible()
+    expect(page.get_by_role("radio", name="Sistema")).to_be_checked()
+    menu.click()
+    drawer.get_by_role("link", name="Attività multimediali").click()
+    expect(root).to_have_attribute("data-mode", "light")
+    expect(page.get_by_role("heading", name="Attività multimediali")).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.locator("[data-language]").select_option("en")
+    print("S19: responsive navigation, keyboard focus, and saved appearance on built pages", flush=True)

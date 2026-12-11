@@ -15,22 +15,24 @@ The release image is `ghcr.io/damiano-cacchiarelli/torrent-web-manager`. One ima
 1. Enable GitHub Actions and allow the pinned GitHub and Docker actions. Merge the workflows into the branches used for releases. The account pushing workflow files needs permission to update workflows.
 2. In **Settings → Rules → Rulesets**, protect `main` and `develop` with pull request review and the container checks. Create an active tag ruleset matching `v*`. Restrict creation, updates and deletion and designate the maintainers allowed to create releases. Treat workflows and the publication script as release-sensitive code during review.
 3. The publish job logs in with its repository `GITHUB_TOKEN` and requests `packages: write`. If a package with this name already exists, grant this repository **Write** under the package's **Manage Actions access**. Choose the intended package visibility. Private pull clients need a GitHub account with package access and a classic PAT with `read:packages`.
-4. P…2186 tokens truncated… S07 | S01, S03, S04, S12 |
-| F-07 / UC-07 media tasks | A-01 | S10, S11, S14 | S03, S04, S12, S15 |
+4. Publish the first development build by pushing a reviewed change to `develop`. Check the Actions run, package visibility, and platform list in GHCR.
 
-## Verification approach
+[GitHub Container Registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry) · [Repository rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)
 
-Use isolated adapter responses for error and state sequences, FastAPI boundary checks for route behavior, and browser walkthroughs for user flows. Exercise file and location operations against disposable torrent data on a test qBittorrent instance. The tests added during implementation should cover the specific regressions and failure modes listed in each step.
+## Cut a version
 
-Verification covers empty data, upstream failures, stale responses, duplicate submissions, missing torrents, partial completion, and persisted data after restart. Record the exact supported Python, qBittorrent, Web API, and wrapper versions in S01 and repeat the integrated workflows against that combination in S12.
+Use a leading `v` on Git tags and increase beta numbers within the target version. For a beta, tag the tested commit reachable from `develop`. For a stable release, tag a tested commit reachable from `main`. [Semantic Versioning](https://semver.org/)
 
-## Completion criteria
+```sh
+git fetch origin --tags
+git tag -a v0.2.0-beta.4 <verified-develop-commit> -m "0.2.0 beta 4"
+git push origin refs/tags/v0.2.0-beta.4
+```
 
-- Each of the seven use cases has passing acceptance evidence through its normal browser entry point.
-- Configuration and upstream failures are visible, and accepted asynchronous requests have distinguishable progress and outcomes.
-- File and folder operations are performed by qBittorrent, and renamed or reused complete data can still be located for seeding.
-- Media tasks retain saved values across page reloads and service restarts and remain available while qBittorrent is offline.
-- A clean installation can run the single FastAPI service using the documented commands and configuration.
-- Tracker statuses, step records, technical decisions, and product documentation agree with the delivered behavior.
+## Publication and recovery
 
-Multiple-instance management, additional torrent clients, bulk actions, external metadata, and automation are recorded as potential extensions in the wiki. Add development steps when those capabilities enter the requested scope. [Potential extensions](../wiki/features.md#potential-extensions)
+The tag workflow builds the Vue frontend, runs the Python and offline browser checks, and smoke-tests the container. After the checks pass, the publish job validates the tag and branch ancestry, builds both target platforms, and pushes the exact image tag. Beta tags also advance the `beta` alias when their version is newer. The image includes the application version and source revision in its OCI metadata.
+
+Wait for the tag workflow to complete and inspect the published image index. For example, run `docker buildx imagetools inspect ghcr.io/damiano-cacchiarelli/torrent-web-manager:0.2.0-beta.4` and confirm Linux AMD64 and ARM64 are present. Publish the corresponding GitHub release from that tag with the exact container reference and change summary. Mark a beta as a prerelease.
+
+Retry a failed publication job after a transient problem. A retry for an already published version reuses the image for that revision. Create a new tag for a different commit.

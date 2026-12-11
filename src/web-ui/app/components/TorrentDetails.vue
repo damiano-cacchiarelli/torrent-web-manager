@@ -282,7 +282,10 @@ defineExpose({ refreshIfIdle });
 </script>
 
 <template>
-  <header class="detail-heading"><component :is="heading">{{ torrent?.name || name || t("details.title") }}</component></header>
+  <header class="detail-heading">
+    <a v-if="href" class="detail-page-link" :href="href">{{ t("details.openPage") }}</a>
+    <component :is="heading">{{ torrent?.name || name || t("details.title") }}</component>
+  </header>
   <StatusMessage data-read v-bind="read" />
   <div v-if="torrent" class="detail-summary">
     <dl class="torrent-info">
@@ -297,7 +300,6 @@ defineExpose({ refreshIfIdle });
             @click="mutate('recheck')">{{ t("details.recheck") }}</button>
     <button class="app-button" data-location type="button" :disabled="actionDisabled"
             @click="edit({ kind: 'location', old_path: torrent.save_path }, $event.currentTarget)">{{ t("details.reuse") }}</button>
-    <a v-if="href" class="detail-page-link" :href="href">{{ t("details.openPage") }}</a>
   </div>
   <StatusMessage class="operation-message" data-operation v-bind="notice" />
   <form v-if="editor" class="change-form" novalidate @submit.prevent="submitChange">

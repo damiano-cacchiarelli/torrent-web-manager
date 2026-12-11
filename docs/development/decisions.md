@@ -48,6 +48,12 @@ This register records planning assumptions and questions that affect implementat
 
 **Owning step** — S10. The baseline `database.db` is an empty file. Define initialization for missing and empty databases and additive handling for databases already initialized by the app. Record the schema version strategy, database location, and transaction behavior.
 
-**Implementation, 2026-11-21.** First use initializes `media_tasks_v1` in `media-tasks.sqlite3` or the file selected by `TWM_TASK_DB`. The table name records its schema version. Each write uses one short SQLAlchemy transaction. Request UUIDs make retried creates idempotent. Completion sets an explicit boolean. Incompatible future schemas require an explicit migration. [Backup and recovery](../../README.md#storage-and-recovery)
+**Implementation, 2026-11-21.** First use initializes `media_tasks_v1` in `media-tasks.sqlite3` or the file selected by `TWM_TASK_DB`. The table name records its schema version. Each write uses one short SQLAlchemy transaction. Request UUIDs make retried creates idempotent. Completion sets an explicit boolean. Incompatible future schemas require an explicit migration. [Backup and recovery](../../README.md#task-storage)
 
 **S14 follow-up, 2026-11-29.** First use adds missing description and magnet list columns in a single SQLite transaction. Existing rows acquire empty defaults. The ordered links are stored as a JSON array on the task row, so deleting a task removes its details and links in one transaction. Metadata edits use a separate operation from completion so concurrent changes to those fields can both be saved. [S14](steps/S14-task-management.md)
+
+## D-07 Navigation and appearance
+
+**Approved design, 2026-12-11.** Show **Torrents**, **Media tasks**, and **Settings** in the desktop sidebar and mobile menu. Keep filters and actions beside the list, torrent, or task they affect. Place **Appearance** in **Settings** on both layouts and preserve existing saved choices when integrating the redesign. [Interface guide](ui-guide.md) · [Approved preview](previews/ui-redesign.html)
+
+**Owning step** — S19. Integrate and verify the design against the existing Vue entry points and workflows. S18 records the prototype evidence. [S18](steps/S18-ui-redesign-preview.md) · [S19](steps/S19-ui-redesign-integration.md)
