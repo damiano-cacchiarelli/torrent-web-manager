@@ -6,7 +6,7 @@ import { t } from "./i18n.js";
 
 <template>
   <AppHeader page="settings" />
-  <main class="app-width app-content detail-page">
+  <main class="app-width app-content detail-page settings-page">
     <div class="page-heading"><h1>{{ t("nav.settings") }}</h1></div>
     <section class="task-panel" aria-labelledby="appearance-heading">
       <h2 id="appearance-heading">{{ t("header.appearance") }}</h2>

@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from "vue";
 import { activeInstance, getTorrent, torrentAction } from "../api.js";
 import { msg, t, torrentState } from "../i18n.js";
+import AppIcon from "./AppIcon.vue";
 import StatusMessage from "./StatusMessage.vue";
 
 const props = defineProps({
@@ -283,21 +284,31 @@ defineExpose({ refreshIfIdle });
 
 <template>
   <header class="detail-heading">
-    <a v-if="href" class="detail-page-link" :href="href">{{ t("details.openPage") }}</a>
+    <div v-if="href || torrent?.name" class="detail-heading-label">
+      <span>{{ t("details.title") }}</span>
+      <a v-if="href" class="detail-page-link" :href="href">{{ t("details.openPage") }}<AppIcon name="open" /></a>
+    </div>
     <component :is="heading">{{ torrent?.name || name || t("details.title") }}</component>
   </header>
   <StatusMessage data-read v-bind="read" />
   <div v-if="torrent" class="detail-summary">
+    <div class="detail-state-row">
+      <span class="torrent-state" :data-group="torrent.state_group">{{ torrentState(torrent.state) }}</span>
+      <strong>{{ percent }}%</strong>
+    </div>
+    <progress class="detail-progress" :data-group="torrent.state_group" max="100" :value="percent"
+              :aria-label="t('common.progressLabel')"></progress>
     <dl class="torrent-info">
-      <div><dt>{{ t("common.progress") }}</dt><dd class="torrent-meter"><progress max="100" :value="percent" :aria-label="t('common.progressLabel')"></progress><span>{{ percent }}%</span></dd></div>
-      <div><dt>{{ t("common.status") }}</dt><dd>{{ torrentState(torrent.state) }}</dd></div>
+      <div><dt>{{ t("common.category") }}</dt><dd>{{ torrent.category || t("dashboard.uncategorized") }}</dd></div>
       <div class="torrent-info-path"><dt>{{ t("details.savePath") }}</dt><dd><code data-path>{{ torrent.save_path }}</code></dd></div>
     </dl>
   </div>
   <div v-if="hash" class="detail-actions">
-    <button ref="refreshButton" class="app-button" data-refresh type="button" :disabled="!!request || actionBusy" @click="load">{{ t("common.refresh") }}</button>
-    <button class="app-button app-button-primary" data-recheck type="button" :disabled="actionDisabled"
-            @click="mutate('recheck')">{{ t("details.recheck") }}</button>
+    <button class="app-button" data-recheck type="button" :disabled="actionDisabled"
+            @click="mutate('recheck')"><AppIcon name="check" />{{ t("details.recheck") }}</button>
+    <button ref="refreshButton" class="app-button" data-refresh type="button" :disabled="!!request || actionBusy" @click="load">
+      <AppIcon name="refresh" />{{ t("common.refresh") }}
+    </button>
     <button class="app-button" data-location type="button" :disabled="actionDisabled"
             @click="edit({ kind: 'location', old_path: torrent.save_path }, $event.currentTarget)">{{ t("details.reuse") }}</button>
   </div>

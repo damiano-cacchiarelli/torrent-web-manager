@@ -30,7 +30,7 @@ Reuse the existing CSS variables for both appearances. Add a shared variable whe
 | Hover and selected row background | `--app-hover` | `#e4edf9` | `#293d58` |
 | Error messages | `--app-error` | `#892f37` | `#ffb0b5` |
 
-Use a dark slate surface for the desktop navigation and mobile brand bar in both appearances. Apply semantic state colors to download, seeding, checking, and error labels. Keep the text label visible alongside its color.
+Use a dark slate surface for the desktop navigation and mobile brand bar in both appearances. Pair each client-reported state label with the same color in its badge and progress bar. Use blue for downloading, green for seeding, amber for checking, red for errors, and neutral slate for other groups. Keep the state text and progress percentage visible.
 
 Place **Appearance** in **Settings** on desktop and mobile. Offer **System**, **Light**, and **Dark**. Default to **System** and follow changes in the operating system appearance while it is selected. Apply the choice across every page and preserve it across reloads. The shared appearance module reads `torrent-web-manager.theme` from browser storage and applies the resolved mode through `data-mode` on the document root. [Settings page](../../src/web-ui/app/SettingsPage.vue) · [Shared appearance module](../../src/web-ui/app/appearance.js)
 
@@ -65,17 +65,17 @@ Keep torrent names as real links to `torrent-details.html?id=…`. On wide scree
 
 ### Torrent list
 
-Place **Refresh** and **Add torrent** by the page title and show the last successful refresh time nearby. Place the status shortcuts above the list. Keep the name search visible, with category and status under a labeled **Filters** disclosure that shows the number of active filters. Place pagination below the results and preserve the supported page sizes of 20, 50, and 100. Use a semantic table with **Name**, **Status**, and **Progress** on both layouts. Put the category underneath the name and allow long names to wrap.
+Place **Refresh** and **Add torrent** by the page title with a labeled icon and show the last successful refresh time nearby. Place the status shortcuts above the list with icons on desktop and compact counts on mobile. Keep the name search visible, with category and status under a labeled **Filters** disclosure that shows the number of active filters. Place pagination below the results and preserve the supported page sizes of 20, 50, and 100. Use a semantic table with **Name**, **Status**, and **Progress** on both layouts. Put the category underneath the name and allow long names to wrap.
 
 When the inspector is visible, mark its selected row with `--app-hover`, an inset blue bar, and `aria-current` on the link. Keep the focus outline visible independently of selection. Pair a native progress bar with a percentage and an accessible label. Use the data returned by the active torrent client and the normalized state groups from S03. Keep the existing errors, checking, and seeding views available. [API contracts S03](steps/S03-api-contracts.md)
 
 ### Torrent details and files
 
-Use the same component for the inspector and the dedicated page. Show the torrent name, status, progress, category, and save path. Wrap long names and paths. Keep **Open page** in the inspector header and place **Recheck**, file and folder renaming, and reseeding with the selected torrent and its related data. Under **Files**, show a count and rows with the file name and a right-aligned percentage. [Shared detail component](../../src/web-ui/app/components/TorrentDetails.vue) · [Dedicated detail page](../../src/web-ui/torrent-details.html)
+Use the same component for the inspector and the dedicated page. Give the name a tinted header and wrap long titles. Place the state badge and percentage above a full-width progress bar in the selected state's color. Show the category and save path below, with the path in a shaded block that can wrap. Keep **Open page** in the inspector header and place **Recheck**, file and folder renaming, and reseeding with the selected torrent and its related data. Under **Files**, show a count and rows with the file name and a right-aligned percentage. [Shared detail component](../../src/web-ui/app/components/TorrentDetails.vue) · [Dedicated detail page](../../src/web-ui/torrent-details.html)
 
 ### Media tasks
 
-Keep task creation above the task list and place editing, completion, and deletion with the affected task. Show its category and status, and keep the description and magnet links available in its details or edit form. [Media task feature](../wiki/features.md#f-07-media-to-do-list)
+Keep task creation above the task list with the title, category, and add action easy to reach. Place the optional description and magnet inputs in a disclosure. Place editing, completion, and deletion with the affected task. Show its category and status, and keep the description and magnet links available in its details or edit form. [Media task feature](../wiki/features.md#f-07-media-to-do-list)
 
 ### Buttons and forms
 

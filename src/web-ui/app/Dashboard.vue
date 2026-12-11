@@ -5,15 +5,16 @@ import { dashboardKeys, dashboardParams } from "./dashboard-query.js";
 import { language, msg, t, torrentState } from "./i18n.js";
 import AddTorrent from "./components/AddTorrent.vue";
 import AppHeader from "./components/AppHeader.vue";
+import AppIcon from "./components/AppIcon.vue";
 import StatusMessage from "./components/StatusMessage.vue";
 import TorrentDetails from "./components/TorrentDetails.vue";
 
 const groups = ["Error", "Checking", "Seeding", "Downloading", "Stopped", "Queued", "Moving", "Other"];
 const quickViews = [
-  { value: "", label: "dashboard.allTorrents" },
-  { value: "Downloading", label: "group.Downloading" },
-  { value: "Seeding", label: "group.Seeding" },
-  { value: "Error", label: "dashboard.errors" }
+  { value: "", label: "dashboard.allTorrents", icon: "list" },
+  { value: "Downloading", label: "group.Downloading", icon: "download" },
+  { value: "Seeding", label: "group.Seeding", icon: "upload" },
+  { value: "Error", label: "dashboard.errors", icon: "warning" }
 ];
 const pageSizes = [20, 50, 100];
 const params = dashboardParams();
@@ -178,22 +179,26 @@ onUnmounted(() => {
     <div class="page-heading">
       <div>
         <h1>{{ t("nav.torrents") }}</h1>
-        <StatusMessage class="instance-line" id="instance-status" v-bind="connection" />
-        <p v-if="lastRefresh" class="instance-line">{{ t("dashboard.lastRefresh") }}
-          <time id="last-refresh" :datetime="lastRefresh.toISOString()">{{ lastRefresh.toLocaleTimeString(language) }}</time>
-        </p>
+        <div class="dashboard-meta">
+          <StatusMessage class="instance-line" id="instance-status" v-bind="connection" />
+          <p v-if="lastRefresh" class="instance-line">{{ t("dashboard.lastRefresh") }}
+            <time id="last-refresh" :datetime="lastRefresh.toISOString()">{{ lastRefresh.toLocaleTimeString(language) }}</time>
+          </p>
+        </div>
       </div>
       <div class="action-row">
-        <button class="app-button" id="refresh-list" type="button" :disabled="refreshing" @click="refresh">{{ t("common.refresh") }}</button>
+        <button class="app-button" id="refresh-list" type="button" :disabled="refreshing" @click="refresh">
+          <AppIcon name="refresh" />{{ t("common.refresh") }}
+        </button>
         <AddTorrent :instance="configuredInstance" :refresh="refresh" />
       </div>
     </div>
     <div v-if="torrents" class="quick-views" :aria-label="t('dashboard.views')" role="group">
-      <button v-for="view in quickViews" :key="view.value" type="button" :data-view="view.value"
-              :aria-label="t(view.label)" :aria-pressed="status === view.value"
+      <button v-for="view in quickViews" :key="view.value" type="button" :data-view="view.value" :data-group="view.value"
+              :aria-label="t(view.label)" :aria-describedby="'count-' + (view.value || 'All')" :aria-pressed="status === view.value"
               @click="status = status === view.value ? '' : view.value">
-        <span>{{ t(view.label) }}</span>
-        <strong aria-hidden="true">{{ view.value ? statusCounts[view.value] || 0 : torrents.length }}</strong>
+        <span class="quick-view-label"><span class="status-icon"><AppIcon :name="view.icon" /></span>{{ t(view.label) }}</span>
+        <strong :id="'count-' + (view.value || 'All')">{{ view.value ? statusCounts[view.value] || 0 : torrents.length }}</strong>
       </button>
     </div>
     <div class="workbench" :data-inspector-open="selected ? '' : undefined">
@@ -204,7 +209,12 @@ onUnmounted(() => {
         </header>
         <div class="list-controls">
           <div class="filter-search">
-            <label class="field">{{ t("dashboard.search") }}<input v-model="query" id="search" type="search" autocomplete="off"></label>
+            <label class="field">{{ t("dashboard.search") }}
+              <span class="search-field">
+                <AppIcon name="search" />
+                <input v-model="query" id="search" type="search" autocomplete="off" :placeholder="t('dashboard.searchExample')">
+              </span>
+            </label>
             <button type="button" id="toggle-filters" class="app-button" :aria-expanded="showFilters"
                     aria-controls="torrent-filters" @click="showFilters = !showFilters">
               {{ t("dashboard.filters") }}<template v-if="filterCount"> ({{ filterCount }})</template>
@@ -236,15 +246,22 @@ onUnmounted(() => {
           <tbody>
             <tr v-for="torrent in visibleTorrents" :key="torrent.hash" :data-hash="torrent.hash"
                 :data-selected="selected?.hash === torrent.hash ? '' : undefined" @click="selectTorrent($event, torrent)">
-              <td>
+              <td class="torrent-name-cell">
                 <a class="torrent-link" :href="detailsHref(torrent)"
-                   :aria-current="selected?.hash === torrent.hash ? 'true' : undefined">{{ torrent.name }}</a>
-                <span v-if="torrent.category" class="torrent-category">{{ torrent.category }}</span>
+                   :aria-label="torrent.name" :aria-describedby="torrent.category ? 'category-' + torrent.hash : undefined"
+                   :aria-current="selected?.hash === torrent.hash ? 'true' : undefined">
+                  <span class="torrent-file-icon"><AppIcon name="file" /></span>
+                  <span class="torrent-label">
+                    <span class="torrent-name">{{ torrent.name }}</span>
+                    <span v-if="torrent.category" :id="'category-' + torrent.hash" class="torrent-category">{{ torrent.category }}</span>
+                  </span>
+                </a>
               </td>
               <td><span class="torrent-state" :data-group="torrent.state_group">{{ torrentState(torrent.state) }}</span></td>
               <td>
                 <div class="torrent-meter">
-                  <progress max="100" :value="Math.round(torrent.progress * 100)" :aria-label="t('common.progressLabel')"></progress>
+                  <progress :data-group="torrent.state_group" max="100" :value="Math.round(torrent.progress * 100)"
+                            :aria-label="t('common.progressLabel')"></progress>
                   <span>{{ Math.round(torrent.progress * 100) }}%</span>
                 </div>
               </td>
@@ -260,9 +277,11 @@ onUnmounted(() => {
             </select>
           </label>
           <nav v-if="filteredTorrents.length" class="action-row" :aria-label="t('dashboard.pagination')">
-            <button class="app-button" type="button" :disabled="page === 1" @click="page--">{{ t("dashboard.previous") }}</button>
+            <button class="app-button pager-button" type="button" :aria-label="t('dashboard.previous')"
+                    :disabled="page === 1" @click="page--"><AppIcon name="left" /></button>
             <span role="status">{{ t("dashboard.page", { page, total: totalPages }) }}</span>
-            <button class="app-button" type="button" :disabled="page === totalPages" @click="page++">{{ t("dashboard.next") }}</button>
+            <button class="app-button pager-button" type="button" :aria-label="t('dashboard.next')"
+                    :disabled="page === totalPages" @click="page++"><AppIcon name="right" /></button>
           </nav>
         </div>
       </section>

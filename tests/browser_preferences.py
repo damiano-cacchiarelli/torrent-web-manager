@@ -103,7 +103,7 @@ def check_language(page, base):
     expect(page.locator("html")).to_have_attribute("lang", "it")
     expect(page.get_by_label("Cerca per nome")).to_be_visible()
     expect(page.get_by_text("Pagina 1 di 7")).to_be_visible()
-    expect(inspector.get_by_role("button", name="Verifica di nuovo")).to_be_enabled()
+    expect(inspector.get_by_role("button", name="Verifica integrità")).to_be_enabled()
     expect(inspector.get_by_text("Nessun file da mostrare.")).to_be_visible()
     page.get_by_role("button", name="Aggiungi torrent").click()
     page.get_by_label("Link magnet o URL del torrent").fill("invalid")
@@ -117,8 +117,8 @@ def check_language(page, base):
     expect(page.get_by_text("Percorso di salvataggio", exact=True)).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.get_by_role("button", name="Menu", exact=True).click()
-    page.get_by_role("link", name="Attività multimediali").click()
-    expect(page.get_by_role("heading", name="Attività multimediali")).to_be_visible()
+    page.get_by_role("link", name="Attività media").click()
+    expect(page.get_by_role("heading", name="Attività media")).to_be_visible()
     page.reload()
     expect(language).to_have_value("it")
     form = page.locator("#task-form")
@@ -189,9 +189,72 @@ def check_appearance_and_navigation(page, base):
     expect(page.get_by_role("heading", name="Impostazioni")).to_be_visible()
     expect(page.get_by_role("radio", name="Sistema")).to_be_checked()
     menu.click()
-    drawer.get_by_role("link", name="Attività multimediali").click()
+    drawer.get_by_role("link", name="Attività media").click()
     expect(root).to_have_attribute("data-mode", "light")
-    expect(page.get_by_role("heading", name="Attività multimediali")).to_be_visible()
+    expect(page.get_by_role("heading", name="Attività media")).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.locator("[data-language]").select_option("en")
     print("S19: responsive navigation, keyboard focus, and saved appearance on built pages", flush=True)
+
+
+def check_mockup_alignment(page, base):
+    torrents = mock_torrents(page)
+    sample_states = [
+        ("downloading", "Downloading"), ("uploading", "Seeding"),
+        ("checkingDL", "Checking"), ("error", "Error"), ("queuedUP", "Queued"),
+    ]
+    for torrent, (state, group) in zip(torrents, sample_states):
+        torrent.update(state=state, state_group=group, category="Library", progress=0.64)
+
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.goto(base)
+    table = page.locator("#torrent-table")
+    expect(table.locator("tbody tr")).to_have_count(20)
+    expect(page.locator(".quick-views .status-icon:visible")).to_have_count(4)
+    expect(page.locator("#refresh-list svg")).to_be_visible()
+    expect(page.locator("#open-add svg")).to_be_visible()
+    expect(table.locator(".torrent-file-icon:visible")).to_have_count(20)
+    assert page.locator(".search-field").evaluate("""element => {
+        const icon = element.querySelector('svg').getBoundingClientRect();
+        const input = element.querySelector('input');
+        const textStart = input.getBoundingClientRect().left + parseFloat(getComputedStyle(input).paddingLeft);
+        return textStart > icon.right;
+    }""")
+
+    def color(locator):
+        return locator.evaluate("(element) => getComputedStyle(element).color")
+
+    inspector = page.locator(".workbench-inspector")
+    for theme in ["light", "dark"]:
+        page.goto(base + "/settings.html")
+        page.get_by_role("radio", name=theme.title(), exact=True).check()
+        page.goto(base)
+        tones = []
+        for index, (_, group) in enumerate(sample_states, start=1):
+            row = table.locator("tbody tr").nth(index - 1)
+            row.get_by_role("link").click()
+            badge = row.locator(".torrent-state")
+            expect(badge).to_have_attribute("data-group", group)
+            meter = row.locator("progress")
+            expect(meter).to_have_attribute("value", "64")
+            expect(inspector.locator(".detail-progress")).to_have_attribute("data-group", group)
+            tones.append(color(badge))
+            assert tones[-1] == color(meter) == color(inspector.locator(".detail-progress"))
+        assert len(set(tones)) == len(sample_states), tones
+        assert inspector.locator(".detail-heading").evaluate(
+            "(element) => getComputedStyle(element).backgroundColor"
+        ) == table.locator("th").first.evaluate("(element) => getComputedStyle(element).backgroundColor")
+        expect(inspector.get_by_text("Library", exact=True)).to_be_visible()
+
+    page.locator("[data-language]").select_option("it")
+    for width in [320, 390]:
+        page.set_viewport_size({"width": width, "height": 850})
+        progress = table.get_by_role("columnheader", name="Progresso")
+        assert progress.evaluate("""element => {
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            return range.getClientRects().length === 1;
+        }""")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.locator("[data-language]").select_option("en")
+    print("S20: matching status and progress colors, dashboard icons, tinted details and mobile readability", flush=True)
