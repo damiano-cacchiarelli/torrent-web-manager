@@ -80,6 +80,8 @@ To back up or restore tasks, stop Torrent Web Manager, copy the database file to
 
 Start FastAPI on port 8000, then run `npm --prefix src/web-ui run dev` in a second terminal and open <http://127.0.0.1:5173/>. Vite reloads the Vue pages as you edit and forwards `/api` requests to FastAPI. Rebuild the frontend to use the updated UI on port 8000.
 
+Open the approved redesign mockup directly in a browser to try the new navigation and Settings with sample data. The Vue integration is tracked in S19. [Interactive mockup](docs/development/previews/ui-redesign.html) · [Integration step](docs/development/steps/S19-ui-redesign-integration.md)
+
 ### Adding a language
 
 1. Add a JSON dictionary under [`src/web-ui/app/locales/`](src/web-ui/app/locales/) named for the language's BCP 47 code. Use `en.json` as the reference for keys and preserve interpolation tokens such as `{title}`. Set `language.name` to the name used by speakers of that language.

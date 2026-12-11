@@ -1,17 +1,17 @@
 # Torrent Web Manager interface guide
 
-**Approved baseline · 2026-11-21**
+**Approved redesign · 2026-12-11**
 
-Torrent Web Manager uses the **Slate Blue workbench**. The list stays in view while a torrent is inspected on desktop. On phones, each torrent opens a dedicated detail page. The same visual hierarchy applies in light and dark appearances.
+The approved redesign keeps the **Slate Blue** palette and puts global navigation in a sidebar on desktop and a hamburger menu on smaller screens. The torrent list stays visible beside the inspector on wide screens. On narrower screens, the same torrent opens in a dedicated view.
 
-Use this guide for new browser screens, controls, and interaction states. The product wiki defines the behavior each feature must support, and the development tracker records when that behavior is implemented. [Product wiki](../wiki/README.md) · [Development tracker](tracker.json) · [Workbench preview](previews/torrent-workbench.html)
+Use the approved mockup to evaluate the layout with sample data. The existing Slate Blue workbench preview records the earlier design used by the current Vue frontend. The development tracker records the status of the Vue integration. [Approved mockup](previews/ui-redesign.html) · [Earlier workbench preview](previews/torrent-workbench.html) · [S19 integration](steps/S19-ui-redesign-integration.md) · [Product wiki](../wiki/README.md)
 
 ## Visual hierarchy
 
 - Give each page a clear title and an area for its main task. Move details, progress, and contextual actions close to the item they affect.
 - Use the blue accent for the current selection, focus, progress, and the main action. Use quiet text and surfaces for supporting information. Keep the page background visually separate from the work surfaces.
 - Use one border around a list or related group and thin dividers within it. Prefer spacing and typography for hierarchy. Add visible labels, counts, and icons when they convey information or help people act.
-- Keep appearance controls in the shared header. Put page actions near the page title or list and put torrent-specific actions in the details for that torrent.
+- Keep global destinations in the shared navigation. Put page actions near the title or list they affect and torrent-specific actions in the selected torrent's details.
 
 ## Palette and appearance
 
@@ -30,7 +30,9 @@ Reuse the existing CSS variables for both appearances. Add a shared variable whe
 | Hover and selected row background | `--app-hover` | `#e4edf9` | `#293d58` |
 | Error messages | `--app-error` | `#892f37` | `#ffb0b5` |
 
-The Appearance control offers **System**, **Light**, and **Dark**. System is the default and follows the operating system. The shared header applies `data-mode` on the document root and remembers the preference in the browser. Keep the choice consistent between pages. [Shared header](../../src/web-ui/app/components/AppHeader.vue)
+Use a dark slate surface for the desktop navigation and mobile brand bar in both appearances. Apply semantic state colors to download, seeding, checking, and error labels. Keep the text label visible alongside its color.
+
+Place **Appearance** in **Settings** on desktop and mobile. Offer **System**, **Light**, and **Dark**. Default to **System** and follow changes in the operating system appearance while it is selected. Apply the choice across every page and preserve it across reloads. The current Vue implementation reads `torrent-web-manager.theme` from browser storage and applies the resolved mode through `data-mode` on the document root. Reuse that preference when moving the control. [Shared header](../../src/web-ui/app/components/AppHeader.vue)
 
 ## Typography and spacing
 
@@ -38,38 +40,42 @@ Use `system-ui, sans-serif`. Keep names and actions in sentence case with famili
 
 | Element | Approved size and treatment |
 | --- | --- |
-| Page title | `clamp(1.65rem, 4vw, 2.125rem)`, weight `650` |
-| Inspector title | `1.25rem`, weight `650`, wraps to show the full name |
-| Brand | `0.9375rem`, weight `650`, with the existing 26 px mark |
-| Torrent names and action labels | `0.875rem`, weight `620` for names and `600` for buttons |
-| Counts, file rows, and feedback | `0.8125rem` for the dashboard count, rows, and messages |
+| Page title | `clamp(2rem, 3.5vw, 2.75rem)`, weight `740` |
+| Inspector title | `1.35rem`, wraps to show the full name |
+| Brand | `0.925rem`, with the download mark |
+| Torrent names and action labels | `0.875rem`, semibold |
+| Counts and secondary labels | `0.8125rem`, with tabular figures for comparable counts and percentages |
 | Table headings and metadata labels | `0.75rem`, with muted color and medium weight for headings |
 
-Use a `1rem` gutter on each side of the page. The workspace is limited to `73rem`, while the dedicated torrent detail page is limited to `51rem`. Use the existing `1px` borders, `10px` panel radius, and `6px` control radius. The workbench gap scales from `0.75rem` to `1.375rem`. Standard row padding is `0.625rem` vertically and `0.75rem` horizontally, with the horizontal padding reduced to `0.625rem` on phones. [Shared stylesheet](../../src/web-ui/resources/css/index.css)
+Use a `1rem` minimum page gutter with room to expand on wider screens. Keep the `1px` slate borders and use the approved mockup's `0.75rem` panel radius and `0.5rem` control radius. Keep table rows compact while letting names, paths, and action groups wrap. [Approved mockup](previews/ui-redesign.html)
 
 ## Layout and navigation
 
-The shared header contains the Torrent Web Manager mark and name on the left and the Appearance control on the right. The brand links to the torrent dashboard. The dashboard starts with **Torrents** and a count when results are available. When page-level controls are added, place them between the title and the table. Keep the selected torrent's actions in its detail view.
+The shared navigation contains **Torrents**, **Media tasks**, and **Settings**, in that order. On narrow screens the **Menu** button beside the brand opens the same three destinations. Leave search, filter shortcuts, pagination, and mutations in their respective views. Identify the current destination visually and with `aria-current`. When the menu closes without navigation, return focus to **Menu**. After navigating, move focus into the destination.
 
-| Viewport | List and detail behavior |
-| --- | --- |
-| At least `690px` | Use a list column of `1.8fr` and an inspector of `1fr`, with an inspector minimum of `255px`. Select the first torrent when a nonempty list loads. Update the panel when a row is selected. |
-| Below `690px` | Use a single-column list. Follow the torrent link to the dedicated detail page and provide a clear **Torrents** back link. |
-| `420px` and below | The Appearance label can be visually hidden while the control keeps its accessible name. |
+| Viewport in the approved mockup | Navigation | List and details |
+| --- | --- | --- |
+| Up to `54rem` (`864px` at the default font size) | Hamburger menu in the brand bar | Single-column list with dedicated torrent details |
+| Over `54rem` through `64rem` (`1024px`) | Sidebar | Single-column list with dedicated torrent details |
+| Over `64rem` | Sidebar | List and inspector side by side. Select the first visible torrent when the list loads and update the inspector on selection. |
 
-Keep torrent names as real links to `torrent-details.html?id=…`. On desktop, ordinary selection updates the inspector in place. The **Open page** link, modified clicks, and direct URLs provide access to the same full detail page. Preserve the list context when users return from a detail or action screen once search and filters are available. [Dashboard markup and behavior](../../src/web-ui/index.html) · [Dashboard component](../../src/web-ui/app/Dashboard.vue) · [Dashboard step S05](steps/S05-dashboard.md)
+Keep torrent names as real links to `torrent-details.html?id=…`. On wide screens, ordinary selection updates the inspector in place. **Open page**, modified clicks, and direct URLs open the dedicated view. Provide a clear **Back to torrents** link and restore the search, filters, page size, and current page on return. [Dashboard component](../../src/web-ui/app/Dashboard.vue) · [Dashboard step S05](steps/S05-dashboard.md)
 
 ## Components and placement
 
 ### Torrent list
 
-Use a semantic table. On desktop, order the columns **Name**, **Status**, and **Progress**. Put the category underneath the name when a category exists. On phones, show **Name** and **Progress**, with status below the progress display. Keep the same data available in both layouts.
+Place **Refresh** and **Add torrent** by the page title and show the last successful refresh time nearby. Place the status shortcuts above the list. Keep the name search visible, with category and status under a labeled **Filters** disclosure that shows the number of active filters. Place pagination below the results and preserve the supported page sizes of 20, 50, and 100. Use a semantic table with **Name**, **Status**, and **Progress** on both layouts. Put the category underneath the name and allow long names to wrap.
 
-Mark the selected row with `--app-hover`, a `3px` inset blue bar at its leading edge, and `aria-current` on its link. Keep the focus outline visible independently of selection. Show progress as a native bar paired with a whole percentage and a usable accessible label. Use the data returned by the active torrent client for progress, category, and status. Apply the normalized state groups from S03 when adding status filters. [Dashboard markup](../../src/web-ui/index.html) · [API contracts S03](steps/S03-api-contracts.md)
+When the inspector is visible, mark its selected row with `--app-hover`, an inset blue bar, and `aria-current` on the link. Keep the focus outline visible independently of selection. Pair a native progress bar with a percentage and an accessible label. Use the data returned by the active torrent client and the normalized state groups from S03. Keep the existing errors, checking, and seeding views available. [API contracts S03](steps/S03-api-contracts.md)
 
 ### Torrent details and files
 
-Use the same component for the desktop inspector and the dedicated page. The torrent name leads, followed by progress and status side by side, then the save path across the full width. Wrap long names and paths. Place **Refresh** as an outlined secondary button and **Recheck** as the filled primary button. Keep **Open page** as a text link in the desktop action row. Use the **Files** heading with a small count and rows that show the file name and a right-aligned percentage. [Shared detail component](../../src/web-ui/app/components/TorrentDetails.vue) · [Dedicated detail page](../../src/web-ui/torrent-details.html)
+Use the same component for the inspector and the dedicated page. Show the torrent name, status, progress, category, and save path. Wrap long names and paths. Keep **Open page** in the inspector header and place **Recheck**, file and folder renaming, and reseeding with the selected torrent and its related data. Under **Files**, show a count and rows with the file name and a right-aligned percentage. [Shared detail component](../../src/web-ui/app/components/TorrentDetails.vue) · [Dedicated detail page](../../src/web-ui/torrent-details.html)
+
+### Media tasks
+
+Keep task creation above the task list and place editing, completion, and deletion with the affected task. Show its category and status, and keep the description and magnet links available in its details or edit form. [Media task feature](../wiki/features.md#f-07-media-to-do-list)
 
 ### Buttons and forms
 
@@ -85,18 +91,18 @@ Use concise inline messages near the list, form, or detail panel they affect. Pa
 | State | Interface behavior |
 | --- | --- |
 | Initial load | Show `Loading torrents…` or `Loading details…` in the relevant area. Display a result count once a list is available. |
-| Empty or no matches | Show `No torrents to display.` for an empty instance. For future search and filters, use a distinct no-match message and keep the controls reachable. |
+| Empty or no matches | Show `No torrents to display.` for an empty instance. Use a distinct no-match message for filtered results and keep the controls reachable. |
 | Initial failure | Explain which list or detail failed. Keep the detail **Refresh** action available when the torrent can be requested again. |
-| Refresh in progress or failed | Keep the last usable values visible while refreshing and after a failure. When the dashboard freshness feature is added, preserve its last successful timestamp until the next successful refresh. |
+| Refresh in progress or failed | Keep the last usable values and the last successful timestamp visible while refreshing and after a failure. |
 | Mutation pending | Show the operation in context and prevent repeated submission while the request is pending. Discard superseded detail reads when the user changes selection. |
 | Accepted, complete, or uncertain | Use wording that matches the result reported by the client. `Recheck requested.` confirms submission. Show progress and a completed outcome only when the client supplies evidence. Use the same distinction for a location change followed by a check. |
 | Rejected or invalid | Use the error color with a short explanation and retain entered values when the user can correct them. Reconcile an uncertain mutation with the saved or client-reported state before retrying. |
 
 Use a polite live region for status changes and connect field errors to their inputs. Render client-supplied torrent names, paths, categories, file names, and task titles as text. Use the shared request and error contracts for new workflows. [Shared UI step S04](steps/S04-ui-foundation.md) · [Shared product requirements](../wiki/features.md#shared-requirements)
 
-## Patterns for planned features
+## Feature placement
 
-Use these locations and interaction patterns as the corresponding steps are implemented. [Feature list](../wiki/features.md)
+Apply these placements when integrating the redesign. [Feature list](../wiki/features.md)
 
 | Feature | Fit with the workbench |
 | --- | --- |
@@ -110,12 +116,13 @@ Use these locations and interaction patterns as the corresponding steps are impl
 
 ## Shared frontend code
 
-Use `.app-width`, `.app-header`, and `.header-control` for the page shell. Use `.app-button` and its `.app-button-primary` modifier for actions, and `.view-message` for inline feedback. Keep the shared tokens and component rules in the existing stylesheet. Reuse `TorrentDetails` for any view that presents the same torrent details and actions. The runtime pages use native HTML controls, local CSS and compiled Vue assets so they also load on an isolated network. [Shared stylesheet](../../src/web-ui/resources/css/index.css) · [Shared detail component](../../src/web-ui/app/components/TorrentDetails.vue)
+Keep one shared Vue shell and one implementation of appearance handling across the browser entry points. Reuse `TorrentDetails` for the inspector and the dedicated page. Keep semantic color roles in the shared stylesheet and reuse shared request and feedback components. The runtime pages use native controls, local CSS, and compiled Vue assets so they can load on an isolated network. [Shared stylesheet](../../src/web-ui/resources/css/index.css) · [S19 integration](steps/S19-ui-redesign-integration.md)
 
 ## Review checklist for new screens
 
 - Check the screen alongside the existing dashboard and details in both appearances. Use a contrast ratio of at least `4.5:1` for ordinary text against its rendered background.
-- Check widths of `320px`, `390px`, and desktop. For workbench changes, check both `689px` and `690px`. Look for wrapped labels, long names and paths, clipped focus rings, and horizontal overflow.
-- Complete the main flow with keyboard and touch. Verify focus order, readable labels, visible focus, and status messages that make sense without color.
+- Check widths of `320px`, `390px`, and desktop, along with `864px` and `865px` for navigation and `1024px` and `1025px` for the inspector. Look for wrapped labels, long names and paths, clipped focus rings, and horizontal overflow.
+- Verify the three menu destinations with keyboard and touch. Exercise Escape and focus return, filters and pagination on the list, and the back link from dedicated details.
+- Check **System**, **Light**, and **Dark** in **Settings**. Verify that navigation and reload preserve the choice and that **System** responds to the operating system.
 - Use sample data to exercise loading, empty, error, and success states. For a mutation, check repeat clicks, a failed request, and how confirmed data is restored or refreshed.
 - Record validation in the relevant development step. Update this guide when an approved change becomes a shared interaction or style rule. [Development guide](README.md#record-implementation)

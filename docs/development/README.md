@@ -18,7 +18,8 @@ The general plan records the original baseline. Each step records its implementa
 | Location | Responsibility |
 | --- | --- |
 | [Product wiki](../wiki/README.md) | User needs, actors, expected behavior, and acceptance criteria. |
-| [Interface guide](ui-guide.md) | Approved workbench design and rules for future browser screens. |
+| [Interface guide](ui-guide.md) | Approved Slate Blue redesign, placement rules, and responsive behavior for the Vue integration. |
+| [Interactive mockup](previews/ui-redesign.html) | Approved browser preview with sample data. |
 | [plan.md](plan.md) | Code baseline, sequence, requirement coverage, and overall completion criteria. |
 | [tracker.json](tracker.json) | Canonical step IDs, file paths, statuses, dependencies, owners, and dates. Paths are relative to this directory. |
 | [steps](steps/) | Implementation tasks, validation scenarios, completion criteria, and work records for each step. |

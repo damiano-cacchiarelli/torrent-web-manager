@@ -4,6 +4,8 @@
 
 Evaluate a revised browser interface with the existing Slate Blue palette. The preview covers the torrent dashboard, torrent details, sample addition and recheck, and media tasks. [UC-02](../../wiki/use-cases.md#uc-02-browse-torrents) · [UC-03](../../wiki/use-cases.md#uc-03-add-a-torrent) · [UC-06](../../wiki/use-cases.md#uc-06-force-a-recheck) · [UC-07](../../wiki/use-cases.md#uc-07-manage-a-media-task)
 
+The final preview was approved on 2026-12-11 at revision `181e5b0`. It is the design reference for the Vue integration. [Interface guide](../ui-guide.md) · [S19](S19-ui-redesign-integration.md)
+
 ## Checklist
 
 - [x] Provide a browser preview with a sidebar, status shortcuts, a filtered list, and a torrent inspector.
@@ -29,4 +31,4 @@ A viewer that blocks scripts presents a sample list and a native HTML menu. The 
 - **Mobile and settings follow-up** — The initial drawer included both navigation and page actions. Playwright checked menu focus, Escape, details, pagination, addition, integrity checking, task completion, and theme changes across navigation and reload. Reviewed mobile dashboard and menu screenshots at 375 pixels and settings screenshots at 375 and 1280 pixels.
 - **File viewer follow-up** — Hide script-dependent controls until the mockup has initialized. The static preview uses native HTML disclosure and radio controls with CSS for navigation and appearance. Chrome via Playwright checked the menu and all three static views with JavaScript disabled, the script removed, and an iframe sandbox that blocks scripts. Checked for horizontal overflow from 320 to 1280 CSS pixels and reran interactive mobile and desktop smoke checks. The ChatGPT mobile viewer was not available for a direct retest.
 - **Navigation refinement** — Limit the drawer to global navigation. Keep search, filters, refresh, addition, and pagination on the torrent dashboard, integrity checking in the torrent details, and task creation on the task page. Chrome via Playwright verified the three destinations, combined filters, retained filter state, pagination, addition, integrity checking, task creation, and theme persistence. Checked the layouts at widths from 320 to 1440 CSS pixels and reviewed screenshots of the menu and expanded filters at 375 pixels. The script-free preview still exposes the same three destinations.
-- **Next action** — Review the mockup before deciding which changes to implement in Vue for a future beta.
+- **Next action** — Use the approved mockup and interface guide when starting S19. [Vue integration](S19-ui-redesign-integration.md)

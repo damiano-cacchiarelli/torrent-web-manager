@@ -253,6 +253,20 @@
       "started_on": "2026-12-11",
       "completed_on": "2026-12-11",
       "blocking_reason": null
+    },
+    {
+      "id": "S19",
+      "title": "Integrate the approved UI redesign in Vue",
+      "path": "steps/S19-ui-redesign-integration.md",
+      "status": "pending",
+      "depends_on": ["S16", "S17", "S18"],
+      "feature_ids": ["F-01", "F-02", "F-03", "F-04", "F-05", "F-06", "F-07"],
+      "use_case_ids": ["UC-01", "UC-02", "UC-03", "UC-04", "UC-05", "UC-06", "UC-07"],
+      "decision_ids": ["D-07"],
+      "owner": null,
+      "started_on": null,
+      "completed_on": null,
+      "blocking_reason": null
     }
   ]
 }

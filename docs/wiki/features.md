@@ -34,6 +34,8 @@ Users can create, view, edit, complete, and delete tasks in the `Files`, `Movies
 
 - The dashboard displays the time of the last successful refresh once data is available and reports any subsequent refresh failure.
 - The dashboard, torrent details and media tasks share a language preference. The browser remembers the selection and missing translations use English.
+- The approved redesign provides three global destinations in the desktop sidebar and mobile menu. Users open **Torrents**, **Media tasks**, and **Settings** there, and use filters and actions in the view they affect. [Navigation guide](../development/ui-guide.md#layout-and-navigation)
+- In the redesigned interface, users choose **System**, **Light**, or **Dark** under **Settings → Appearance**. The browser remembers the choice and applies it throughout the app. [Appearance guide](../development/ui-guide.md#palette-and-appearance)
 - For operations that take time, the dashboard shows progress and the outcome when available. For a recheck, it distinguishes an accepted request from a completed check.
 - File and folder operations use the official qBittorrent Web API. Reseeding paths refer to locations accessible from the machine or container running qBittorrent.
 - A check that finishes between observations has an unconfirmed outcome. Location changes can move existing files and switch the torrent to manual management. The confirmation screen identifies the current and proposed paths before requesting the change.

@@ -10,9 +10,9 @@ The dashboard already renders the main torrent fields. Extend that screen and re
 
 ## Design reference
 
-- [x] Adopt the [Slate Blue workbench](../previews/torrent-workbench.html) as the dashboard design reference. On wider screens, keep the list and details side by side. On phones, show details in a dedicated view and restore search and filters when returning to the list.
+- [x] Adopt the [original Slate Blue workbench](../previews/torrent-workbench.html) for the initial dashboard. On wider screens, keep the list and details side by side. On phones, show details in a dedicated view and restore search and filters when returning to the list.
 
-Use the [interface guide](../ui-guide.md#layout-and-navigation) when extending the workbench layout and when adding list controls and feedback.
+The approved redesign and its responsive layout are recorded in the interface guide and S19. Preserve the filtering, pagination, and refresh behavior defined in this step. [Interface guide](../ui-guide.md#layout-and-navigation) · [S19 integration](S19-ui-redesign-integration.md)
 
 ## Implementation tasks
 
