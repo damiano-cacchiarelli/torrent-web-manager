@@ -9,16 +9,19 @@ Evaluate a revised browser interface with the existing Slate Blue palette. The p
 - [x] Provide a browser preview with a sidebar, status shortcuts, a filtered list, and a torrent inspector.
 - [x] Support light and dark mode, plus a dedicated detail view on narrow screens.
 - [x] Exercise the sample flows in a browser using desktop and mobile layouts.
+- [x] Consolidate mobile navigation and page actions in a hamburger menu.
+- [x] Move appearance to Settings on both layouts and verify the preference across views.
 
 ## Try the preview
 
-Open [ui-redesign.html](../previews/ui-redesign.html) directly in a browser. Use the status cards and the name search together, select a torrent, and open its full details. The **Aspetto** control offers system, light, and dark appearance. Resize the window to 1024 CSS pixels or narrower to try the single-column layout. Open **Attività media** to add and complete a sample task.
+Open [ui-redesign.html](../previews/ui-redesign.html) directly in a browser. Use the name search and status filters together, select a torrent, and open its full details. The dashboard switches to one column at 1024 CSS pixels or narrower. At 864 pixels or narrower, **Menu** opens navigation and the actions for the current page. Use **Attività media** to add and complete a sample task.
 
-The preview runs offline with Italian labels. It keeps sample changes in memory until the page is reloaded. In the add dialog, `https://example.com/demo.torrent` is sufficient to simulate an addition.
+Open **Impostazioni** from the desktop sidebar or the mobile menu and choose **Sistema**, **Chiaro**, or **Scuro**. The browser remembers the choice when it allows local storage. The preview runs offline with Italian labels. Sample torrent and task changes remain in memory until reload. In the add dialog, `https://example.com/demo.torrent` is sufficient to simulate an addition.
 
 ## Implementation record
 
 - **Changed files** — `docs/development/previews/ui-redesign.html` contains the self-contained preview. The tracker and plan reference this step.
 - **Decisions** — Keep the shared Slate Blue palette in both appearances. Apply the UI UX Pro Max app shell recommendation through a dark sidebar, filterable table, and desktop detail panel. Sample additions, integrity checks, and task changes run locally without API or qBittorrent requests.
 - **Validation** — Chrome via Playwright loaded the file offline and exercised combined filters, no results, pagination, detail selection, return focus, simulated refresh and integrity check, add-form validation, and task creation and completion. Checked the dashboard, details, and tasks for horizontal overflow at 320, 375, 390, 689, 690, 812, 1024, and 1025 CSS pixels. Reviewed screenshots at 1440 and 375 pixels. Sampled text contrast was at least 6.25:1 in light mode and 7.34:1 in dark mode.
+- **Mobile and settings follow-up** — Reuse the desktop controls in the mobile drawer. Keep search, torrent links, task checkboxes, and settings fields in the relevant view. Playwright checked the four views at 320, 375, 390, 844, 864, 865, 1024, and 1025 CSS pixels and exercised menu focus, Escape, width changes, inline and full details, pagination, addition, integrity checking, task completion, and theme changes across navigation and reload. Reviewed mobile dashboard and menu screenshots at 375 pixels and settings screenshots at 375 and 1280 pixels.
 - **Next action** — Review the mockup before deciding which changes to implement in Vue for a future beta.

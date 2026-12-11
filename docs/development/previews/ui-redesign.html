@@ -45,6 +45,8 @@
     .icon { width: 1.125rem; height: 1.125rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
     .shell { display: grid; min-height: 100vh; grid-template-columns: 14rem minmax(0, 1fr); }
     .rail { display: flex; flex-direction: column; gap: 2rem; padding: 1.65rem 1rem 1rem; background: var(--rail); color: var(--rail-text); }
+    .rail-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+    #open-menu { display: none; }
     .brand { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; padding-inline: .35rem; }
     .brand-mark { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: .65rem; background: #dceaff; color: #22538e; }
     .brand-mark .icon { width: 1.45rem; height: 1.45rem; }
@@ -60,7 +62,6 @@
     .topbar { display: flex; align-items: center; justify-content: space-between; gap: .65rem 1rem; flex-wrap: wrap; min-height: 4.25rem; padding: .6rem clamp(1rem, 3vw, 2.5rem); border-bottom: 1px solid var(--border); background: var(--surface); }
     .breadcrumb { display: flex; align-items: center; gap: .5rem; color: var(--muted); }
     .breadcrumb strong { color: var(--text); font-weight: 650; }
-    .topbar label { display: flex; align-items: center; gap: .5rem; color: var(--muted); }
     .content { width: min(100%, 96rem); margin-inline: auto; padding: 1.85rem clamp(1rem, 3vw, 2.5rem) 2.5rem; }
     .page-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
     h1 { font-size: clamp(2rem, 3.5vw, 2.75rem); font-weight: 740; letter-spacing: -.047em; }
@@ -156,11 +157,38 @@
     .task-list input { width: 1.2rem; height: 1.2rem; flex: none; margin: 0; accent-color: var(--accent); }
     .task-list strong { display: block; overflow-wrap: anywhere; }
     .task-list :checked + span strong { text-decoration: line-through; }
+    .settings-panel { max-width: 46rem; }
+    .theme-options { margin: 0; padding: 1rem; border: 0; }
+    .theme-options legend { float: left; width: 100%; padding: 0 0 .45rem; color: var(--muted); }
+    .theme-options label { display: flex; align-items: center; gap: .65rem; min-height: 3rem; padding: .5rem .75rem; border: 1px solid var(--border); border-radius: .5rem; cursor: pointer; }
+    .theme-options label + label { margin-top: .5rem; }
+    .theme-options label:has(:checked) { border-color: var(--accent); background: var(--hover); }
+    .theme-options input { width: 1.15rem; height: 1.15rem; margin: 0; flex: none; accent-color: var(--accent); }
+    .theme-options strong { display: block; }
     dialog { width: min(calc(100% - 2rem), 30rem); padding: 1.25rem; border: 1px solid var(--border); border-radius: .75rem; background: var(--surface); color: var(--text); }
     dialog::backdrop { background: #101927a8; }
     dialog form { display: grid; gap: .85rem; }
     dialog .actions { justify-content: flex-end; }
     .form-error { color: var(--error); }
+    body:has(.drawer[open]) { overflow: hidden; }
+    .drawer { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(25rem, 100% - 1rem); height: 100dvh; max-height: 100dvh; padding: 0; border-width: 0 0 0 1px; border-radius: 0; overflow-y: auto; overscroll-behavior: contain; scroll-padding-top: 4.5rem; }
+    .drawer-head { position: sticky; z-index: 1; top: 0; display: flex; align-items: center; justify-content: space-between; gap: .5rem; background: var(--surface); padding: .75rem 1rem; border-bottom: 1px solid var(--border); }
+    .drawer-head h2 { font-size: 1.15rem; }
+    .drawer-content { padding: .65rem 1rem 1rem; }
+    .drawer .rail-nav a { color: var(--text); }
+    .drawer .rail-nav a:hover, .drawer .rail-nav a[aria-current] { color: var(--accent); background: var(--hover); }
+    .drawer .rail-nav a[aria-current]::before { background: var(--accent); }
+    .drawer-section { display: grid; gap: .65rem; margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--border); }
+    .drawer-section h3 { font-size: .875rem; }
+    .drawer .overview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; margin: 0; }
+    .drawer .summary { display: flex; justify-content: space-between; align-items: center; min-height: 2.75rem; padding: .45rem .55rem; font-size: .8125rem; }
+    .drawer .summary-icon { display: none; }
+    .drawer .summary strong { font-size: 1rem; }
+    .drawer .filter-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .drawer .filter-options .button { justify-self: start; }
+    .drawer .actions { justify-content: flex-start; }
+    .drawer .task-form { grid-template-columns: 1fr; gap: .6rem; padding: 0; }
+    .drawer .task-form button { justify-self: start; }
     @media (max-width: 70rem) {
       .shell { grid-template-columns: 11.5rem minmax(0, 1fr); }
       .torrent-link .file-icon { display: none; }
@@ -171,22 +199,18 @@
       #dashboard .detail { display: none; }
       .detail { max-width: 45rem; }
     }
-    @media (max-width: 44rem) {
+    @media (max-width: 54rem) {
       .shell { display: block; }
-      .rail { gap: .45rem; padding: .65rem 1rem; }
+      .rail { gap: 0; padding: .65rem 1rem; }
       .brand { padding-inline: 0; }
-      .rail-nav { display: flex; flex-wrap: wrap; }
-      .rail-nav a { padding-inline: .75rem; }
+      #open-menu { display: inline-flex; border-color: #3b4a5b; background: var(--rail); color: var(--rail-text); }
+      #open-menu:hover { background: var(--rail-hover); }
+      .rail > .rail-nav, #toggle-filters { display: none; }
       .rail-note { display: none; }
-      .topbar { min-height: 3.5rem; gap: .4rem; }
-      .theme-label { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+      .topbar { min-height: 3rem; }
       .content { padding-top: 1rem; }
       .page-heading { margin-bottom: 1rem; }
-      .overview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
-      .summary { padding: .55rem .65rem; }
-      .summary strong { font-size: 1.5rem; }
-      .task-form { grid-template-columns: minmax(0, 1fr) auto; }
-      .task-form .field:first-child { grid-column: 1 / -1; }
+      .filters { grid-template-columns: minmax(0, 1fr); }
     }
     @media (max-width: 31rem) {
       .filter-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -208,7 +232,9 @@
     <symbol id="i-list" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8m-8 6h8"/></symbol>
     <symbol id="i-task" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/></symbol>
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 11v5m0-8h.01"/></symbol>
-    <symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="var(--surface)"/><circle cx="15" cy="12" r="2" fill="var(--surface)"/><circle cx="10" cy="18" r="2" fill="var(--surface)"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 5v5h-5m5 0A8 8 0 1 0 19 17"/></symbol>
     <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M5 18v2h14v-2"/></symbol>
@@ -223,13 +249,17 @@
   <a class="skip" href="#main">Salta al contenuto</a>
   <div class="shell">
     <aside class="rail">
-      <div class="brand">
-        <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></span>
-        <div class="brand-name">Torrent <span>Web Manager</span></div>
+      <div class="rail-head">
+        <div class="brand">
+          <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></span>
+          <div class="brand-name">Torrent <span>Web Manager</span></div>
+        </div>
+        <button class="button" type="button" id="open-menu" aria-haspopup="dialog" aria-controls="mobile-menu"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>Menu</button>
       </div>
-      <nav class="rail-nav" aria-label="Navigazione principale">
+      <nav class="rail-nav" id="app-nav" aria-label="Navigazione principale">
         <a id="nav-torrents" href="#torrents" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>Torrent</a>
         <a id="nav-tasks" href="#attivita"><svg class="icon" aria-hidden="true"><use href="#i-task"/></svg>Attività media</a>
+        <a id="nav-settings" href="#impostazioni"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg>Impostazioni</a>
       </nav>
       <div class="rail-note"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><p><strong>Anteprima interattiva</strong>Dati dimostrativi</p></div>
     </aside>
@@ -237,16 +267,13 @@
     <div class="stage">
       <header class="topbar">
         <div class="breadcrumb"><span>Anteprima</span><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg><strong id="location">Torrent</strong></div>
-        <label><svg class="icon" aria-hidden="true"><use href="#i-theme"/></svg><span class="theme-label">Aspetto</span>
-          <select id="theme"><option value="system">Sistema</option><option value="light">Chiaro</option><option value="dark">Scuro</option></select>
-        </label>
       </header>
 
       <main class="content" id="main" tabindex="-1">
         <section id="dashboard" aria-labelledby="dashboard-heading">
           <div class="page-heading">
             <div><h1 id="dashboard-heading" tabindex="-1">Torrent</h1><p>Dati dimostrativi · Aggiornati alle <time id="last-refresh">14:26</time></p></div>
-            <div class="actions">
+            <div class="actions" id="dashboard-actions">
               <button class="button" type="button" id="refresh"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>Aggiorna</button>
               <button class="button primary" type="button" id="add"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Aggiungi torrent</button>
             </div>
@@ -278,7 +305,7 @@
               <p class="empty" id="empty" hidden>Nessun torrent corrisponde alla ricerca o ai filtri.</p>
               <footer class="list-footer" id="list-footer">
                 <span class="subtle" id="range"></span>
-                <nav class="pager" aria-label="Pagine dei torrent">
+                <nav class="pager" id="pagination" aria-label="Pagine dei torrent">
                   <button class="button" type="button" id="previous" aria-label="Pagina precedente"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></button>
                   <span class="subtle" id="page-number"></span>
                   <button class="button" type="button" id="next" aria-label="Pagina successiva"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
@@ -307,10 +334,47 @@
             <ul class="task-list" id="task-list"></ul>
           </div>
         </section>
+        <section id="settings" aria-labelledby="settings-heading" hidden>
+          <div class="page-heading"><div><h1 id="settings-heading" tabindex="-1">Impostazioni</h1></div></div>
+          <div class="panel settings-panel">
+            <header class="panel-head"><h2>Aspetto</h2></header>
+            <fieldset class="theme-options" id="theme-options">
+              <legend>Scegli il tema dell’interfaccia</legend>
+              <label><input type="radio" name="theme" value="system" checked><span><strong>Sistema</strong><span class="subtle">Segue l’aspetto del dispositivo</span></span></label>
+              <label><input type="radio" name="theme" value="light"><strong>Chiaro</strong></label>
+              <label><input type="radio" name="theme" value="dark"><strong>Scuro</strong></label>
+            </fieldset>
+          </div>
+        </section>
         <p class="visually-hidden" id="announcement" role="status" aria-atomic="true"></p>
       </main>
     </div>
   </div>
+
+  <dialog class="drawer" id="mobile-menu" aria-labelledby="mobile-menu-heading">
+    <header class="drawer-head"><h2 id="mobile-menu-heading">Menu</h2><button class="button" type="button" id="close-menu" autofocus><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>Chiudi</button></header>
+    <div class="drawer-content">
+      <div data-drawer-slot="app-nav"></div>
+      <div id="mobile-dashboard" class="drawer-section" hidden>
+        <h3>Azioni torrent</h3>
+        <div data-drawer-slot="dashboard-actions"></div>
+        <h3>Filtri</h3>
+        <div data-drawer-slot="overview"></div>
+        <div data-drawer-slot="filter-options"></div>
+        <p class="subtle" id="mobile-result-count" role="status" aria-atomic="true"></p>
+        <div data-drawer-slot="pagination"></div>
+      </div>
+      <div id="mobile-detail" class="drawer-section" hidden>
+        <h3>Azioni torrent</h3>
+        <div id="mobile-recheck"></div>
+        <div data-drawer-slot="back-to-torrents"></div>
+      </div>
+      <div id="mobile-tasks" class="drawer-section" hidden>
+        <h3>Aggiungi attività</h3>
+        <div data-drawer-slot="task-form"></div>
+      </div>
+    </div>
+  </dialog>
 
   <dialog id="add-dialog" aria-labelledby="add-heading">
     <form id="add-form">
@@ -381,8 +445,18 @@
     const search = $('#search');
     const summaryButtons = [...document.querySelectorAll('#overview button')];
     const narrow = matchMedia('(max-width: 64rem)');
+    const mobile = matchMedia('(max-width: 54rem)');
     const dashboard = $('#dashboard');
     const torrentPage = $('#torrent-page');
+    const menu = $('#mobile-menu');
+    const themeOptions = [...document.querySelectorAll('#theme-options input')];
+    const themeKey = 'twm-redesign-theme';
+    const drawerControls = [...menu.querySelectorAll('[data-drawer-slot]')].map(slot => {
+      const control = document.getElementById(slot.dataset.drawerSlot);
+      const home = document.createComment('Desktop placement');
+      control.before(home);
+      return { control, home, slot };
+    });
     const pageSize = 6;
     const pendingChecks = new Set();
     const checkMessages = new Map();
@@ -401,6 +475,31 @@
 
     function currentTorrent() {
       return torrents.find(torrent => detailHref(torrent.id) === location.hash);
+    }
+
+    function arrangeControls() {
+      const returnToDesktopNav = !mobile.matches && menu.open;
+      if (returnToDesktopNav) menu.close();
+      for (const { control, home, slot } of drawerControls) {
+        if (mobile.matches) slot.append(control);
+        else home.after(control);
+      }
+      $('#filter-options').hidden = !mobile.matches && $('#toggle-filters').getAttribute('aria-expanded') === 'false';
+      if (!mobile.matches) $('#mobile-recheck').replaceChildren();
+      if (returnToDesktopNav) $('#app-nav a[aria-current]').focus();
+    }
+
+    function loadTheme() {
+      try {
+        const savedValue = localStorage.getItem(themeKey);
+        const savedTheme = themeOptions.find(option => option.value === savedValue);
+        if (savedTheme) {
+          savedTheme.checked = true;
+          document.documentElement.dataset.theme = savedTheme.value;
+        }
+      } catch {
+        // The system theme is available even when the browser blocks storage.
+      }
     }
 
     function setRowSelection() {
@@ -432,10 +531,13 @@
       }
       const activeFilters = Number(status !== 'all') + Number(Boolean(category));
       $('#toggle-filters').textContent = activeFilters ? `Filtri (${activeFilters})` : 'Filtri';
-      $('#result-count').textContent = `${filtered.length} ${filtered.length === 1 ? 'risultato' : 'risultati'}`;
+      const count = `${filtered.length} ${filtered.length === 1 ? 'risultato' : 'risultati'}`;
+      $('#result-count').textContent = count;
+      $('#mobile-result-count').textContent = count;
       $('#torrent-table').hidden = !visible.length;
       $('#empty').hidden = Boolean(visible.length);
       $('#list-footer').hidden = !visible.length;
+      $('#pagination').hidden = !visible.length;
       $('#range').textContent = `${start + 1}–${start + visible.length} di ${filtered.length}`;
       $('#page-number').textContent = `Pagina ${page} di ${pages}`;
       $('#previous').disabled = page === 1;
@@ -487,7 +589,9 @@
       const fullLink = $('.detail-eyebrow a', detail);
       fullLink.href = detailHref(torrent.id);
       fullLink.hidden = container.id === 'full-detail';
-      $('h2', detail).textContent = torrent.name;
+      const title = $('h2', detail);
+      title.textContent = torrent.name;
+      title.tabIndex = -1;
       const checking = pendingChecks.has(torrent.id);
       setPill($('.pill', detail), checking ? 'checking' : torrent.state);
       $('.detail-state strong', detail).textContent = `${torrent.percent}%`;
@@ -511,6 +615,9 @@
         $('.files', detail).append(row);
       }
       container.replaceChildren(detail);
+      if (container.id === 'full-detail' && mobile.matches) {
+        $('#mobile-recheck').replaceChildren(recheck);
+      }
       if (restoreFocus && !container.closest('[hidden]')) recheck.focus({ preventScroll: true });
     }
 
@@ -518,20 +625,26 @@
       const oldDetail = torrentPage.hidden ? '' : torrentPage.dataset.href;
       const torrent = currentTorrent();
       const showTasks = location.hash === '#attivita';
-      dashboard.hidden = Boolean(torrent) || showTasks;
+      const showSettings = location.hash === '#impostazioni';
+      dashboard.hidden = Boolean(torrent) || showTasks || showSettings;
       torrentPage.hidden = !torrent;
       $('#tasks').hidden = !showTasks;
-      $('#location').textContent = showTasks ? 'Attività media' : torrent ? 'Dettagli torrent' : 'Torrent';
-      $('#nav-torrents').removeAttribute('aria-current');
-      $('#nav-tasks').removeAttribute('aria-current');
-      $(showTasks ? '#nav-tasks' : '#nav-torrents').setAttribute('aria-current', torrent ? 'location' : 'page');
+      $('#settings').hidden = !showSettings;
+      $('#mobile-dashboard').hidden = dashboard.hidden;
+      $('#mobile-detail').hidden = !torrent;
+      $('#mobile-tasks').hidden = !showTasks;
+      const currentNav = $(showSettings ? '#nav-settings' : showTasks ? '#nav-tasks' : '#nav-torrents');
+      $('#location').textContent = torrent ? 'Dettagli torrent' : currentNav.textContent;
+      $('#app-nav [aria-current]')?.removeAttribute('aria-current');
+      currentNav.setAttribute('aria-current', torrent ? 'location' : 'page');
       if (torrent) {
         torrentPage.dataset.href = detailHref(torrent.id);
         renderDetail($('#full-detail'), torrent);
       }
       if (!moveFocus) return;
       if (oldDetail && !dashboard.hidden) restoreRowFocus(oldDetail);
-      else $(torrent ? '#back-to-torrents' : showTasks ? '#tasks-heading' : '#dashboard-heading').focus();
+      else if (torrent) $(mobile.matches ? '#full-detail h2' : '#back-to-torrents').focus();
+      else $(showSettings ? '#settings-heading' : showTasks ? '#tasks-heading' : '#dashboard-heading').focus();
     }
 
     function renderTasks() {
@@ -579,12 +692,32 @@
       $('#announcement').textContent = message;
     }
 
-    $('#theme').addEventListener('change', event => { document.documentElement.dataset.theme = event.target.value; });
+    $('#theme-options').addEventListener('change', event => {
+      document.documentElement.dataset.theme = event.target.value;
+      try {
+        localStorage.setItem(themeKey, event.target.value);
+      } catch {
+        // Keep the new appearance for the open preview when storage is blocked.
+      }
+    });
+    $('#open-menu').addEventListener('click', () => menu.showModal());
+    $('#close-menu').addEventListener('click', () => menu.close());
+    menu.addEventListener('click', event => {
+      const link = event.target.closest('a');
+      if (link && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) menu.close();
+    });
     $('.skip').addEventListener('click', event => {
       event.preventDefault();
       $('#main').focus();
     });
-    addEventListener('hashchange', () => renderRoute(true));
+    addEventListener('hashchange', () => {
+      if (menu.open) menu.close();
+      renderRoute(true);
+    });
+    mobile.addEventListener('change', () => {
+      arrangeControls();
+      renderRoute(false);
+    });
     narrow.addEventListener('change', setRowSelection);
 
     $('#toggle-filters').addEventListener('click', event => {
@@ -610,7 +743,8 @@
       $(selector).addEventListener('click', event => {
         page += offset;
         renderTorrents();
-        if (event.currentTarget.disabled) $(offset === 1 ? '#previous' : '#next').focus();
+        if (menu.open) menu.close();
+        else if (event.currentTarget.disabled) $(offset === 1 ? '#previous' : '#next').focus();
         announce($('#page-number').textContent);
       });
     }
@@ -630,6 +764,7 @@
       const now = new Date();
       $('#last-refresh').dateTime = now.toISOString();
       $('#last-refresh').textContent = new Intl.DateTimeFormat('it', { timeStyle: 'medium' }).format(now);
+      if (menu.open) menu.close();
       announce(`Dati dimostrativi aggiornati alle ${$('#last-refresh').textContent}.`);
     });
 
@@ -640,9 +775,12 @@
       addError.hidden = true;
       sourceInput.removeAttribute('aria-invalid');
     }
-    $('#add').addEventListener('click', () => addDialog.showModal());
+    $('#add').addEventListener('click', () => {
+      if (menu.open) menu.close();
+      addDialog.showModal();
+    });
     $('#cancel-add').addEventListener('click', () => addDialog.close());
-    addDialog.addEventListener('close', () => $('#add').focus());
+    addDialog.addEventListener('close', () => $(mobile.matches ? '#open-menu' : '#add').focus());
     sourceInput.addEventListener('input', clearAddError);
 
     $('#add-form').addEventListener('submit', event => {
@@ -670,10 +808,11 @@
       announce(`Aggiunto ${name} ai dati dimostrativi.`);
     });
 
-    for (const container of [$('#inspector'), $('#full-detail')]) {
+    for (const container of [$('#inspector'), $('#full-detail'), $('#mobile-recheck')]) {
       container.addEventListener('click', event => {
         const button = event.target.closest('[data-recheck]');
         if (!button || button.getAttribute('aria-disabled') === 'true') return;
+        if (menu.open) menu.close();
         const torrent = torrents.find(item => item.id === button.dataset.recheck);
         pendingChecks.add(torrent.id);
         checkMessages.set(torrent.id, 'Verifica dimostrativa in corso…');
@@ -703,10 +842,15 @@
       tasks.unshift({ title, category: values.get('category'), done: false });
       renderTasks();
       form.reset();
-      $('#task-title').focus();
+      if (menu.open) {
+        menu.close();
+        announce(`Aggiunta l’attività ${title}.`);
+      } else $('#task-title').focus();
     });
     $('#task-title').addEventListener('input', event => event.currentTarget.setCustomValidity(''));
 
+    loadTheme();
+    arrangeControls();
     renderTorrents();
     renderTasks();
     renderRoute(false);
