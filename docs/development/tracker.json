@@ -281,6 +281,20 @@
       "started_on": "2026-12-11",
       "completed_on": "2026-12-11",
       "blocking_reason": null
+    },
+    {
+      "id": "S21",
+      "title": "Language preference in Settings",
+      "path": "steps/S21-settings-language.md",
+      "status": "done",
+      "depends_on": ["S04", "S19", "S20"],
+      "feature_ids": [],
+      "use_case_ids": [],
+      "decision_ids": ["D-07"],
+      "owner": "Codex",
+      "started_on": "2026-12-11",
+      "completed_on": "2026-12-11",
+      "blocking_reason": null
     }
   ]
 }

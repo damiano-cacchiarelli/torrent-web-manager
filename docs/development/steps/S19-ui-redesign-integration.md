@@ -6,7 +6,7 @@ Bring the approved Slate Blue layout into the Vue frontend. Use the approved pre
 
 ## Context and entry points
 
-The Vue frontend uses separate HTML entry points and shares the navigation, language, and version controls through `AppHeader`. Settings uses the shared appearance module. The dashboard inspector and the dedicated page share `TorrentDetails`. [Shared header](../../../src/web-ui/app/components/AppHeader.vue) · [Dashboard](../../../src/web-ui/app/Dashboard.vue) · [Torrent details](../../../src/web-ui/app/components/TorrentDetails.vue) · [Media tasks](../../../src/web-ui/app/TasksPage.vue) · [Settings](../../../src/web-ui/app/SettingsPage.vue) · [Vite build](../../../src/web-ui/vite.config.js)
+The Vue frontend uses separate HTML entry points and shares the navigation and version controls through `AppHeader`. This step placed Appearance in Settings. S21 moved the shared language selector there as well. The dashboard inspector and the dedicated page share `TorrentDetails`. [Shared header](../../../src/web-ui/app/components/AppHeader.vue) · [Dashboard](../../../src/web-ui/app/Dashboard.vue) · [Torrent details](../../../src/web-ui/app/components/TorrentDetails.vue) · [Media tasks](../../../src/web-ui/app/TasksPage.vue) · [Settings](../../../src/web-ui/app/SettingsPage.vue) · [Vite build](../../../src/web-ui/vite.config.js) · [S21](S21-settings-language.md)
 
 ## Checklist
 

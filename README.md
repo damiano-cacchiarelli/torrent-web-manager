@@ -51,7 +51,7 @@ Open the [dashboard](http://127.0.0.1:8000/). The [media task list](http://127.0
 - **Navigation.** The desktop sidebar and mobile menu open Torrents, Media tasks, and Settings. Page controls stay with the torrent list, selected torrent, or media task.
 - **Appearance.** Open **Settings → Appearance** and choose **System**, **Light**, or **Dark**. The browser remembers the choice across views and reloads.
 - **Browse.** Search by name, combine category and status, or choose Errors, Checking or Seeding. Choose 20, 50 or 100 results per page. The dashboard restores your filters and page when you return from a torrent's details. Refresh updates the list and the last successful refresh time. A failed read leaves the previous data visible.
-- **Language.** Use the header selector to switch between English and Italian. The browser remembers the selection across views and reloads.
+- **Language.** Open **Settings → Language** to switch between English and Italian. The browser applies the choice immediately and remembers it across views and reloads.
 - **Add.** Enter a magnet link or HTTP(S) torrent URL. For URL submissions, qBittorrent can acknowledge the request while it is still retrieving metadata. Refresh to check visibility. Edit and resubmit a rejected link.
 - **Rename.** Select a file or folder in the inspector, edit its final path component and confirm. The server validates the original path and checks for collisions. Refresh reads back qBittorrent's current names.
 - **Recheck.** The inspector follows queued and active checks. After observing an active check, it uses the client's reported piece counts to distinguish complete and incomplete data. Short checks can finish between observations. In that case the outcome is shown as unconfirmed.

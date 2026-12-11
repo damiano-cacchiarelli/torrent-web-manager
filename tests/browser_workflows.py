@@ -337,14 +337,17 @@ def check_header_version(page, base):
     deployed_version = requests.get(base + "/api/version", timeout=2).json()["version"]
     header = page.locator(".app-header")
     link = header.get_by_role("link", name=re.compile("GitHub"))
-    language = header.get_by_label("Language")
+    sidebar = page.locator(".app-sidebar")
     for width in [1200, 320]:
         page.set_viewport_size({"width": width, "height": 850})
         for path in ["/", "/torrent-details.html?id=" + "a" * 40, "/tasks.html", "/settings.html"]:
             page.goto(base + path)
             expect(link).to_have_text(deployed_version)
             expect(link).to_have_attribute("href", repository)
-            language.press("Tab")
+            expect(header.get_by_role("combobox")).to_have_count(0)
+            previous = (sidebar.get_by_role("button", name="Menu") if width == 320
+                        else sidebar.get_by_role("link", name="Settings"))
+            previous.press("Tab")
             expect(link).to_be_focused()
             bounds = link.bounding_box()
             gutter = header.locator(".app-header-content").evaluate(
