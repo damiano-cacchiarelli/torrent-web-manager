@@ -29,6 +29,8 @@
     }
     :root[data-theme="light"] { color-scheme: light; }
     :root[data-theme="dark"] { color-scheme: dark; }
+    :root:not([data-enhanced]):has(#theme-options [value="light"]:checked) { color-scheme: light; }
+    :root:not([data-enhanced]):has(#theme-options [value="dark"]:checked) { color-scheme: dark; }
     *, *::before, *::after { box-sizing: border-box; }
     [hidden] { display: none !important; }
     body { margin: 0; background: var(--bg); color: var(--text); font: 0.875rem/1.5 system-ui, sans-serif; }
@@ -46,7 +48,7 @@
     .shell { display: grid; min-height: 100vh; grid-template-columns: 14rem minmax(0, 1fr); }
     .rail { display: flex; flex-direction: column; gap: 2rem; padding: 1.65rem 1rem 1rem; background: var(--rail); color: var(--rail-text); }
     .rail-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
-    #open-menu { display: none; }
+    #open-menu, .preview-menu, [data-enhanced] .preview-only { display: none; }
     .brand { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; padding-inline: .35rem; }
     .brand-mark { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: .65rem; background: #dceaff; color: #22538e; }
     .brand-mark .icon { width: 1.45rem; height: 1.45rem; }
@@ -189,6 +191,24 @@
     .drawer .actions { justify-content: flex-start; }
     .drawer .task-form { grid-template-columns: 1fr; gap: .6rem; padding: 0; }
     .drawer .task-form button { justify-self: start; }
+    :root:not([data-enhanced]) :is(.needs-script, #attivita, #impostazioni) { display: none; }
+    :root:not([data-enhanced]):has(.preview-pages [value="attivita"]:checked) #attivita,
+    :root:not([data-enhanced]):has(.preview-pages [value="impostazioni"]:checked) #impostazioni { display: block; }
+    :root:not([data-enhanced]):has(.preview-pages :checked:not([value="torrents"])) #torrents { display: none; }
+    :root:not([data-enhanced]) .preview-menu { display: block; }
+    :root:not([data-enhanced]) .workbench { grid-template-columns: 1fr; }
+    .preview-menu summary { cursor: pointer; list-style: none; border-color: #3b4a5b; background: var(--rail); color: var(--rail-text); }
+    #preview-menu summary:hover { background: var(--rail-hover); }
+    .preview-menu summary::-webkit-details-marker { display: none; }
+    .preview-pages { margin: .55rem 0 0; padding: 0; border: 0; }
+    .preview-pages label { display: flex; align-items: center; gap: .55rem; min-height: 2.75rem; padding: .5rem .75rem; border-radius: .5rem; color: var(--rail-muted); cursor: pointer; }
+    .preview-pages label:has(:checked), .preview-pages label:hover { background: var(--rail-hover); color: var(--rail-text); }
+    .preview-pages label:has(:focus-visible) { outline: 2px solid #b7d6ff; outline-offset: -2px; }
+    .preview-note { margin-bottom: 1rem; padding: .65rem .85rem; border: 1px solid var(--border); border-radius: .5rem; background: var(--surface); color: var(--muted); }
+    .preview-item { padding: .65rem 1rem; }
+    :root:not([data-enhanced]) .list .panel-head { padding-bottom: .85rem; }
+    :root:not([data-enhanced]) .task-panel .panel-head { padding-bottom: .85rem; }
+    :root:not([data-enhanced]) tbody tr:last-child { border-bottom: 0; }
     @media (max-width: 70rem) {
       .shell { grid-template-columns: 11.5rem minmax(0, 1fr); }
       .torrent-link .file-icon { display: none; }
@@ -196,15 +216,16 @@
     @media (max-width: 64rem) {
       .workbench { grid-template-columns: 1fr; }
       .overview { margin-bottom: 1rem; }
-      #dashboard .detail { display: none; }
+      #torrents .detail { display: none; }
       .detail { max-width: 45rem; }
     }
     @media (max-width: 54rem) {
       .shell { display: block; }
-      .rail { gap: 0; padding: .65rem 1rem; }
+      .rail { position: relative; gap: 0; padding: .65rem 1rem; }
       .brand { padding-inline: 0; }
-      #open-menu { display: inline-flex; border-color: #3b4a5b; background: var(--rail); color: var(--rail-text); }
+      [data-enhanced] #open-menu { display: inline-flex; border-color: #3b4a5b; background: var(--rail); color: var(--rail-text); }
       #open-menu:hover { background: var(--rail-hover); }
+      .preview-menu summary { position: absolute; inset: .65rem 1rem auto auto; }
       .rail > .rail-nav, #toggle-filters { display: none; }
       .rail-note { display: none; }
       .topbar { min-height: 3rem; }
@@ -256,30 +277,39 @@
         </div>
         <button class="button" type="button" id="open-menu" aria-haspopup="dialog" aria-controls="mobile-menu"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>Menu</button>
       </div>
-      <nav class="rail-nav" id="app-nav" aria-label="Navigazione principale">
-        <a id="nav-torrents" href="#torrents" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>Torrent</a>
+      <nav class="rail-nav needs-script" id="app-nav" aria-label="Navigazione principale">
+        <a id="nav-torrents" href="#torrents"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>Torrent</a>
         <a id="nav-tasks" href="#attivita"><svg class="icon" aria-hidden="true"><use href="#i-task"/></svg>Attività media</a>
         <a id="nav-settings" href="#impostazioni"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg>Impostazioni</a>
       </nav>
+      <details class="preview-menu preview-only" id="preview-menu">
+        <summary class="button"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>Menu</summary>
+        <fieldset class="preview-pages" aria-label="Navigazione anteprima">
+          <label><input class="visually-hidden" type="radio" name="preview-page" value="torrents" checked><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>Torrent</label>
+          <label><input class="visually-hidden" type="radio" name="preview-page" value="attivita"><svg class="icon" aria-hidden="true"><use href="#i-task"/></svg>Attività media</label>
+          <label><input class="visually-hidden" type="radio" name="preview-page" value="impostazioni"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg>Impostazioni</label>
+        </fieldset>
+      </details>
       <div class="rail-note"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><p><strong>Anteprima interattiva</strong>Dati dimostrativi</p></div>
     </aside>
 
     <div class="stage">
       <header class="topbar">
-        <div class="breadcrumb"><span>Anteprima</span><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg><strong id="location">Torrent</strong></div>
+        <div class="breadcrumb"><span>Anteprima</span><svg class="icon needs-script" aria-hidden="true"><use href="#i-right"/></svg><strong class="needs-script" id="location">Torrent</strong></div>
       </header>
 
       <main class="content" id="main" tabindex="-1">
-        <section id="dashboard" aria-labelledby="dashboard-heading">
+        <p class="preview-note preview-only">Per provare filtri e azioni, scarica il file e aprilo in un browser come Chrome o Firefox.</p>
+        <section id="torrents" aria-labelledby="dashboard-heading">
           <div class="page-heading">
-            <div><h1 id="dashboard-heading" tabindex="-1">Torrent</h1><p>Dati dimostrativi · Aggiornati alle <time id="last-refresh">14:26</time></p></div>
-            <div class="actions" id="dashboard-actions">
+            <div><h1 id="dashboard-heading" tabindex="-1">Torrent</h1><p>Dati dimostrativi<span class="needs-script"> · Aggiornati alle <time id="last-refresh">14:26</time></span></p></div>
+            <div class="actions needs-script" id="dashboard-actions">
               <button class="button" type="button" id="refresh"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>Aggiorna</button>
               <button class="button primary" type="button" id="add"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Aggiungi torrent</button>
             </div>
           </div>
 
-          <div class="overview" id="overview" role="group" aria-label="Filtra per stato">
+          <div class="overview needs-script" id="overview" role="group" aria-label="Filtra per stato">
             <button type="button" class="summary" data-filter="all" aria-pressed="true"><span class="summary-label"><span class="summary-icon"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg></span>Tutti i torrent</span><strong>0</strong></button>
             <button type="button" class="summary" data-filter="downloading" data-state="downloading" aria-pressed="false"><span class="summary-label"><span class="summary-icon"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></span>In download</span><strong>0</strong></button>
             <button type="button" class="summary" data-filter="seeding" data-state="seeding" aria-pressed="false"><span class="summary-label"><span class="summary-icon"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg></span>In seeding</span><strong>0</strong></button>
@@ -288,8 +318,8 @@
 
           <div class="workbench">
             <section class="panel list" aria-labelledby="list-heading">
-              <header class="panel-head"><h2 id="list-heading">Elenco trasferimenti</h2><p class="subtle" id="result-count" role="status" aria-atomic="true"></p></header>
-              <div class="filters">
+              <header class="panel-head"><h2 id="list-heading">Elenco trasferimenti</h2><p class="subtle" id="result-count" role="status" aria-atomic="true">3 esempi</p></header>
+              <div class="filters needs-script">
                 <label class="field">Cerca per nome<span class="search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="search" type="search" placeholder="Es. Debian" autocomplete="off"></span></label>
                 <button class="button" type="button" id="toggle-filters" aria-expanded="false" aria-controls="filter-options">Filtri</button>
                 <div class="filter-options" id="filter-options" hidden>
@@ -301,9 +331,14 @@
               <table aria-labelledby="list-heading" id="torrent-table">
                 <thead><tr><th scope="col">Torrent</th><th scope="col">Stato</th><th scope="col">Progresso</th></tr></thead>
                 <tbody id="rows"></tbody>
+                <tbody class="preview-only" id="sample-torrents">
+                  <tr><td><span class="torrent-link"><span class="torrent-label"><span class="torrent-name">Debian 13.2 · amd64</span><span class="subtle">Software</span></span></span></td><td><span class="pill" data-state="downloading">In download</span></td><td><div class="row-progress"><progress max="100" value="64" aria-label="Avanzamento di Debian"></progress><span>64%</span></div></td></tr>
+                  <tr><td><span class="torrent-link"><span class="torrent-label"><span class="torrent-name">Cosmos · Open documentary</span><span class="subtle">Documentari</span></span></span></td><td><span class="pill" data-state="seeding">In seeding</span></td><td><div class="row-progress"><progress max="100" value="100" data-state="seeding" aria-label="Avanzamento di Cosmos"></progress><span>100%</span></div></td></tr>
+                  <tr><td><span class="torrent-link"><span class="torrent-label"><span class="torrent-name">Fedora Workstation 43</span><span class="subtle">Software</span></span></span></td><td><span class="pill" data-state="checking">In verifica</span></td><td><div class="row-progress"><progress max="100" value="82" data-state="checking" aria-label="Avanzamento di Fedora"></progress><span>82%</span></div></td></tr>
+                </tbody>
               </table>
               <p class="empty" id="empty" hidden>Nessun torrent corrisponde alla ricerca o ai filtri.</p>
-              <footer class="list-footer" id="list-footer">
+              <footer class="list-footer needs-script" id="list-footer">
                 <span class="subtle" id="range"></span>
                 <nav class="pager" id="pagination" aria-label="Pagine dei torrent">
                   <button class="button" type="button" id="previous" aria-label="Pagina precedente"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></button>
@@ -312,7 +347,7 @@
                 </nav>
               </footer>
             </section>
-            <aside class="panel detail" id="inspector" aria-label="Dettagli torrent"></aside>
+            <aside class="panel detail needs-script" id="inspector" aria-label="Dettagli torrent"></aside>
           </div>
         </section>
 
@@ -322,19 +357,22 @@
           <article class="panel detail" id="full-detail" aria-label="Dettagli torrent"></article>
         </section>
 
-        <section id="tasks" aria-labelledby="tasks-heading" hidden>
+        <section id="attivita" aria-labelledby="tasks-heading">
           <div class="page-heading"><div><h1 id="tasks-heading" tabindex="-1">Attività media</h1><p>Attività dimostrative della tua lista.</p></div></div>
           <div class="panel task-panel">
-            <header class="panel-head"><h2>Lista attività</h2><p class="subtle" id="task-count" role="status" aria-atomic="true"></p></header>
-            <form class="task-form" id="task-form">
+            <header class="panel-head"><h2>Lista attività</h2><p class="subtle" id="task-count" role="status" aria-atomic="true">2 esempi</p></header>
+            <form class="task-form needs-script" id="task-form">
               <label class="field">Titolo<input id="task-title" name="title" maxlength="100" required></label>
               <label class="field">Categoria<select name="category"><option>Documentari</option><option>Film</option><option>Musica</option><option>Software</option></select></label>
               <button class="button primary" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Aggiungi</button>
             </form>
-            <ul class="task-list" id="task-list"></ul>
+            <ul class="task-list" id="task-list">
+              <li class="preview-item"><strong>Rivedere i sottotitoli di Cosmos</strong><span class="subtle">Documentari · Da fare</span></li>
+              <li class="preview-item"><strong>Archiviare Blender · Spring</strong><span class="subtle">Film · Completata</span></li>
+            </ul>
           </div>
         </section>
-        <section id="settings" aria-labelledby="settings-heading" hidden>
+        <section id="impostazioni" aria-labelledby="settings-heading">
           <div class="page-heading"><div><h1 id="settings-heading" tabindex="-1">Impostazioni</h1></div></div>
           <div class="panel settings-panel">
             <header class="panel-head"><h2>Aspetto</h2></header>
@@ -446,7 +484,7 @@
     const summaryButtons = [...document.querySelectorAll('#overview button')];
     const narrow = matchMedia('(max-width: 64rem)');
     const mobile = matchMedia('(max-width: 54rem)');
-    const dashboard = $('#dashboard');
+    const dashboard = $('#torrents');
     const torrentPage = $('#torrent-page');
     const menu = $('#mobile-menu');
     const themeOptions = [...document.querySelectorAll('#theme-options input')];
@@ -628,8 +666,8 @@
       const showSettings = location.hash === '#impostazioni';
       dashboard.hidden = Boolean(torrent) || showTasks || showSettings;
       torrentPage.hidden = !torrent;
-      $('#tasks').hidden = !showTasks;
-      $('#settings').hidden = !showSettings;
+      $('#attivita').hidden = !showTasks;
+      $('#impostazioni').hidden = !showSettings;
       $('#mobile-dashboard').hidden = dashboard.hidden;
       $('#mobile-detail').hidden = !torrent;
       $('#mobile-tasks').hidden = !showTasks;
@@ -854,6 +892,7 @@
     renderTorrents();
     renderTasks();
     renderRoute(false);
+    document.documentElement.dataset.enhanced = '';
   </script>
 </body>
 </html>
