@@ -15,6 +15,9 @@ config.yaml
 media-tasks.sqlite3*
 .venv*/
 
+# Local agent configuration and skills
+/.agents/
+
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
 
