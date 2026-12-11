@@ -785,7 +785,7 @@ button.task-check:hover .task-check-mark { border-color: var(--app-accent); back
     .header-control select { min-height: 2.75rem; font-size: 0.875rem; }
     .app-version { max-width: 5.5rem; }
     .torrent-table th:nth-child(2) { width: 6.5rem; }
-    .torrent-table th:nth-child(3) { width: 4.65rem; }
+    .torrent-table th:nth-child(3) { width: 5rem; white-space: nowrap; }
     .torrent-table :is(th, td) { padding-inline: 0.5rem; }
     .torrent-link { padding-inline: 0.5rem; }
     .torrent-state { padding-inline: 0.25rem; font-size: 0.6875rem; }

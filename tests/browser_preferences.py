@@ -253,8 +253,12 @@ def check_mockup_alignment(page, base):
         assert progress.evaluate("""element => {
             const range = document.createRange();
             range.selectNodeContents(element);
-            return range.getClientRects().length === 1;
-        }""")
+            const rects = [...range.getClientRects()].filter(rect => rect.width > 0);
+            const cell = element.getBoundingClientRect();
+            return rects.length > 0 && rects.every(rect =>
+                rect.top === rects[0].top && rect.left >= cell.left && rect.right <= cell.right
+            );
+        }"""), f"Progress heading does not fit at {width}px"
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.locator("[data-language]").select_option("en")
     print("S20: matching status and progress colors, dashboard icons, tinted details and mobile readability", flush=True)
