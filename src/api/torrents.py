@@ -1,5 +1,7 @@
 import ntpath
+import re
 import time
+from collections.abc import Mapping
 from pathlib import PurePosixPath, PureWindowsPath
 from typing import Annotated, Literal
 
@@ -51,6 +53,19 @@ def add_torrent(client_name: str, magnet: str | None = None, category: str | Non
     if expected_hash and client.get_torrent(expected_hash, include_files=False):
         raise HTTPException(409, "This torrent is already on the instance.")
     result = client.add_torrent(link, category)
+    # Web API 2.14 returns counts and qBittorrent's torrent IDs for completed adds.
+    if isinstance(result, Mapping):
+        counts = [result.get(key) for key in ("success_count", "pending_count", "failure_count")]
+        if all(type(count) is int and count >= 0 for count in counts):
+            added, pending, rejected = counts
+            if added or pending:
+                ids = result.get("added_torrent_ids")
+                if isinstance(ids, list) and len(ids) == 1 and isinstance(ids[0], str):
+                    if re.fullmatch(r"(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})", ids[0]):
+                        expected_hash = ids[0].lower()
+                return {**ACCEPTED, "hash": expected_hash}
+            if rejected:
+                result = "Fails."
     if result == "Fails.":
         log_client_failure("add_torrent", client_name, "rejected")
         raise HTTPException(409, "qBittorrent rejected this link.")

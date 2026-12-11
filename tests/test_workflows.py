@@ -94,6 +94,23 @@ class TorrentTests(unittest.TestCase):
             self.assertEqual(response.status_code, status)
             self.assertNotIn("hidden", response.text)
 
+    def test_structured_add_contract(self):
+        self.client.get_torrent.return_value = None
+        url = "/api/torrents/add"
+        added = dict(success_count=1, pending_count=0, failure_count=0, added_torrent_ids=[HASH])
+        pending = dict(success_count=0, pending_count=1, failure_count=0, added_torrent_ids=[])
+        failed = dict(success_count=0, pending_count=0, failure_count=1, added_torrent_ids=[])
+        self.client.add_torrent.side_effect = [added, pending, failed, {"unrecognized": "private example"}]
+        source = {"magnet": "https://archive.example/file.torrent"}
+        self.assertEqual(self.api.post(url, params=Q, json=source).json(),
+                         {"status": "ok", "outcome": "accepted", "hash": HASH})
+        self.assertEqual(self.api.post(url, params=Q, json=source).json(),
+                         {"status": "ok", "outcome": "accepted", "hash": None})
+        self.assertEqual(self.api.post(url, params=Q, json=source).status_code, 409)
+        unexpected = self.api.post(url, params=Q, json=source)
+        self.assertEqual(unexpected.status_code, 502)
+        self.assertNotIn("private example", unexpected.text)
+
     def test_recheck_targets_one_hash(self):
         self.assertEqual(self.api.post(self.endpoint + "/recheck", params=Q).json()["outcome"], "accepted")
         self.client.recheck.assert_called_once_with(HASH)

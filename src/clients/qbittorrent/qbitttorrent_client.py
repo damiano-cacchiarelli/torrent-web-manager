@@ -15,7 +15,8 @@ class QBittorrentClient(BaseTorrentClient):
     def _torrent(data):
         return Torrent(hash=data.hash, name=data.name, progress=data.progress,
                        state=data.state, category=data.category, save_path=data.save_path,
-                       auto_tmm=data.get("auto_tmm", False), download_path=data.get("download_path", ""))
+                       auto_tmm=data.get("auto_tmm", False), download_path=data.get("download_path", ""),
+                       infohash_v1=data.get("infohash_v1", ""), infohash_v2=data.get("infohash_v2", ""))
 
     def list_torrents(self):
         return [self._torrent(data) for data in self.client.torrents_info()]

@@ -7,7 +7,7 @@ function serviceError(feedback, status) {
   return error;
 }
 
-export async function api(path, {method = "GET", params = {}, body, signal} = {}) {
+export async function api(path, {method = "GET", params = {}, body, signal, validate} = {}) {
   const url = new URL("/api/" + path, location.origin);
   url.search = new URLSearchParams(params);
   let response;
@@ -25,8 +25,21 @@ export async function api(path, {method = "GET", params = {}, body, signal} = {}
     if (error.name === "AbortError") throw error;
     return null;
   });
-  if (!response.ok || result == null) {
-    throw serviceError(apiFeedback(result?.detail), response.status);
+  const detail = result?.detail;
+  const hasErrorDetail = (typeof detail === "string" && detail.length > 0) || Array.isArray(detail);
+  const unexpected = validate && (response.ok ? !validate(result) : !hasErrorDetail);
+  if (unexpected || !response.ok || result == null) {
+    const error = serviceError(apiFeedback(detail), response.status);
+    if (unexpected) {
+      error.unexpected = true;
+      const contentType = response.headers.get("content-type")?.split(";", 1)[0].trim();
+      console.warn("Unexpected API response", {
+        method, path, status: response.status,
+        contentType: /^[\w.+-]+\/[\w.+-]+$/.test(contentType || "") ? contentType : null,
+        response: result == null ? "missing JSON" : "unrecognized JSON",
+      });
+    }
+    throw error;
   }
   return result;
 }
