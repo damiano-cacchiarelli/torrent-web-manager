@@ -37,7 +37,7 @@ jobs:
           curl -fsS --retry 10 --retry-all-errors --retry-delay 1 --max-time 3 http://127.0.0.1:18000/api/ping
           curl -fsS http://localhost:18000/api/version | jq -e '.version == "ci-test"'
           curl -fsS http://localhost:18000/api/tasks | jq -e '. == []'
-          for page in / /tasks.html '/torrent-details.html?id=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'; do
+          for page in / /tasks.html /settings.html '/torrent-details.html?id=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'; do
             html=$(curl -fsS "http://localhost:18000$page")
             grep -q '<div id="app">' <<< "$html"
             assets=$(grep -oE '/assets/[^"]+' <<< "$html")

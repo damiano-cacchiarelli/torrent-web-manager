@@ -48,6 +48,8 @@ Open the [dashboard](http://127.0.0.1:8000/). The [media task list](http://127.0
 
 ## Using the workbench
 
+- **Navigation.** The desktop sidebar and mobile menu open Torrents, Media tasks, and Settings. Page controls stay with the torrent list, selected torrent, or media task.
+- **Appearance.** Open **Settings → Appearance** and choose **System**, **Light**, or **Dark**. The browser remembers the choice across views and reloads.
 - **Browse.** Search by name, combine category and status, or choose Errors, Checking or Seeding. Choose 20, 50 or 100 results per page. The dashboard restores your filters and page when you return from a torrent's details. Refresh updates the list and the last successful refresh time. A failed read leaves the previous data visible.
 - **Language.** Use the header selector to switch between English and Italian. The browser remembers the selection across views and reloads.
 - **Add.** Enter a magnet link or HTTP(S) torrent URL. For URL submissions, qBittorrent can acknowledge the request while it is still retrieving metadata. Refresh to check visibility. Edit and resubmit a rejected link.
@@ -86,7 +88,7 @@ Open the approved redesign mockup directly in a browser to try the new navigatio
 
 1. Add a JSON dictionary under [`src/web-ui/app/locales/`](src/web-ui/app/locales/) named for the language's BCP 47 code. Use `en.json` as the reference for keys and preserve interpolation tokens such as `{title}`. Set `language.name` to the name used by speakers of that language.
 2. Import the dictionary in [`i18n.js`](src/web-ui/app/i18n.js) and add it to `dictionaries` under that code. The shared selector lists it automatically. Missing entries use English.
-3. Build the UI and check the dashboard, standalone details and media tasks in both languages. Keep stored category identifiers, filter values and user text independent of translated labels.
+3. Build the UI and check the dashboard, standalone details, media tasks, and settings in both languages. Keep stored category identifiers, filter values and user text independent of translated labels.
 
 ### Running the checks
 

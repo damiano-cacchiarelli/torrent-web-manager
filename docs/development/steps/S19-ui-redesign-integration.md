@@ -6,15 +6,15 @@ Bring the approved Slate Blue layout into the Vue frontend. Use the approved pre
 
 ## Context and entry points
 
-The current Vue frontend shares its theme, language, and version controls through `AppHeader` and uses separate HTML entry points. The dashboard inspector and the dedicated page share `TorrentDetails`. [Shared header](../../../src/web-ui/app/components/AppHeader.vue) · [Dashboard](../../../src/web-ui/app/Dashboard.vue) · [Torrent details](../../../src/web-ui/app/components/TorrentDetails.vue) · [Media tasks](../../../src/web-ui/app/TasksPage.vue) · [Vite build](../../../src/web-ui/vite.config.js)
+The Vue frontend uses separate HTML entry points and shares the navigation, language, and version controls through `AppHeader`. Settings uses the shared appearance module. The dashboard inspector and the dedicated page share `TorrentDetails`. [Shared header](../../../src/web-ui/app/components/AppHeader.vue) · [Dashboard](../../../src/web-ui/app/Dashboard.vue) · [Torrent details](../../../src/web-ui/app/components/TorrentDetails.vue) · [Media tasks](../../../src/web-ui/app/TasksPage.vue) · [Settings](../../../src/web-ui/app/SettingsPage.vue) · [Vite build](../../../src/web-ui/vite.config.js)
 
 ## Checklist
 
-- [ ] Integrate the sidebar and the mobile hamburger menu with **Torrents**, **Media tasks**, and **Settings** as the three destinations. Preserve keyboard focus behavior, English and Italian labels, the language selector, and access to the build version link.
-- [ ] Add Settings to the built frontend. Move **Appearance** there, preserve the saved browser preference, and apply **System**, **Light**, or **Dark** consistently in every view.
-- [ ] Put search, quick views, category and status filters, refresh, addition, and pagination on the torrent dashboard. Keep file operations with the torrent details and task actions on the media task page.
-- [ ] Use the inspector on wide screens and keep dedicated torrent links available on every layout. Preserve filters, page size, page number, and the active instance on return from details.
-- [ ] Build the frontend and verify all browser workflows against the existing API and data contracts. Record the results before considering a beta.
+- [x] Integrate the sidebar and the mobile hamburger menu with **Torrents**, **Media tasks**, and **Settings** as the three destinations. Preserve keyboard focus behavior, English and Italian labels, the language selector, and access to the build version link.
+- [x] Add Settings to the built frontend. Move **Appearance** there, preserve the saved browser preference, and apply **System**, **Light**, or **Dark** consistently in every view.
+- [x] Put search, quick views, category and status filters, refresh, addition, and pagination on the torrent dashboard. Keep file operations with the torrent details and task actions on the media task page.
+- [x] Use the inspector on wide screens and keep dedicated torrent links available on every layout. Preserve filters, page size, page number, and the active instance on return from details.
+- [x] Build the frontend and verify all browser workflows against the existing API and data contracts. Record the results before considering a beta.
 
 ## Validation
 
@@ -26,5 +26,6 @@ The current Vue frontend shares its theme, language, and version controls throug
 ## Implementation record
 
 - **Decisions** — Follow the approved navigation and appearance placement. Retain the existing routes, query parameters, and API and storage contracts. [D-07](../decisions.md#d-07-navigation-and-appearance)
-- **Validation** — Prototype checks and design approval are recorded in S18. Integration checks are pending. [S18](S18-ui-redesign-preview.md)
-- **Next action** — Start with the shared Vue navigation and extract the existing appearance handling for the Settings page.
+- **Changed files** — `src/web-ui/` contains the shared navigation and palette, the revised dashboard and detail layouts, and the Settings entry point. The browser checks and container smoke test exercise the new entry point.
+- **Validation** — The Vite production build, all 22 Python tests, and both Chrome browser suites passed. The Windows walkthrough used a disposable qBittorrent profile for connection, filtering, local torrent URL and magnet addition, renaming, rechecking, and reseeding. The runs also exercised media task persistence during a client outage, saved theme migration, English and Italian, menu keyboard behavior, and layout transitions at the documented breakpoints. Reviewed the built dashboard and menu at desktop and mobile widths and inspected Settings in dark mode.
+- **Next action** — Publish the verified `v0.2.0-beta.4` prerelease through the tag workflow. [Release guide](../releases.md)

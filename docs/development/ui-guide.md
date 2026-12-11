@@ -4,7 +4,7 @@
 
 The approved redesign keeps the **Slate Blue** palette and puts global navigation in a sidebar on desktop and a hamburger menu on smaller screens. The torrent list stays visible beside the inspector on wide screens. On narrower screens, the same torrent opens in a dedicated view.
 
-Use the approved mockup to evaluate the layout with sample data. The existing Slate Blue workbench preview records the earlier design used by the current Vue frontend. The development tracker records the status of the Vue integration. [Approved mockup](previews/ui-redesign.html) · [Earlier workbench preview](previews/torrent-workbench.html) · [S19 integration](steps/S19-ui-redesign-integration.md) · [Product wiki](../wiki/README.md)
+Use the approved mockup to evaluate the layout with sample data. The earlier Slate Blue workbench preview records the previous design. The S19 implementation record links the current Vue entry points and validation. [Approved mockup](previews/ui-redesign.html) · [Earlier workbench preview](previews/torrent-workbench.html) · [S19 integration](steps/S19-ui-redesign-integration.md) · [Product wiki](../wiki/README.md)
 
 ## Visual hierarchy
 
@@ -32,7 +32,7 @@ Reuse the existing CSS variables for both appearances. Add a shared variable whe
 
 Use a dark slate surface for the desktop navigation and mobile brand bar in both appearances. Apply semantic state colors to download, seeding, checking, and error labels. Keep the text label visible alongside its color.
 
-Place **Appearance** in **Settings** on desktop and mobile. Offer **System**, **Light**, and **Dark**. Default to **System** and follow changes in the operating system appearance while it is selected. Apply the choice across every page and preserve it across reloads. The current Vue implementation reads `torrent-web-manager.theme` from browser storage and applies the resolved mode through `data-mode` on the document root. Reuse that preference when moving the control. [Shared header](../../src/web-ui/app/components/AppHeader.vue)
+Place **Appearance** in **Settings** on desktop and mobile. Offer **System**, **Light**, and **Dark**. Default to **System** and follow changes in the operating system appearance while it is selected. Apply the choice across every page and preserve it across reloads. The shared appearance module reads `torrent-web-manager.theme` from browser storage and applies the resolved mode through `data-mode` on the document root. [Settings page](../../src/web-ui/app/SettingsPage.vue) · [Shared appearance module](../../src/web-ui/app/appearance.js)
 
 ## Typography and spacing
 

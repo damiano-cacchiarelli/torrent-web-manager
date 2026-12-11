@@ -17,7 +17,7 @@ from playwright.sync_api import expect, sync_playwright
 
 from live_profile import disposable_client, fixture, free_port, until
 from browser_recovery import browser_recovery, selection_recovery, task_recovery
-from browser_preferences import check_language, check_pagination
+from browser_preferences import check_appearance_and_navigation, check_language, check_pagination
 
 
 @contextmanager
@@ -141,13 +141,9 @@ def manage_task(page):
 
 
 def check_layout(page):
-    for width in [320, 390, 689, 690, 1200]:
+    for width in [320, 390, 864, 865, 1024, 1025, 1200]:
         page.set_viewport_size({"width": width, "height": 850})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"Overflow at {width}px"
-    for mode in ["dark", "light", "system"]:
-        page.get_by_label("Appearance").select_option(mode)
-        if mode != "system":
-            expect(page.locator("html")).to_have_attribute("data-mode", mode)
 
 
 def live_torrents(page, base, root, client):
@@ -194,6 +190,7 @@ def live_torrents(page, base, root, client):
     page.get_by_role("button", name="Close", exact=True).click()
 
     page.get_by_label("Search by name").fill("sTuDio")
+    page.get_by_role("button", name="Filters", exact=True).click()
     page.locator("#category").select_option("none")
     page.get_by_role("button", name="Errors", exact=True).click()
     expect(page.get_by_text("No torrents match these filters.")).to_be_visible()
@@ -337,21 +334,23 @@ def run(client_path, browser_channel):
 def check_header_version(page, base):
     repository = "https://github.com/damiano-cacchiarelli/torrent-web-manager"
     deployed_version = requests.get(base + "/api/version", timeout=2).json()["version"]
-    header = page.get_by_role("banner")
+    header = page.locator(".app-header")
     link = header.get_by_role("link", name=re.compile("GitHub"))
-    appearance = header.get_by_label("Appearance")
+    language = header.get_by_label("Language")
     for width in [1200, 320]:
         page.set_viewport_size({"width": width, "height": 850})
-        for path in ["/", "/torrent-details.html?id=" + "a" * 40, "/tasks.html"]:
+        for path in ["/", "/torrent-details.html?id=" + "a" * 40, "/tasks.html", "/settings.html"]:
             page.goto(base + path)
             expect(link).to_have_text(deployed_version)
             expect(link).to_have_attribute("href", repository)
-            appearance.press("Tab")
+            language.press("Tab")
             expect(link).to_be_focused()
             bounds = link.bounding_box()
-            assert width - 32 <= bounds["x"] + bounds["width"] <= width
+            gutter = header.locator(".app-header-content").evaluate(
+                "(element) => parseFloat(getComputedStyle(element).paddingRight)"
+            )
+            assert abs(bounds["x"] + bounds["width"] - (width - gutter)) <= 1
             if width == 320:
-                assert bounds["y"] < appearance.bounding_box()["y"]
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
     version_route = "**/api/version"
@@ -380,7 +379,7 @@ def run_offline(browser_channel):
             errors = []
             for page in [recovery_page, task_page, selection_page, version_page]:
                 page.on("pageerror", lambda error: errors.append(str(error)))
-            for check in [check_pagination, check_language]:
+            for check in [check_pagination, check_language, check_appearance_and_navigation]:
                 page = context.new_page()
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 check(page, base)
