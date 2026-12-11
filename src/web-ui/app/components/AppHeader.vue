@@ -2,7 +2,7 @@
 import { nextTick, onMounted, onUnmounted, ref, watchEffect } from "vue";
 import { api } from "../api.js";
 import "../appearance.js";
-import { language, languages, setLanguage, t } from "../i18n.js";
+import { t } from "../i18n.js";
 import AppIcon from "./AppIcon.vue";
 
 const props = defineProps({ page: String, torrentsHref: { type: String, default: "/" } });
@@ -79,11 +79,6 @@ onUnmounted(() => {
   <div class="app-header">
     <div class="app-header-content">
       <div class="app-header-location">{{ t(pageTitles[page]) }}</div>
-      <label class="header-control"><span>{{ t("header.language") }}</span>
-        <select data-language :value="language" @change="setLanguage($event.target.value)">
-          <option v-for="option in languages" :key="option.code" :value="option.code" :lang="option.code">{{ option.label }}</option>
-        </select>
-      </label>
       <a class="app-version" :href="repository" :aria-label="version ? t('header.version', { version }) : undefined">
         {{ version || "GitHub" }}
       </a>

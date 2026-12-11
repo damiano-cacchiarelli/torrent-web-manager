@@ -1,6 +1,5 @@
 {
   "language.name": "English",
-  "header.language": "Language",
   "header.workspace": "Workspace",
   "header.appearance": "Appearance",
   "header.theme.system": "System",
@@ -11,6 +10,7 @@
   "nav.tasks": "Media tasks",
   "nav.settings": "Settings",
   "nav.menu": "Menu",
+  "settings.language": "Language",
   "settings.chooseTheme": "Choose an interface theme",
   "settings.systemTheme": "Follows your device appearance",
   "common.refresh": "Refresh",

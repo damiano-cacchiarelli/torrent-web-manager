@@ -96,11 +96,48 @@ def check_pagination(page, base):
 def check_language(page, base):
     mock_torrents(page)
     page.goto(base)
-    language = page.locator("[data-language]")
-    expect(language).to_have_value("en")
+    root = page.locator("html")
+    expect(root).to_have_attribute("lang", "en")
+    page.evaluate("localStorage.setItem('torrent-web-manager.language', 'it')")
+
+    language = page.locator("#settings-language")
+    menu = page.get_by_role("button", name="Menu", exact=True)
+    for width in [1200, 320]:
+        page.set_viewport_size({"width": width, "height": 850})
+        page.goto(base)
+        if width == 320:
+            menu.click()
+        page.get_by_role("link", name="Impostazioni", exact=True).click()
+        expect(page.get_by_role("heading", name="Aspetto")).to_be_visible()
+        expect(page.get_by_role("combobox", name="Lingua")).to_have_value("it")
+        expect(language.locator("option")).to_have_text(["English", "Italiano"])
+
+        language.select_option("en")
+        expect(root).to_have_attribute("lang", "en")
+        expect(page).to_have_title("Settings – Torrent Web Manager")
+        expect(page.get_by_role("combobox", name="Language")).to_be_visible()
+        if width == 320:
+            assert language.bounding_box()["height"] >= 44
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            menu.click()
+        page.get_by_role("link", name="Media tasks", exact=True).click()
+        expect(page.get_by_role("heading", name="Media tasks")).to_be_visible()
+        page.reload()
+        expect(root).to_have_attribute("lang", "en")
+        if width == 320:
+            menu.click()
+        page.get_by_role("link", name="Settings", exact=True).click()
+        expect(language).to_have_value("en")
+
+        language.select_option("it")
+        expect(root).to_have_attribute("lang", "it")
+        expect(page.get_by_role("heading", name="Impostazioni")).to_be_visible()
+        page.reload()
+        expect(page.get_by_role("combobox", name="Lingua")).to_have_value("it")
+
+    page.set_viewport_size({"width": 1200, "height": 850})
+    page.get_by_role("link", name="Torrent", exact=True).click()
     inspector = page.get_by_role("complementary", name="Dettagli del torrent")
-    language.select_option("it")
-    expect(page.locator("html")).to_have_attribute("lang", "it")
     expect(page.get_by_label("Cerca per nome")).to_be_visible()
     expect(page.get_by_text("Pagina 1 di 7")).to_be_visible()
     expect(inspector.get_by_role("button", name="Verifica integrità")).to_be_enabled()
@@ -113,27 +150,31 @@ def check_language(page, base):
 
     page.set_viewport_size({"width": 320, "height": 850})
     page.get_by_role("link", name="Sample 001").click()
-    expect(language).to_have_value("it")
+    expect(root).to_have_attribute("lang", "it")
     expect(page.get_by_text("Percorso di salvataggio", exact=True)).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    page.get_by_role("button", name="Menu", exact=True).click()
+    menu.click()
     page.get_by_role("link", name="Attività media").click()
     expect(page.get_by_role("heading", name="Attività media")).to_be_visible()
     page.reload()
-    expect(language).to_have_value("it")
+    expect(root).to_have_attribute("lang", "it")
     form = page.locator("#task-form")
     form.get_by_label("Categoria").select_option(label="Film")
     page.get_by_role("button", name="Aggiungi attività").click()
     expect(page.locator("#task-message")).to_have_text("Inserisci il titolo dell'attività.")
-    language.select_option("en")
-    expect(page.locator("#task-message")).to_have_text("Enter a task title.")
+    settings = page.context.new_page()
+    try:
+        settings.goto(base + "/settings.html")
+        settings.get_by_role("combobox", name="Lingua").select_option("en")
+        expect(page.locator("#task-message")).to_have_text("Enter a task title.")
+    finally:
+        settings.close()
     expect(form.get_by_label("Category")).to_have_value("Movies")
     expect(form.get_by_label("Category").locator("option:checked")).to_have_text("Movies")
-    page.get_by_role("button", name="Menu", exact=True).click()
+    menu.click()
     page.get_by_role("link", name="Torrents", exact=True).click()
     expect(page.get_by_label("Search by name")).to_be_visible()
-    expect(language).to_have_value("en")
-    print("Issue #6: both languages, live feedback, sidebar, standalone details, tasks and reload verified", flush=True)
+    print("Issue #21: Settings language changes and saved preferences verified on desktop and mobile", flush=True)
 
 
 def check_appearance_and_navigation(page, base):
@@ -185,7 +226,7 @@ def check_appearance_and_navigation(page, base):
     expect(root).to_have_attribute("data-mode", "dark")
     page.emulate_media(color_scheme="light")
     expect(root).to_have_attribute("data-mode", "light")
-    page.locator("[data-language]").select_option("it")
+    page.get_by_role("combobox", name="Language").select_option("it")
     expect(page.get_by_role("heading", name="Impostazioni")).to_be_visible()
     expect(page.get_by_role("radio", name="Sistema")).to_be_checked()
     menu.click()
@@ -193,7 +234,8 @@ def check_appearance_and_navigation(page, base):
     expect(root).to_have_attribute("data-mode", "light")
     expect(page.get_by_role("heading", name="Attività media")).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    page.locator("[data-language]").select_option("en")
+    page.goto(base + "/settings.html")
+    page.get_by_role("combobox", name="Lingua").select_option("en")
     print("S19: responsive navigation, keyboard focus, and saved appearance on built pages", flush=True)
 
 
@@ -246,7 +288,9 @@ def check_mockup_alignment(page, base):
         ) == table.locator("th").first.evaluate("(element) => getComputedStyle(element).backgroundColor")
         expect(inspector.get_by_text("Library", exact=True)).to_be_visible()
 
-    page.locator("[data-language]").select_option("it")
+    page.goto(base + "/settings.html")
+    page.get_by_role("combobox", name="Language").select_option("it")
+    page.goto(base)
     for width in [320, 390]:
         page.set_viewport_size({"width": width, "height": 850})
         progress = table.get_by_role("columnheader", name="Progresso")
@@ -260,5 +304,6 @@ def check_mockup_alignment(page, base):
             );
         }"""), f"Progress heading does not fit at {width}px"
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    page.locator("[data-language]").select_option("en")
+    page.goto(base + "/settings.html")
+    page.get_by_role("combobox", name="Lingua").select_option("en")
     print("S20: matching status and progress colors, dashboard icons, tinted details and mobile readability", flush=True)

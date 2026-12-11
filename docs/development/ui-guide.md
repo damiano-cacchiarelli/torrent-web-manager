@@ -34,6 +34,8 @@ Use a dark slate surface for the desktop navigation and mobile brand bar in both
 
 Place **Appearance** in **Settings** on desktop and mobile. Offer **System**, **Light**, and **Dark**. Default to **System** and follow changes in the operating system appearance while it is selected. Apply the choice across every page and preserve it across reloads. The shared appearance module reads `torrent-web-manager.theme` from browser storage and applies the resolved mode through `data-mode` on the document root. [Settings page](../../src/web-ui/app/SettingsPage.vue) · [Shared appearance module](../../src/web-ui/app/appearance.js)
 
+Place **Language** beside **Appearance** in Settings on both layouts. Display each language in its own language, apply the selected option immediately, and use the existing `torrent-web-manager.language` preference across pages and reloads. [S21 language preference](steps/S21-settings-language.md)
+
 ## Typography and spacing
 
 Use `system-ui, sans-serif`. Keep names and actions in sentence case with familiar labels such as **Refresh**, **Recheck**, and **Open page**. Use monospace for filesystem paths and tabular figures for adjacent percentages.

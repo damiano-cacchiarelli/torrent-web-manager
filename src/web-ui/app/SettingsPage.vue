@@ -1,7 +1,7 @@
 <script setup>
 import { appearance, modes, setAppearance } from "./appearance.js";
 import AppHeader from "./components/AppHeader.vue";
-import { t } from "./i18n.js";
+import { language, languages, setLanguage, t } from "./i18n.js";
 </script>
 
 <template>
@@ -20,6 +20,16 @@ import { t } from "./i18n.js";
           </span>
         </label>
       </fieldset>
+    </section>
+    <section class="task-panel" aria-labelledby="language-heading">
+      <h2 id="language-heading"><label for="settings-language">{{ t("settings.language") }}</label></h2>
+      <div class="field">
+        <select id="settings-language" :value="language" @change="setLanguage($event.target.value)">
+          <option v-for="option in languages" :key="option.code" :value="option.code" :lang="option.code">
+            {{ option.label }}
+          </option>
+        </select>
+      </div>
     </section>
   </main>
 </template>
