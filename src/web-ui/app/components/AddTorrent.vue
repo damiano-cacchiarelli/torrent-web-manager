@@ -2,6 +2,7 @@
 import { ref } from "vue";
 import { api } from "../api.js";
 import { msg, t } from "../i18n.js";
+import AppIcon from "./AppIcon.vue";
 import StatusMessage from "./StatusMessage.vue";
 
 const props = defineProps({
@@ -50,7 +51,7 @@ async function addTorrent() {
 
 <template>
   <button ref="opener" class="app-button app-button-primary" id="open-add" type="button"
-          :disabled="!instance" @click="dialog.showModal()">{{ t("add.title") }}</button>
+          :disabled="!instance" @click="dialog.showModal()"><AppIcon name="plus" />{{ t("add.title") }}</button>
   <Teleport to="body">
     <dialog ref="dialog" id="add-dialog" aria-labelledby="add-title"
             @close="opener?.focus()" @cancel="busy && $event.preventDefault()">

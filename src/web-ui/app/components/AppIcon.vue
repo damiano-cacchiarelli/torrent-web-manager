@@ -1,0 +1,28 @@
+<script setup>
+defineProps({ name: { type: String, required: true } });
+
+const paths = {
+  download: "M12 3v12m-5-5 5 5 5-5M5 18v2h14v-2",
+  upload: "M12 16V4m-5 5 5-5 5 5M5 18v2h14v-2",
+  list: "M4 5h16v14H4z M8 10h8 M8 14h8",
+  task: "M4 5h16v14H4z M8 12l3 3 5-6",
+  settings: "M4 6h4m4 0h8M4 12h10m4 0h2M4 18h6m4 0h6M8 4v4m10 2v4m-8 2v4",
+  menu: "M4 6h16M4 12h16M4 18h16",
+  close: "m6 6 12 12M18 6 6 18",
+  plus: "M12 5v14M5 12h14",
+  refresh: "M20 5v5h-5m5 0A8 8 0 1 0 19 17",
+  warning: "M10.3 5 3.6 17a1.7 1.7 0 0 0 1.5 2.5h13.8a1.7 1.7 0 0 0 1.5-2.5L13.7 5a2 2 0 0 0-3.4 0zM12 9v4m0 3h.01",
+  search: "M16 10.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0zm-1 4.5 4 4",
+  file: "M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6",
+  left: "m14 6-6 6 6 6",
+  right: "m10 6 6 6-6 6",
+  open: "M13 5h6v6m0-6-8 8m7 0v6H5V6h6",
+  check: "m6 12 4 4 8-8"
+};
+</script>
+
+<template>
+  <svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path :d="paths[name]" />
+  </svg>
+</template>

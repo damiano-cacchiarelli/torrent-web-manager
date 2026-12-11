@@ -17,7 +17,7 @@ from playwright.sync_api import expect, sync_playwright
 
 from live_profile import disposable_client, fixture, free_port, until
 from browser_recovery import browser_recovery, selection_recovery, task_recovery
-from browser_preferences import check_appearance_and_navigation, check_language, check_pagination
+from browser_preferences import check_appearance_and_navigation, check_language, check_mockup_alignment, check_pagination
 
 
 @contextmanager
@@ -98,6 +98,7 @@ def manage_task(page):
     second = "magnet:?xt=urn:btih:" + "b" * 40 + "&dn=" + "name" * 90
     third = "magnet:?xt=urn:btih:" + "c" * 40
     page.locator("#task-form").get_by_label("Task title").fill("Weeknight queue")
+    page.get_by_text("Description and magnet links", exact=True).click()
     page.locator("#task-form").get_by_label("Description").fill("Films to review")
     page.locator("#task-form").get_by_label("Magnet links").fill(first + "\n" + second)
     page.get_by_role("button", name="Add task").click()
@@ -379,7 +380,7 @@ def run_offline(browser_channel):
             errors = []
             for page in [recovery_page, task_page, selection_page, version_page]:
                 page.on("pageerror", lambda error: errors.append(str(error)))
-            for check in [check_pagination, check_language, check_appearance_and_navigation]:
+            for check in [check_pagination, check_language, check_appearance_and_navigation, check_mockup_alignment]:
                 page = context.new_page()
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 check(page, base)

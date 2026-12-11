@@ -267,6 +267,20 @@
       "started_on": "2026-12-11",
       "completed_on": "2026-12-11",
       "blocking_reason": null
+    },
+    {
+      "id": "S20",
+      "title": "Align the rendered UI with the approved mockup",
+      "path": "steps/S20-ui-mockup-polish.md",
+      "status": "done",
+      "depends_on": ["S19"],
+      "feature_ids": ["F-02", "F-03", "F-04", "F-05", "F-06", "F-07"],
+      "use_case_ids": ["UC-02", "UC-03", "UC-04", "UC-05", "UC-06", "UC-07"],
+      "decision_ids": ["D-07"],
+      "owner": "Codex",
+      "started_on": "2026-12-11",
+      "completed_on": "2026-12-11",
+      "blocking_reason": null
     }
   ]
 }

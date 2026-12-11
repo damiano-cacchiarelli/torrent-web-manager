@@ -1,6 +1,7 @@
 <script setup>
-import { onMounted, onUnmounted, reactive, ref } from "vue";
+import { computed, onMounted, onUnmounted, reactive, ref } from "vue";
 import AppHeader from "./components/AppHeader.vue";
+import AppIcon from "./components/AppIcon.vue";
 import StatusMessage from "./components/StatusMessage.vue";
 import TaskFields from "./components/TaskFields.vue";
 import { api } from "./api.js";
@@ -13,6 +14,7 @@ function emptyDraft(category = "Files") {
 const createDraft = reactive(emptyDraft());
 const editDraft = reactive(emptyDraft());
 const tasks = ref([]);
+const remaining = computed(() => tasks.value.filter(task => !task.completed).length);
 const busy = ref(false);
 const message = ref({});
 const editMessage = ref({});
@@ -139,18 +141,35 @@ onUnmounted(() => {
 
 <template>
   <AppHeader page="tasks" />
-  <main class="app-width app-content detail-page">
-    <div class="page-heading"><h1>{{ t("nav.tasks") }}</h1><button id="refresh-tasks" class="app-button" type="button" :disabled="busy" @click="refresh">{{ t("common.refresh") }}</button></div>
-    <section class="task-panel">
+  <main class="app-width app-content detail-page tasks-page">
+    <div class="page-heading">
+      <h1>{{ t("nav.tasks") }}</h1>
+      <button id="refresh-tasks" class="app-button" type="button" :disabled="busy" @click="refresh">
+        <AppIcon name="refresh" />{{ t("common.refresh") }}
+      </button>
+    </div>
+    <section class="task-panel" aria-labelledby="task-list-heading">
+      <header class="list-heading">
+        <h2 id="task-list-heading">{{ t("tasks.saved") }}</h2>
+        <p v-if="tasks.length" class="result-count">{{ t("tasks.remaining", { remaining, total: tasks.length }) }}</p>
+      </header>
       <form id="task-form" novalidate @submit.prevent="createTask">
         <fieldset class="task-form-fields" :disabled="busy">
-          <TaskFields :draft="createDraft" message-id="task-message" />
-          <button class="app-button app-button-primary" type="submit">{{ t("tasks.add") }}</button>
+          <TaskFields :draft="createDraft" message-id="task-message" collapsible>
+            <button class="app-button app-button-primary task-create-button" type="submit">
+              <AppIcon name="plus" />{{ t("tasks.add") }}
+            </button>
+          </TaskFields>
         </fieldset>
       </form>
       <StatusMessage id="task-message" v-bind="message" />
       <ul class="task-list" :aria-label="t('tasks.saved')">
-        <li v-for="task in tasks" :key="task.id">
+        <li v-for="task in tasks" :key="task.id" :data-completed="task.completed ? '' : undefined">
+          <button v-if="!task.completed" class="task-check" type="button" :disabled="busy"
+                  :aria-label="t('tasks.completeTitle', { title: task.title })" @click="complete(task)">
+            <span class="task-check-mark" aria-hidden="true"></span>
+          </button>
+          <span v-else class="task-check" aria-hidden="true"><span class="task-check-mark"><AppIcon name="check" /></span></span>
           <div class="task-copy">
             <strong>{{ task.title }}</strong>
             <span class="torrent-category">{{ t("category." + task.category, {}, task.category) }} · {{ t(task.completed ? "tasks.done" : "tasks.todo") }}</span>
@@ -160,7 +179,6 @@ onUnmounted(() => {
             </ul>
           </div>
           <div class="action-row">
-            <button v-if="!task.completed" class="app-button" type="button" :disabled="busy" :aria-label="t('tasks.completeTitle', { title: task.title })" @click="complete(task)">{{ t("tasks.complete") }}</button>
             <button class="app-button" type="button" :disabled="busy" :aria-label="t('tasks.editTitle', { title: task.title })" @click="startEditing(task)">{{ t("tasks.edit") }}</button>
             <button class="app-button" type="button" :disabled="busy" :aria-label="t('tasks.deleteTitle', { title: task.title })" @click="remove(task)">{{ t("tasks.delete") }}</button>
           </div>
@@ -192,5 +210,4 @@ onUnmounted(() => {
   padding: 0;
   border: 0;
 }
-.task-form-fields > button { justify-self: start; }
 </style>

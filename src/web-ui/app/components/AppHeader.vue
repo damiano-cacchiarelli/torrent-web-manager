@@ -3,15 +3,16 @@ import { nextTick, onMounted, onUnmounted, ref, watchEffect } from "vue";
 import { api } from "../api.js";
 import "../appearance.js";
 import { language, languages, setLanguage, t } from "../i18n.js";
+import AppIcon from "./AppIcon.vue";
 
 const props = defineProps({ page: String, torrentsHref: { type: String, default: "/" } });
 const pageTitles = { torrents: "nav.torrents", tasks: "nav.tasks", details: "details.title", settings: "nav.settings" };
 watchEffect(() => { document.title = t(pageTitles[props.page]) + " – Torrent Web Manager"; });
 
 const destinations = [
-  { page: "torrents", icon: "M4 5h16v14H4z M8 10h8 M8 14h8" },
-  { page: "tasks", href: "/tasks.html", icon: "M4 5h16v14H4z M8 12l3 3 5-6" },
-  { page: "settings", href: "/settings.html", icon: "M4 7h3m4 0h9M4 17h9m4 0h3M7 4v6m10 4v6" }
+  { page: "torrents", icon: "list" },
+  { page: "tasks", href: "/tasks.html", icon: "task" },
+  { page: "settings", href: "/settings.html", icon: "settings" }
 ];
 const repository = "https://github.com/damiano-cacchiarelli/torrent-web-manager";
 const compactQuery = matchMedia("(max-width: 54rem)");
@@ -64,12 +65,12 @@ onUnmounted(() => {
   <header class="app-sidebar">
     <div class="app-sidebar-header">
       <a class="app-brand" :href="torrentsHref">
-        <span class="app-mark" aria-hidden="true">↓</span>
+        <span class="app-mark"><AppIcon name="download" /></span>
         <span>Torrent <small>Web Manager</small></span>
       </a>
       <button v-if="compact" ref="opener" class="app-menu-button" type="button" aria-haspopup="dialog"
               aria-controls="app-nav-dialog" @click="drawer.showModal()">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+        <AppIcon name="menu" />
         {{ t("nav.menu") }}
       </button>
     </div>
@@ -92,7 +93,9 @@ onUnmounted(() => {
           @close="compact && opener?.focus()">
     <header class="app-nav-heading">
       <h2 id="app-nav-title">{{ t("nav.menu") }}</h2>
-      <button class="app-button" type="button" autofocus @click="drawer.close()">{{ t("common.close") }}</button>
+      <button class="app-button" type="button" autofocus @click="drawer.close()">
+        <AppIcon name="close" />{{ t("common.close") }}
+      </button>
     </header>
     <div id="mobile-navigation"></div>
   </dialog>
@@ -100,7 +103,7 @@ onUnmounted(() => {
     <nav ref="nav" class="app-nav" :aria-label="t('header.workspace')">
       <a v-for="destination in destinations" :key="destination.page"
          :href="destination.href || torrentsHref" :aria-current="current(destination)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="destination.icon" /></svg>
+        <AppIcon :name="destination.icon" />
         {{ t(pageTitles[destination.page]) }}
       </a>
     </nav>
