@@ -1,5 +1,75 @@
 """Controlled browser responses for transitions too brief to reproduce reliably on disk."""
+import base64
+
 from playwright.sync_api import expect
+
+
+def add_recovery(page, base):
+    page.set_viewport_size({"width": 320, "height": 740})
+    torrent_hash = "ab" * 20
+    encoded = base64.b32encode(bytes.fromhex(torrent_hash)).decode().lower()
+    source = f"magnet:?xt=URN%3ABTIH%3A{encoded}"
+    data = dict(hash="d" * 40, infohash_v1=torrent_hash.upper(), name="Recovered magnet",
+                state="metaDL", state_group="Downloading", category="", progress=0)
+    listed = []
+    writes = []
+    reads = []
+    response = {"status": 200, "content_type": "text/html", "body": "<html>Unexpected response</html>"}
+
+    def rows(route):
+        reads.append(route.request.method)
+        route.fulfill(json=listed)
+
+    def add(route):
+        writes.append(route.request.post_data_json["magnet"])
+        route.fulfill(**response)
+
+    page.route("**/api/torrents?*", rows)
+    page.route("**/api/torrents/add?*", add)
+    page.goto(base)
+    expect(page.get_by_text("No torrents to display.")).to_be_visible()
+    page.get_by_role("button", name="Add torrent", exact=True).click()
+    link_input = page.get_by_label("Magnet link or torrent URL")
+    feedback = page.locator("#add-feedback")
+    check = page.get_by_role("button", name="Check again")
+    link_input.fill(source)
+    page.get_by_role("button", name="Add", exact=True).click()
+    expect(feedback).to_contain_text("Could not confirm the addition")
+    expect(link_input).to_have_value(source)
+    check.press("Enter")
+    expect(check).to_be_enabled()
+    expect(feedback).to_contain_text("Could not confirm the addition")
+    assert reads == ["GET"] * 3 and writes == [source], (reads, writes)
+    assert page.evaluate("document.querySelector('#add-dialog').scrollWidth <= document.querySelector('#add-dialog').clientWidth")
+    listed.append(data)
+    check.click()
+    expect(feedback).to_have_text("Torrent added to the instance.")
+    expect(link_input).to_have_value("")
+    assert reads == ["GET"] * 4 and writes == [source], (reads, writes)
+    page.get_by_role("button", name="Close", exact=True).click()
+    expect(page.get_by_role("link", name=data["name"])).to_be_visible()
+
+    v2_hash = "ef" * 32
+    source = "magnet:?xt=urn:btmh:1220" + v2_hash
+    listed.append({**data, "hash": v2_hash[:40], "infohash_v1": "", "infohash_v2": v2_hash, "name": "Version 2 magnet"})
+    response = {"status": 200, "json": {"unexpected": True}}
+    page.get_by_role("button", name="Add torrent", exact=True).click()
+    link_input.fill(source)
+    page.get_by_role("button", name="Add", exact=True).click()
+    expect(feedback).to_have_text("Torrent added to the instance.")
+    assert writes[-1] == source and len(writes) == 2, writes
+    page.get_by_role("button", name="Close", exact=True).click()
+    expect(page.get_by_role("link", name="Version 2 magnet")).to_be_visible()
+
+    response = {"status": 409, "json": {"detail": "qBittorrent rejected this link."}}
+    page.get_by_role("button", name="Add torrent", exact=True).click()
+    link_input.fill("https://archive.example/rejected.torrent")
+    page.get_by_role("button", name="Add", exact=True).click()
+    expect(feedback).to_have_text("qBittorrent rejected this link.")
+    expect(link_input).to_have_value("https://archive.example/rejected.torrent")
+    expect(check).to_have_count(0)
+    assert reads == ["GET"] * 5 and len(writes) == 3, (reads, writes)
+    print("Issue #14: unexpected add responses reconciled by hash and check again only reads", flush=True)
 
 
 def browser_recovery(page, base):

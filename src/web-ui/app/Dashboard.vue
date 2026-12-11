@@ -121,7 +121,7 @@ watch(listParams, search => {
   history.replaceState(null, "", url);
 });
 
-async function refresh() {
+async function refresh(expectedInstance) {
   request?.abort();
   const controller = new AbortController();
   request = controller;
@@ -142,7 +142,7 @@ async function refresh() {
     connection.value = { message: msg("dashboard.connected", { instance: name }) };
     await nextTick();
     if (request === controller && selected.value?.hash === previousSelection) details.value?.refreshIfIdle(name);
-    return latest;
+    if (!expectedInstance || name === expectedInstance) return latest;
   } catch (error) {
     if (request !== controller) return;
     const name = configuredInstance.value;
@@ -187,10 +187,10 @@ onUnmounted(() => {
         </div>
       </div>
       <div class="action-row">
-        <button class="app-button" id="refresh-list" type="button" :disabled="refreshing" @click="refresh">
+        <button class="app-button" id="refresh-list" type="button" :disabled="refreshing" @click="refresh()">
           <AppIcon name="refresh" />{{ t("common.refresh") }}
         </button>
-        <AddTorrent :instance="configuredInstance" :refresh="refresh" />
+        <AddTorrent :instance="configuredInstance" :refresh="refresh" :torrent-href="detailsHref" />
       </div>
     </div>
     <div v-if="torrents" class="quick-views" :aria-label="t('dashboard.views')" role="group">

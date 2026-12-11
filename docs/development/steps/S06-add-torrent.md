@@ -16,6 +16,8 @@ The add endpoint accepts query parameters but has no browser form. The adapter d
 - [x] Disable repeat submission while the request is pending and preserve the entered link after a failure.
 - [x] Show the accepted or rejected outcome and refresh the torrent list after acceptance. Handle delayed client visibility with an accurate pending message.
 - [x] Reconcile a timed-out addition with the client list before retrying. Let the user decide to resubmit when the result remains uncertain.
+- [x] Reconcile ambiguous add responses by magnet info hash and offer a read-only check in the dialog. Cover the regression and link to a torrent that is already present. [Issue #14](https://github.com/damiano-cacchiarelli/torrent-web-manager/issues/14)
+- [x] Handle both the legacy text and the structured Web API add result.
 
 ## Validation
 
@@ -29,12 +31,13 @@ Run an API and browser check for a valid magnet, valid torrent URL, malformed in
 
 ## Implementation record
 
-- **Changed files** — `src/api/torrents.py`, the qBittorrent adapter, `src/web-ui/index.html` and `resources/js/index.js` implement link validation, submission and reconciliation.
-- **Validation** — The live browser added a synthetic magnet and a local HTTP torrent URL, then identified a duplicate magnet. API checks cover invalid input, optional categories and an explicit `Fails.` response.
-- **Decisions and deviations** — D-02 distinguishes accepted URL retrieval from a visible torrent. The form retains rejected input and refreshes the list after uncertain submissions.
-- **Follow-up** — Repeat both link types after a client upgrade.
-- **Next action** — Retain these checks in the integrated S12 walkthrough.
+- **Changed files** — `src/api/torrents.py` handles both add response formats. `src/clients/base_client.py` and the qBittorrent adapter expose both info hashes. `src/web-ui/app/components/AddTorrent.vue`, `Dashboard.vue`, `api.js`, `magnet-hashes.js` and the English and Italian dictionaries handle reconciliation, verification and opening a matched torrent. Regression checks live in `tests/test_workflows.py`, `tests/browser_recovery.py` and `tests/browser_workflows.py`.
+- **Validation** — The Vue build and 23 Python tests passed. The live browser suite with qBittorrent 5.1.2 added a synthetic magnet, received a substituted HTTP 200 `text/html` response, and confirmed the torrent with one POST. It also checked a duplicate hidden by active search and added a local torrent URL. The offline browser regression covered delayed visibility, Base32 and v2 hashes, an unexpected JSON response and a confirmed rejection. The structured Web API 2.14 response was tested with fixtures.
+- **Decisions and deviations** — D-02 distinguishes a link accepted for processing from a torrent found on the active instance. Verification reads the refreshed list and compares the magnet's normalized info hashes. An HTTP(S) URL can be matched automatically when the add response supplies a torrent ID. A duplicate can be opened directly from the dialog. Browser diagnostics show the status, media type and response shape for unexpected replies while omitting the request and response contents.
+- **Follow-up** — The original deployment response was unavailable. The live regression used a disposable client and a synthetic magnet.
+- **Next action** — Verify the release workflow and multi-platform image for `v0.2.0-beta.7` after merging. [Release guide](../releases.md)
 
 ### Work history
 
 - 2026-11-21 — Implemented and verified the scope above in the working tree.
+- 2026-12-11 — Reopened for issue #14 and the duplicate feedback reported on beta.6.

@@ -16,7 +16,7 @@ import yaml
 from playwright.sync_api import expect, sync_playwright
 
 from live_profile import disposable_client, fixture, free_port, until
-from browser_recovery import browser_recovery, selection_recovery, task_recovery
+from browser_recovery import add_recovery, browser_recovery, selection_recovery, task_recovery
 from browser_preferences import check_appearance_and_navigation, check_language, check_mockup_alignment, check_pagination
 
 
@@ -178,16 +178,32 @@ def live_torrents(page, base, root, client):
     # A distinct private fixture supplies a magnet hash, with no public tracker or peers.
     _, magnet_hash = fixture("Magnet Item", root / "other")
     magnet = "magnet:?xt=urn:btih:" + magnet_hash + "&dn=Magnet+Item"
+    add_route = "**/api/torrents/add?*"
+    writes = []
+
+    def replace_add_response(route):
+        writes.append(route.request.method)
+        accepted = route.fetch(max_redirects=0)
+        assert accepted.ok, accepted.text()
+        until(lambda: client.torrents_info(torrent_hashes=magnet_hash))
+        route.fulfill(status=200, content_type="text/html", body="<html>Unexpected response</html>")
+
+    page.route(add_route, replace_add_response)
     add(page, magnet)
-    expect(page.locator("#add-feedback")).to_have_text(
-        re.compile(r"Torrent added|Link accepted"))
+    expect(page.locator("#add-feedback")).to_have_text("Torrent added to the instance.")
+    assert writes == ["POST"], writes
+    page.unroute(add_route, replace_add_response)
     page.get_by_role("button", name="Close", exact=True).click()
-    until(lambda: client.torrents_info(torrent_hashes=magnet_hash))
     metadata_view = requests.get(base + "/api/torrents/" + magnet_hash, params={"client_name": "Test studio"}, timeout=5)
     assert metadata_view.ok, metadata_view.text
+    expect(page.get_by_role("link", name="Magnet Item", exact=True)).to_be_visible()
+    search = page.get_by_label("Search by name")
+    search.fill("studio")
     add(page, magnet)
     expect(page.locator("#add-feedback")).to_contain_text("already")
     expect(page.get_by_label("Magnet link or torrent URL")).to_have_value(magnet)
+    expect(page.get_by_role("link", name="Open torrent")).to_have_attribute(
+        "href", re.compile(r"/torrent-details\.html\?q=studio&id=" + magnet_hash))
     page.get_by_role("button", name="Close", exact=True).click()
 
     page.get_by_label("Search by name").fill("sTuDio")
@@ -383,7 +399,8 @@ def run_offline(browser_channel):
             errors = []
             for page in [recovery_page, task_page, selection_page, version_page]:
                 page.on("pageerror", lambda error: errors.append(str(error)))
-            for check in [check_pagination, check_language, check_appearance_and_navigation, check_mockup_alignment]:
+            for check in [check_pagination, check_language, check_appearance_and_navigation, check_mockup_alignment,
+                          add_recovery]:
                 page = context.new_page()
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 check(page, base)

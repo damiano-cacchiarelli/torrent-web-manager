@@ -36,6 +36,8 @@ class Torrent:
     download_path: str = ""
     pieces_have: int | None = None
     pieces_num: int | None = None
+    infohash_v1: str = ""
+    infohash_v2: str = ""
     state_group: str = field(init=False)
 
     def __post_init__(self):
