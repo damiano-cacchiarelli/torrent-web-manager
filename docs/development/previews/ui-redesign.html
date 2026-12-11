@@ -180,17 +180,6 @@
     .drawer .rail-nav a { color: var(--text); }
     .drawer .rail-nav a:hover, .drawer .rail-nav a[aria-current] { color: var(--accent); background: var(--hover); }
     .drawer .rail-nav a[aria-current]::before { background: var(--accent); }
-    .drawer-section { display: grid; gap: .65rem; margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--border); }
-    .drawer-section h3 { font-size: .875rem; }
-    .drawer .overview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; margin: 0; }
-    .drawer .summary { display: flex; justify-content: space-between; align-items: center; min-height: 2.75rem; padding: .45rem .55rem; font-size: .8125rem; }
-    .drawer .summary-icon { display: none; }
-    .drawer .summary strong { font-size: 1rem; }
-    .drawer .filter-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .drawer .filter-options .button { justify-self: start; }
-    .drawer .actions { justify-content: flex-start; }
-    .drawer .task-form { grid-template-columns: 1fr; gap: .6rem; padding: 0; }
-    .drawer .task-form button { justify-self: start; }
     :root:not([data-enhanced]) :is(.needs-script, #attivita, #impostazioni) { display: none; }
     :root:not([data-enhanced]):has(.preview-pages [value="attivita"]:checked) #attivita,
     :root:not([data-enhanced]):has(.preview-pages [value="impostazioni"]:checked) #impostazioni { display: block; }
@@ -226,16 +215,21 @@
       [data-enhanced] #open-menu { display: inline-flex; border-color: #3b4a5b; background: var(--rail); color: var(--rail-text); }
       #open-menu:hover { background: var(--rail-hover); }
       .preview-menu summary { position: absolute; inset: .65rem 1rem auto auto; }
-      .rail > .rail-nav, #toggle-filters { display: none; }
+      .rail > .rail-nav { display: none; }
       .rail-note { display: none; }
       .topbar { min-height: 3rem; }
       .content { padding-top: 1rem; }
       .page-heading { margin-bottom: 1rem; }
-      .filters { grid-template-columns: minmax(0, 1fr); }
+      .overview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+      .summary { display: flex; justify-content: space-between; align-items: center; min-height: 2.75rem; padding: .5rem .65rem; }
+      .summary strong { font-size: 1.15rem; }
     }
     @media (max-width: 31rem) {
+      .summary-icon { display: none; }
       .filter-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .filter-options .button { justify-self: start; }
+      .task-form { grid-template-columns: minmax(0, 1fr) auto; }
+      .task-form .field:first-child { grid-column: 1 / -1; }
       .torrent-link { padding-inline-start: .65rem; }
       th:first-child { padding-inline-start: .65rem; }
       th:nth-child(2) { width: 6rem; }
@@ -391,27 +385,7 @@
 
   <dialog class="drawer" id="mobile-menu" aria-labelledby="mobile-menu-heading">
     <header class="drawer-head"><h2 id="mobile-menu-heading">Menu</h2><button class="button" type="button" id="close-menu" autofocus><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>Chiudi</button></header>
-    <div class="drawer-content">
-      <div data-drawer-slot="app-nav"></div>
-      <div id="mobile-dashboard" class="drawer-section" hidden>
-        <h3>Azioni torrent</h3>
-        <div data-drawer-slot="dashboard-actions"></div>
-        <h3>Filtri</h3>
-        <div data-drawer-slot="overview"></div>
-        <div data-drawer-slot="filter-options"></div>
-        <p class="subtle" id="mobile-result-count" role="status" aria-atomic="true"></p>
-        <div data-drawer-slot="pagination"></div>
-      </div>
-      <div id="mobile-detail" class="drawer-section" hidden>
-        <h3>Azioni torrent</h3>
-        <div id="mobile-recheck"></div>
-        <div data-drawer-slot="back-to-torrents"></div>
-      </div>
-      <div id="mobile-tasks" class="drawer-section" hidden>
-        <h3>Aggiungi attività</h3>
-        <div data-drawer-slot="task-form"></div>
-      </div>
-    </div>
+    <div class="drawer-content"></div>
   </dialog>
 
   <dialog id="add-dialog" aria-labelledby="add-heading">
@@ -487,14 +461,10 @@
     const dashboard = $('#torrents');
     const torrentPage = $('#torrent-page');
     const menu = $('#mobile-menu');
+    const appNav = $('#app-nav');
+    const desktopNavHome = $('.rail-head');
     const themeOptions = [...document.querySelectorAll('#theme-options input')];
     const themeKey = 'twm-redesign-theme';
-    const drawerControls = [...menu.querySelectorAll('[data-drawer-slot]')].map(slot => {
-      const control = document.getElementById(slot.dataset.drawerSlot);
-      const home = document.createComment('Desktop placement');
-      control.before(home);
-      return { control, home, slot };
-    });
     const pageSize = 6;
     const pendingChecks = new Set();
     const checkMessages = new Map();
@@ -515,16 +485,12 @@
       return torrents.find(torrent => detailHref(torrent.id) === location.hash);
     }
 
-    function arrangeControls() {
+    function arrangeNavigation() {
       const returnToDesktopNav = !mobile.matches && menu.open;
       if (returnToDesktopNav) menu.close();
-      for (const { control, home, slot } of drawerControls) {
-        if (mobile.matches) slot.append(control);
-        else home.after(control);
-      }
-      $('#filter-options').hidden = !mobile.matches && $('#toggle-filters').getAttribute('aria-expanded') === 'false';
-      if (!mobile.matches) $('#mobile-recheck').replaceChildren();
-      if (returnToDesktopNav) $('#app-nav a[aria-current]').focus();
+      if (mobile.matches) $('.drawer-content', menu).append(appNav);
+      else desktopNavHome.after(appNav);
+      if (returnToDesktopNav) $('a[aria-current]', appNav).focus();
     }
 
     function loadTheme() {
@@ -569,13 +535,10 @@
       }
       const activeFilters = Number(status !== 'all') + Number(Boolean(category));
       $('#toggle-filters').textContent = activeFilters ? `Filtri (${activeFilters})` : 'Filtri';
-      const count = `${filtered.length} ${filtered.length === 1 ? 'risultato' : 'risultati'}`;
-      $('#result-count').textContent = count;
-      $('#mobile-result-count').textContent = count;
+      $('#result-count').textContent = `${filtered.length} ${filtered.length === 1 ? 'risultato' : 'risultati'}`;
       $('#torrent-table').hidden = !visible.length;
       $('#empty').hidden = Boolean(visible.length);
       $('#list-footer').hidden = !visible.length;
-      $('#pagination').hidden = !visible.length;
       $('#range').textContent = `${start + 1}–${start + visible.length} di ${filtered.length}`;
       $('#page-number').textContent = `Pagina ${page} di ${pages}`;
       $('#previous').disabled = page === 1;
@@ -627,9 +590,7 @@
       const fullLink = $('.detail-eyebrow a', detail);
       fullLink.href = detailHref(torrent.id);
       fullLink.hidden = container.id === 'full-detail';
-      const title = $('h2', detail);
-      title.textContent = torrent.name;
-      title.tabIndex = -1;
+      $('h2', detail).textContent = torrent.name;
       const checking = pendingChecks.has(torrent.id);
       setPill($('.pill', detail), checking ? 'checking' : torrent.state);
       $('.detail-state strong', detail).textContent = `${torrent.percent}%`;
@@ -653,9 +614,6 @@
         $('.files', detail).append(row);
       }
       container.replaceChildren(detail);
-      if (container.id === 'full-detail' && mobile.matches) {
-        $('#mobile-recheck').replaceChildren(recheck);
-      }
       if (restoreFocus && !container.closest('[hidden]')) recheck.focus({ preventScroll: true });
     }
 
@@ -668,9 +626,6 @@
       torrentPage.hidden = !torrent;
       $('#attivita').hidden = !showTasks;
       $('#impostazioni').hidden = !showSettings;
-      $('#mobile-dashboard').hidden = dashboard.hidden;
-      $('#mobile-detail').hidden = !torrent;
-      $('#mobile-tasks').hidden = !showTasks;
       const currentNav = $(showSettings ? '#nav-settings' : showTasks ? '#nav-tasks' : '#nav-torrents');
       $('#location').textContent = torrent ? 'Dettagli torrent' : currentNav.textContent;
       $('#app-nav [aria-current]')?.removeAttribute('aria-current');
@@ -681,7 +636,7 @@
       }
       if (!moveFocus) return;
       if (oldDetail && !dashboard.hidden) restoreRowFocus(oldDetail);
-      else if (torrent) $(mobile.matches ? '#full-detail h2' : '#back-to-torrents').focus();
+      else if (torrent) $('#back-to-torrents').focus();
       else $(showSettings ? '#settings-heading' : showTasks ? '#tasks-heading' : '#dashboard-heading').focus();
     }
 
@@ -752,10 +707,7 @@
       if (menu.open) menu.close();
       renderRoute(true);
     });
-    mobile.addEventListener('change', () => {
-      arrangeControls();
-      renderRoute(false);
-    });
+    mobile.addEventListener('change', arrangeNavigation);
     narrow.addEventListener('change', setRowSelection);
 
     $('#toggle-filters').addEventListener('click', event => {
@@ -781,8 +733,7 @@
       $(selector).addEventListener('click', event => {
         page += offset;
         renderTorrents();
-        if (menu.open) menu.close();
-        else if (event.currentTarget.disabled) $(offset === 1 ? '#previous' : '#next').focus();
+        if (event.currentTarget.disabled) $(offset === 1 ? '#previous' : '#next').focus();
         announce($('#page-number').textContent);
       });
     }
@@ -802,7 +753,6 @@
       const now = new Date();
       $('#last-refresh').dateTime = now.toISOString();
       $('#last-refresh').textContent = new Intl.DateTimeFormat('it', { timeStyle: 'medium' }).format(now);
-      if (menu.open) menu.close();
       announce(`Dati dimostrativi aggiornati alle ${$('#last-refresh').textContent}.`);
     });
 
@@ -813,12 +763,9 @@
       addError.hidden = true;
       sourceInput.removeAttribute('aria-invalid');
     }
-    $('#add').addEventListener('click', () => {
-      if (menu.open) menu.close();
-      addDialog.showModal();
-    });
+    $('#add').addEventListener('click', () => addDialog.showModal());
     $('#cancel-add').addEventListener('click', () => addDialog.close());
-    addDialog.addEventListener('close', () => $(mobile.matches ? '#open-menu' : '#add').focus());
+    addDialog.addEventListener('close', () => $('#add').focus());
     sourceInput.addEventListener('input', clearAddError);
 
     $('#add-form').addEventListener('submit', event => {
@@ -846,11 +793,10 @@
       announce(`Aggiunto ${name} ai dati dimostrativi.`);
     });
 
-    for (const container of [$('#inspector'), $('#full-detail'), $('#mobile-recheck')]) {
+    for (const container of [$('#inspector'), $('#full-detail')]) {
       container.addEventListener('click', event => {
         const button = event.target.closest('[data-recheck]');
         if (!button || button.getAttribute('aria-disabled') === 'true') return;
-        if (menu.open) menu.close();
         const torrent = torrents.find(item => item.id === button.dataset.recheck);
         pendingChecks.add(torrent.id);
         checkMessages.set(torrent.id, 'Verifica dimostrativa in corso…');
@@ -880,15 +826,12 @@
       tasks.unshift({ title, category: values.get('category'), done: false });
       renderTasks();
       form.reset();
-      if (menu.open) {
-        menu.close();
-        announce(`Aggiunta l’attività ${title}.`);
-      } else $('#task-title').focus();
+      $('#task-title').focus();
     });
     $('#task-title').addEventListener('input', event => event.currentTarget.setCustomValidity(''));
 
     loadTheme();
-    arrangeControls();
+    arrangeNavigation();
     renderTorrents();
     renderTasks();
     renderRoute(false);
