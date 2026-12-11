@@ -43,6 +43,7 @@ The tracker stores the dependency graph and live statuses. The sequence below su
 | [S15](steps/S15-diagnostic-logging.md) | Container diagnostics | Help operators diagnose startup, upstream operations, and task storage from the service console. |
 | [S16](steps/S16-vue-frontend.md) | Vue frontend and Vite build | Migrate the browser workflows and verify the built frontend. |
 | [S17](steps/S17-header-version.md) | Running version in the shared header | Show the deployed build and link to the repository. |
+| [S18](steps/S18-ui-redesign-preview.md) | Interactive UI redesign preview | Evaluate the proposed layout with sample data before beta integration. |
 
 S10 can begin after S03. S05, S06, S07, and S08 can progress after S04, subject to the dependencies in the tracker. S09 follows S07 to reuse observable integrity checking. It can also reuse client path handling from S08 when available. Integrate and verify each completed step before dependent work proceeds.
 
