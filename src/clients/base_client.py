@@ -1,5 +1,7 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
+from pathlib import PurePath
+from typing import Literal
 
 
 def state_group(state: str) -> str:
@@ -21,6 +23,13 @@ class TorrentFile:
     name: str
     size: int
     progress: float
+
+
+@dataclass
+class DirectoryEntry:
+    name: str
+    kind: Literal["folder", "file"]
+    size: int | None = None
 
 
 @dataclass
@@ -71,6 +80,9 @@ class BaseTorrentClient(ABC):
 
     @abstractmethod
     def set_location(self, torrent_hash: str, path: str): ...
+
+    @abstractmethod
+    def list_directory(self, path: PurePath, *, include_files: bool = False) -> list[DirectoryEntry]: ...
 
     @abstractmethod
     def recheck(self, torrent_hash: str): ...

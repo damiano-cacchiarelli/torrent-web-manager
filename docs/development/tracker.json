@@ -295,6 +295,20 @@
       "started_on": "2026-12-11",
       "completed_on": "2026-12-11",
       "blocking_reason": null
+    },
+    {
+      "id": "S22",
+      "title": "Browse qBittorrent save locations",
+      "path": "steps/S22-save-location-browser.md",
+      "status": "done",
+      "depends_on": ["S09", "S20", "S21"],
+      "feature_ids": ["F-05"],
+      "use_case_ids": ["UC-05"],
+      "decision_ids": ["D-04", "D-07"],
+      "owner": "Codex",
+      "started_on": "2026-12-17",
+      "completed_on": "2026-12-17",
+      "blocking_reason": null
     }
   ]
 }

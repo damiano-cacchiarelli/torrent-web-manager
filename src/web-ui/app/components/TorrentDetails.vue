@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef, 
 import { activeInstance, getTorrent, torrentAction } from "../api.js";
 import { msg, t, torrentState } from "../i18n.js";
 import AppIcon from "./AppIcon.vue";
+import SaveLocationFields from "./SaveLocationFields.vue";
 import StatusMessage from "./StatusMessage.vue";
 
 const props = defineProps({
@@ -23,6 +24,7 @@ const read = ref({});
 const notice = ref({});
 const changeError = ref({});
 const input = ref(null);
+const locationFields = ref(null);
 const refreshButton = ref(null);
 const pending = reactive(new Set());
 const checks = reactive(new Map());
@@ -187,8 +189,11 @@ async function edit(change, opener) {
   proposal.value = moving.value ? change.old_path : change.old_path.split("/").pop();
   changeError.value = {};
   await nextTick();
-  input.value?.focus();
-  if (!moving.value) input.value?.select();
+  if (moving.value) locationFields.value?.focus();
+  else {
+    input.value?.focus();
+    input.value?.select();
+  }
 }
 
 async function closeEditor() {
@@ -245,7 +250,8 @@ function submitChange() {
   if (!editor.value || !fresh.value || actionBusy.value) return;
   if (!proposal.value.trim()) {
     changeError.value = { message: msg(moving.value ? "details.missingTarget" : "details.missingName"), error: true };
-    input.value.focus();
+    if (moving.value) locationFields.value?.focus();
+    else input.value?.focus();
     return;
   }
   const { kind, old_path, file_index } = editor.value;
@@ -309,19 +315,22 @@ defineExpose({ refreshIfIdle });
     <button ref="refreshButton" class="app-button" data-refresh type="button" :disabled="!!request || actionBusy" @click="load">
       <AppIcon name="refresh" />{{ t("common.refresh") }}
     </button>
-    <button class="app-button" data-location type="button" :disabled="actionDisabled"
-            @click="edit({ kind: 'location', old_path: torrent.save_path }, $event.currentTarget)">{{ t("details.reuse") }}</button>
+    <button class="app-button" data-location type="button" :disabled="actionDisabled || !torrent?.save_path"
+            @click="edit({ kind: 'location', old_path: torrent.save_path }, $event.currentTarget)">{{ t("details.changeLocation") }}</button>
   </div>
   <StatusMessage class="operation-message" data-operation v-bind="notice" />
   <form v-if="editor" class="change-form" novalidate @submit.prevent="submitChange">
-    <h3>{{ t(moving ? "details.reuse" : editor.kind === "folder" ? "details.renameFolder" : "details.renameFile") }}</h3>
+    <h3>{{ t(moving ? "details.changeLocation" : editor.kind === "folder" ? "details.renameFolder" : "details.renameFile") }}</h3>
     <p v-if="moving" class="view-message">
       {{ t("details.useHost") }}
       <template v-if="torrent.auto_tmm">{{ t("details.manualManagement") }}</template>
     </p>
     <div class="field"><span>{{ t(moving ? "details.currentSavePath" : "details.currentPath") }}</span><code>{{ editor.old_path }}</code></div>
-    <label class="field">
-      <span>{{ t(moving ? "details.target" : "details.proposedName") }}</span>
+    <SaveLocationFields v-if="moving" ref="locationFields" v-model="proposal" :hash="current.hash"
+                        :client-name="current.clientName" :current-path="editor.old_path"
+                        :disabled="actionBusy" error-id="change-error" />
+    <label v-else class="field">
+      <span>{{ t("details.proposedName") }}</span>
       <input ref="input" v-model="proposal" name="proposal" required aria-describedby="change-error" :disabled="actionBusy">
     </label>
     <StatusMessage id="change-error" v-bind="changeError" />

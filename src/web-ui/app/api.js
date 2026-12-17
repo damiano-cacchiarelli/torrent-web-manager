@@ -58,6 +58,15 @@ export function getTorrent(hash, clientName, signal) {
   return api("torrents/" + encodeURIComponent(hash), {params: {client_name: clientName}, signal});
 }
 
+export function getLocationContents(hash, clientName, path, includeFiles, signal) {
+  return api("torrents/" + encodeURIComponent(hash) + "/location/contents", {
+    params: { client_name: clientName, path, include_files: includeFiles },
+    signal,
+    validate: result => typeof result?.path === "string" && Array.isArray(result.parents)
+      && Array.isArray(result.folders) && Array.isArray(result.files),
+  });
+}
+
 export function torrentAction(hash, clientName, action, body) {
   return api("torrents/" + encodeURIComponent(hash) + "/" + action,
              {method: "POST", params: {client_name: clientName}, body});

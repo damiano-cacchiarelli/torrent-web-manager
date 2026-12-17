@@ -3,7 +3,7 @@ import sqlite3
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from unittest.mock import Mock, patch
 from uuid import uuid4
 
@@ -11,7 +11,8 @@ import qbittorrentapi
 from fastapi.testclient import TestClient
 from requests.exceptions import ReadTimeout
 
-from src.clients.base_client import BaseTorrentClient, Torrent, TorrentFile, state_group
+from src.clients.base_client import BaseTorrentClient, DirectoryEntry, Torrent, TorrentFile, state_group
+from src.clients.qbittorrent.qbitttorrent_client import QBittorrentClient
 from src.config import ConfigurationError, Settings
 from src.main import app
 from src.services import task_storage
@@ -145,6 +146,30 @@ class TorrentTests(unittest.TestCase):
         self.assertEqual(self.api.post(url, params=Q, json=change).json()["outcome"], "accepted")
         self.client.recheck.assert_called_once_with(HASH)
 
+    def test_location_contents_are_read_only(self):
+        url = self.endpoint + "/location/contents"
+        self.torrent.save_path = "D:/Media"
+        self.client.list_directory.return_value = [
+            DirectoryEntry("track #1.flac", "file", 100), DirectoryEntry("disc 2", "folder"),
+            DirectoryEntry("disc 1", "folder"), DirectoryEntry("../outside", "folder"),
+        ]
+        result = self.api.get(url, params={**Q, "path": r"D:\Media\Album", "include_files": True})
+        self.assertEqual(result.json(), {
+            "path": "D:/Media/Album", "windows": True,
+            "parents": [{"name": "D:/", "path": "D:/"}, {"name": "Media", "path": "D:/Media"}],
+            "folders": [{"name": name, "path": f"D:/Media/Album/{name}"} for name in ("disc 1", "disc 2")],
+            "files": [{"name": "track #1.flac", "size": 100}],
+        })
+        self.client.list_directory.assert_called_once_with(PureWindowsPath("D:/Media/Album"), include_files=True)
+        self.client.list_directory.reset_mock()
+        for invalid in ("relative", "D:/Media/../Other", "D:/a\x00b"):
+            self.assertEqual(self.api.get(url, params={**Q, "path": invalid}).status_code, 422)
+        self.client.list_directory.assert_not_called()
+        self.client.list_directory.side_effect = qbittorrentapi.HTTP404Error()
+        self.assertEqual(self.api.get(url, params={**Q, "path": "D:/Missing"}).status_code, 404)
+        self.client.set_location.assert_not_called()
+        self.client.recheck.assert_not_called()
+
     def test_metadata_and_missing_instance(self):
         self.patch.stop()
         with patch("src.services.client_manager.configuration_error", None):
@@ -172,6 +197,26 @@ class TorrentTests(unittest.TestCase):
                                json={"current_path": "D:/Media", "location": "d:/media/"})
         self.assertEqual(result.json()["outcome"], "accepted")
         self.client.set_location.assert_not_called()
+
+
+class DirectoryAdapterTests(unittest.TestCase):
+    def test_listing_uses_remote_types_on_both_api_versions(self):
+        path = PurePosixPath("/downloads")
+        client = QBittorrentClient("http://localhost", "test", "test")
+        with patch.object(client.client, "_post") as post:
+            post.return_value.json.return_value = [{"name": "sub", "type": "dir"},
+                                                   {"name": "sample.mkv", "type": "file", "size": 20}]
+            self.assertEqual(client.list_directory(path, include_files=True), [
+                DirectoryEntry("sub", "folder"), DirectoryEntry("sample.mkv", "file", 20),
+            ])
+            self.assertEqual(post.call_args.kwargs["data"],
+                             {"dirPath": "/downloads", "mode": "all", "withMetadata": "true"})
+            post.reset_mock()
+            post.side_effect = [Mock(**{"json.return_value": ["/downloads/sub", "/downloads/sample.mkv"]}),
+                                Mock(**{"json.return_value": ["/downloads/sub"]})]
+            self.assertEqual(client.list_directory(path, include_files=True),
+                             [DirectoryEntry("sub", "folder"), DirectoryEntry("sample.mkv", "file")])
+            self.assertEqual([call.kwargs["data"]["mode"] for call in post.call_args_list], ["all", "dirs"])
 
 
 class StorageTests(unittest.TestCase):

@@ -47,6 +47,7 @@ The tracker stores the dependency graph and live statuses. The sequence below su
 | [S19](steps/S19-ui-redesign-integration.md) | Approved redesign in Vue | Integrate the navigation, settings, and responsive screens, then verify the existing workflows before a beta. |
 | [S20](steps/S20-ui-mockup-polish.md) | Visual alignment with the approved mockup | Refine the deployed dashboard, inspector, and supporting pages based on desktop and mobile review. |
 | [S21](steps/S21-settings-language.md) | Language preference in Settings | Move the selector beside Appearance and verify that the saved choice applies throughout the app. |
+| [S22](steps/S22-save-location-browser.md) | Save location suggestions and folder browser | Help users inspect qBittorrent directories and select or propose a save path before rechecking. |
 
 S10 can begin after S03. S05, S06, S07, and S08 can progress after S04, subject to the dependencies in the tracker. S09 follows S07 to reuse observable integrity checking. It can also reuse client path handling from S08 when available. Integrate and verify each completed step before dependent work proceeds.
 
@@ -58,7 +59,7 @@ S10 can begin after S03. S05, S06, S07, and S08 can progress after S04, subject 
 | F-02 / UC-02 dashboard | A-01, A-03 | S05 | S03, S04, S12 |
 | F-03 / UC-03 addition | A-01, A-03 | S06 | S01, S03, S04, S12 |
 | F-04 / UC-04 renaming | A-01, A-03 | S08 | S01, S03, S04, S12 |
-| F-05 / UC-05 reseeding | A-01, A-03 | S09 | S01, S03, S07, S12 |
+| F-05 / UC-05 reseeding | A-01, A-03 | S09 | S01, S03, S07, S12, S22 |
 | F-06 / UC-06 recheck | A-01, A-03 | S07 | S01, S03, S04, S12 |
 | F-07 / UC-07 media tasks | A-01 | S10, S11, S14 | S03, S04, S12, S15 |
 
