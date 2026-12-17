@@ -52,7 +52,8 @@ Use a mixed list with repeated categories, uncategorized torrents, checking, que
 
 ### Work history
 
-- 2026-12-17 — Removed the Checking shortcut from `src/web-ui/app/Dashboard.vue`. `tests/browser_preferences.py` verified that Status → Checking shows only matching torrents among mixed states and that clearing the filter restores the list at 1440px, 390px, and 320px. The Vite production build, all 25 Python unit tests, and the offline Chrome suite passed. Captured desktop and phone screenshots with sample data. Next action after visual approval is to open the PR to `develop` with issue #27 and follow the beta release workflow.
+- 2026-12-17 — The requester approved the screenshots for issue #25. The change is in commit `d503181` and is included in [PR #30](https://github.com/damiano-cacchiarelli/torrent-web-manager/pull/30) for `v0.2.0-beta.10`.
+- 2026-12-17 — Removed the Checking shortcut from `src/web-ui/app/Dashboard.vue`. `tests/browser_preferences.py` verified that Status → Checking shows only matching torrents among mixed states and that clearing the filter restores the list at 1440px, 390px, and 320px. The Vite production build, all 25 Python unit tests, and the offline Chrome suite passed. Captured desktop and phone screenshots with sample data.
 - 2026-12-17 — The requester approved the smartphone layout. Opened [PR #28](https://github.com/damiano-cacchiarelli/torrent-web-manager/pull/28) to integrate the change into `develop` for the next beta.
 - 2026-12-17 — Implemented and verified the responsive rows for issue #26. Captured the smartphone list and details and the desktop inspector for review.
 - 2026-12-17 — Started the smartphone layout follow-up on `feature/26-mobile-torrent-list`.
