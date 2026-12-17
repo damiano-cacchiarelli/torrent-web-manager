@@ -270,6 +270,22 @@ def check_mockup_alignment(page, base):
         return textStart > icon.right;
     }""")
 
+    rows = table.locator("tbody tr")
+    for width in [1440, 390, 320]:
+        page.set_viewport_size({"width": width, "height": 850})
+        page.get_by_role("button", name="Filters", exact=True).click()
+        filters = page.locator("#torrent-filters")
+        expect(filters.get_by_role("button", name="Checking", exact=True)).to_have_count(0)
+        filters.get_by_role("combobox", name="Status").select_option(label="Checking")
+        expect(rows).to_have_count(1)
+        expect(rows.get_by_role("link", name=sample_names[2], exact=True)).to_be_visible()
+        expect(rows.locator(".torrent-state")).to_have_attribute("data-group", "Checking")
+        filters.locator("#clear-filters").click()
+        expect(rows).to_have_count(20)
+        page.get_by_role("button", name="Filters", exact=True).click()
+    page.set_viewport_size({"width": 1440, "height": 900})
+    print("Issue #25: Checking dropdown filters mixed states at 1440px, 390px and 320px", flush=True)
+
     def color(locator):
         return locator.evaluate("(element) => getComputedStyle(element).color")
 

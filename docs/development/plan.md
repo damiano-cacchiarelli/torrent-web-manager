@@ -47,7 +47,7 @@ The tracker stores the dependency graph and live statuses. The sequence below su
 | [S19](steps/S19-ui-redesign-integration.md) | Approved redesign in Vue | Integrate the navigation, settings, and responsive screens, then verify the existing workflows before a beta. |
 | [S20](steps/S20-ui-mockup-polish.md) | Visual alignment with the approved mockup | Refine the deployed dashboard, inspector, and supporting pages based on desktop and mobile review. |
 | [S21](steps/S21-settings-language.md) | Language preference in Settings | Move the selector beside Appearance and verify that the saved choice applies throughout the app. |
-| [S22](steps/S22-save-location-browser.md) | Save location suggestions and folder browser | Help users inspect qBittorrent directories and select or propose a save path before rechecking. |
+| [S22](steps/S22-save-location-browser.md) | Save location editor and folder browser | Help users inspect qBittorrent directories and select or propose a save path before rechecking. |
 
 S10 can begin after S03. S05, S06, S07, and S08 can progress after S04, subject to the dependencies in the tracker. S09 follows S07 to reuse observable integrity checking. It can also reuse client path handling from S08 when available. Integrate and verify each completed step before dependent work proceeds.
 

@@ -5,9 +5,10 @@
 ## Implementation tasks
 
 - [x] Clarify the location action and confirmation in the shared torrent details editor in English and Italian.
-- [x] Query the configured qBittorrent instance for immediate children and provide path suggestions as the proposal changes.
+- [x] Query the configured qBittorrent instance for immediate children when browsing a directory.
 - [x] Add a keyboard and touch accessible browser with parent navigation, visible files, folder selection, and a new folder proposal.
 - [x] Keep navigation read-only and use the existing location and recheck workflow when the user confirms.
+- [x] Follow-up [#27](https://github.com/damiano-cacchiarelli/torrent-web-manager/issues/27). Remove the inline subfolder selector from the shared editor. Verify that Browse opens the entered path and that selection edits the proposal before confirmation in both details views.
 
 ## Validation and completion
 
@@ -22,4 +23,5 @@ Verify the API against the documented qBittorrent version, including path semant
 
 ### Work history
 
+- 2026-12-17 — Removed the inline selector and its background directory requests from `src/web-ui/app/components/SaveLocationFields.vue`. Browse opens the proposed path and falls back to the current save path when the field is empty. Updated the related translations, styles, and user documentation. `tests/browser_recovery.py` verified read-only navigation, selection, and explicit confirmation in the desktop inspector and the phone details page. The offline Chrome suite and the live walkthrough with a disposable qBittorrent 5.1.2 profile passed. Captured desktop and phone screenshots with sample data. Next action after visual approval is to open the PR to `develop` with issue #25 and follow the beta release workflow.
 - 2026-12-17 — Implemented and verified the save location browser and suggestions for issue #5.

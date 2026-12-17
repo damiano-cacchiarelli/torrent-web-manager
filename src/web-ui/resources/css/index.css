@@ -692,7 +692,7 @@ dialog .action-row { justify-content: flex-end; }
 .change-form code { overflow-wrap: anywhere; font-weight: normal; }
 .change-form .view-message, dialog .view-message, .task-panel .view-message { margin: 0; }
 .location-fields, .location-input-row { display: grid; min-width: 0; gap: 0.5rem; }
-.location-fields .field :is(input, select) { min-height: 2.75rem; }
+.location-fields .field input { min-height: 2.75rem; }
 .location-input-row { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
 
 .location-browser {

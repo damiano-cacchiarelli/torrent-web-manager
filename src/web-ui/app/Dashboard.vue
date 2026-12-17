@@ -234,8 +234,6 @@ onUnmounted(() => {
               </select>
             </label>
             <div class="action-row">
-              <button type="button" class="app-button" data-view="Checking" :aria-pressed="status === 'Checking'"
-                      @click="status = status === 'Checking' ? '' : 'Checking'">{{ t("group.Checking") }}</button>
               <button type="button" class="app-button" id="clear-filters" :disabled="!hasFilters"
                       @click="clearFilters">{{ t("dashboard.clear") }}</button>
             </div>
