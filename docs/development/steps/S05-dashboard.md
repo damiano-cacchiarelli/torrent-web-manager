@@ -23,6 +23,7 @@ The approved redesign and its responsive layout are recorded in the interface gu
 - [x] Show distinct states for a genuinely empty instance, zero filter matches, initial load failure, and a failed refresh of previously loaded data.
 - [x] Keep torrent details accessible from a labeled link and preserve the active instance when navigating.
 - [x] Follow-up [#12](https://github.com/damiano-cacchiarelli/torrent-web-manager/issues/12): paginate filtered results, restore navigation state, and verify refresh and narrow layouts.
+- [x] Follow-up [#26](https://github.com/damiano-cacchiarelli/torrent-web-manager/issues/26). Give names the full row width on phones and group status with progress beneath them. Verify mixed results and touch navigation at 320px and 390px, plus the desktop table and inspector.
 
 ## Validation
 
@@ -42,8 +43,17 @@ Use a mixed list with repeated categories, uncategorized torrents, checking, que
 - **Follow-up** — Include known and unknown states when adding filters.
 - **Next action** — Retain these checks in the integrated S12 walkthrough.
 
+### Issue #26 implementation record
+
+- **Changed files** — `src/web-ui/app/Dashboard.vue` retains the table roles and provides break opportunities after dots and underscores. `src/web-ui/resources/css/index.css` places the full-width name and category above the status badge and progress at widths up to `40rem`. `tests/browser_preferences.py` checks the table semantics, long names and metadata placement on phones. The interface guide documents the responsive layout.
+- **Validation** — The Vite production build, all 25 Python unit tests, and the offline Chrome workflows passed. Browser checks at 320px and 390px covered short and long names, five states, horizontal overflow, keyboard focus, touch navigation, search, filters, pagination, and state restored after returning from details. Checked the switch at 640px and 641px and selected a torrent in the desktop inspector at 1440px. Captured light and dark screenshots with sample data for visual review.
+- **Next action** — Integrate the reviewed change into `develop` and publish the tested merge through the beta workflow. [PR #28](https://github.com/damiano-cacchiarelli/torrent-web-manager/pull/28) · [Release guide](../releases.md)
+
 ### Work history
 
+- 2026-12-17 — The requester approved the smartphone layout. Opened [PR #28](https://github.com/damiano-cacchiarelli/torrent-web-manager/pull/28) to integrate the change into `develop` for the next beta.
+- 2026-12-17 — Implemented and verified the responsive rows for issue #26. Captured the smartphone list and details and the desktop inspector for review.
+- 2026-12-17 — Started the smartphone layout follow-up on `feature/26-mobile-torrent-list`.
 - 2026-12-10 — Started pagination on the Vue dashboard from S16.
 - 2026-12-10 — Opened [PR #17](https://github.com/damiano-cacchiarelli/torrent-web-manager/pull/17) to integrate both follow-ups into `develop` for `v0.2.0-beta.3`.
 - 2026-12-10 — Added client-side pagination after filtering in `Dashboard.vue`. Dashboard links carry the filters and pagination through `dashboard-query.js` and `DetailsPage.vue`. The dashboard defaults to 20 results and accepts 50 or 100. The production build and the offline browser test with 125 torrents verified page boundaries, filter resets, refresh clamping, empty and no-match states, and a return from details at 320 pixels. Next action is to publish the combined beta with S04 after the container checks.

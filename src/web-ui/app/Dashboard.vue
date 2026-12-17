@@ -241,24 +241,35 @@ onUnmounted(() => {
             </div>
           </div>
         </div>
-        <table class="torrent-table" id="torrent-table" :aria-label="t('nav.torrents')" :hidden="!visibleTorrents.length">
-          <thead><tr><th scope="col">{{ t("dashboard.name") }}</th><th scope="col">{{ t("common.status") }}</th><th scope="col">{{ t("common.progress") }}</th></tr></thead>
-          <tbody>
-            <tr v-for="torrent in visibleTorrents" :key="torrent.hash" :data-hash="torrent.hash"
+        <!-- Keep table semantics when narrow screens display the rows as grids. -->
+        <table class="torrent-table" id="torrent-table" role="table" :aria-label="t('nav.torrents')" :hidden="!visibleTorrents.length">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th role="columnheader" scope="col">{{ t("dashboard.name") }}</th>
+              <th role="columnheader" scope="col">{{ t("common.status") }}</th>
+              <th role="columnheader" scope="col">{{ t("common.progress") }}</th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            <tr v-for="torrent in visibleTorrents" :key="torrent.hash" role="row" :data-hash="torrent.hash"
                 :data-selected="selected?.hash === torrent.hash ? '' : undefined" @click="selectTorrent($event, torrent)">
-              <td class="torrent-name-cell">
+              <td class="torrent-name-cell" role="cell">
                 <a class="torrent-link" :href="detailsHref(torrent)"
                    :aria-label="torrent.name" :aria-describedby="torrent.category ? 'category-' + torrent.hash : undefined"
                    :aria-current="selected?.hash === torrent.hash ? 'true' : undefined">
                   <span class="torrent-file-icon"><AppIcon name="file" /></span>
                   <span class="torrent-label">
-                    <span class="torrent-name">{{ torrent.name }}</span>
+                    <span class="torrent-name">
+                      <template v-for="(part, index) in torrent.name.split(/(?<=[._])/u)" :key="index">{{ part }}<wbr></template>
+                    </span>
                     <span v-if="torrent.category" :id="'category-' + torrent.hash" class="torrent-category">{{ torrent.category }}</span>
                   </span>
                 </a>
               </td>
-              <td><span class="torrent-state" :data-group="torrent.state_group">{{ torrentState(torrent.state) }}</span></td>
-              <td>
+              <td class="torrent-status-cell" role="cell">
+                <span class="torrent-state" :data-group="torrent.state_group">{{ torrentState(torrent.state) }}</span>
+              </td>
+              <td class="torrent-progress-cell" role="cell">
                 <div class="torrent-meter">
                   <progress :data-group="torrent.state_group" max="100" :value="Math.round(torrent.progress * 100)"
                             :aria-label="t('common.progressLabel')"></progress>
