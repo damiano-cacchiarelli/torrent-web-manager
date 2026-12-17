@@ -35,4 +35,11 @@ The tag workflow builds the Vue frontend, runs the Python and offline browser ch
 
 Wait for the tag workflow to complete and inspect the published image index. For example, run `docker buildx imagetools inspect ghcr.io/damiano-cacchiarelli/torrent-web-manager:0.2.0-beta.4` and confirm Linux AMD64 and ARM64 are present. Publish the corresponding GitHub release from that tag with the exact container reference and change summary. Mark a beta as a prerelease.
 
+Set the GitHub release title using the product name and the version from the Git tag.
+
+| Release type | Title format | Example |
+| --- | --- | --- |
+| Beta prerelease | `Torrent Web Manager <major>.<minor>.<patch> beta <number>` | `Torrent Web Manager 0.2.0 beta 4` |
+| Stable release | `Torrent Web Manager <major>.<minor>.<patch>` | `Torrent Web Manager 0.2.0` |
+
 Retry a failed publication job after a transient problem. A retry for an already published version reuses the image for that revision. Create a new tag for a different commit.
