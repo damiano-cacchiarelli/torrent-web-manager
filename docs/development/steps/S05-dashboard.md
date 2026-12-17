@@ -47,10 +47,11 @@ Use a mixed list with repeated categories, uncategorized torrents, checking, que
 
 - **Changed files** — `src/web-ui/app/Dashboard.vue` retains the table roles and provides break opportunities after dots and underscores. `src/web-ui/resources/css/index.css` places the full-width name and category above the status badge and progress at widths up to `40rem`. `tests/browser_preferences.py` checks the table semantics, long names and metadata placement on phones. The interface guide documents the responsive layout.
 - **Validation** — The Vite production build, all 25 Python unit tests, and the offline Chrome workflows passed. Browser checks at 320px and 390px covered short and long names, five states, horizontal overflow, keyboard focus, touch navigation, search, filters, pagination, and state restored after returning from details. Checked the switch at 640px and 641px and selected a torrent in the desktop inspector at 1440px. Captured light and dark screenshots with sample data for visual review.
-- **Next action** — Review the screenshots with the requester before integrating `feature/26-mobile-torrent-list` into `develop`.
+- **Next action** — Integrate the reviewed change into `develop` and publish the tested merge through the beta workflow. [PR #28](https://github.com/damiano-cacchiarelli/torrent-web-manager/pull/28) · [Release guide](../releases.md)
 
 ### Work history
 
+- 2026-12-17 — The requester approved the smartphone layout. Opened [PR #28](https://github.com/damiano-cacchiarelli/torrent-web-manager/pull/28) to integrate the change into `develop` for the next beta.
 - 2026-12-17 — Implemented and verified the responsive rows for issue #26. Captured the smartphone list and details and the desktop inspector for review.
 - 2026-12-17 — Started the smartphone layout follow-up on `feature/26-mobile-torrent-list`.
 - 2026-12-10 — Started pagination on the Vue dashboard from S16.
