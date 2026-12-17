@@ -1,7 +1,132 @@
 """Controlled browser responses for transitions too brief to reproduce reliably on disk."""
 import base64
+from pathlib import PurePosixPath
+from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect
+
+
+def location_browser(page, base):
+    torrent_hash = "e" * 40
+    data = dict(hash=torrent_hash, name="Folder browser", state="stoppedUP", state_group="Stopped",
+                save_path="/downloads", category="", progress=1, files=[])
+    directories = {
+        "/downloads": (["Library", "Empty"], []),
+        "/downloads/Library": (["disc"], ["cover.png"]),
+        "/downloads/Library/disc": ([], ["Track #1 with a long title " + "x" * 72 + ".flac"]),
+        "/downloads/Empty": ([], []),
+    }
+    writes = []
+    resource = "**/api/torrents/" + torrent_hash
+
+    def contents(route):
+        assert route.request.method == "GET"
+        query = parse_qs(urlsplit(route.request.url).query)
+        path = PurePosixPath(query["path"][0])
+        entry = directories.get(str(path))
+        if entry is None:
+            route.fulfill(status=404, json={"detail": "Directory does not exist."})
+            return
+        folders, files = entry
+        route.fulfill(json={
+            "path": str(path), "windows": False,
+            "parents": [{"name": parent.name or "/", "path": str(parent)} for parent in reversed(path.parents)],
+            "folders": [{"name": name, "path": str(path / name)} for name in folders],
+            "files": [{"name": name, "size": 20} for name in files] if query["include_files"] == ["true"] else [],
+        })
+
+    def confirm(route):
+        assert route.request.method == "POST"
+        writes.append(route.request.post_data_json)
+        data["save_path"] = writes[-1]["location"]
+        route.fulfill(json={"status": "ok", "outcome": "accepted", "path": data["save_path"]})
+
+    page.route("**/api/torrents?*", lambda route: route.fulfill(json=[data]))
+    page.route(resource + "?*", lambda route: route.fulfill(json=data))
+    page.route(resource + "/location/contents?*", contents)
+    page.route(resource + "/location?*", confirm)
+    page.emulate_media(reduced_motion="reduce")
+    opener = page.get_by_role("button", name="Change save location and recheck", exact=True)
+    proposal = page.get_by_label("New save path")
+    suggestions = page.get_by_role("combobox", name="Subfolders")
+    browse = page.get_by_role("button", name="Browse…")
+    dialog = page.get_by_role("dialog", name="Browse save locations")
+
+    page.goto(base + "/?id=" + torrent_hash)
+    opener.click()
+    expect(page.get_by_role("heading", name="Change save location and recheck")).to_be_visible()
+    expect(proposal).to_be_focused()
+    expect(suggestions.get_by_role("option", name="Library")).to_have_count(1)
+    suggestions.select_option(label="Library")
+    expect(proposal).to_have_value("/downloads/Library")
+    expect(suggestions.get_by_role("option", name="disc")).to_have_count(1)
+    expect(suggestions.get_by_role("option", name="cover.png")).to_have_count(0)
+    suggestions.select_option(label="disc")
+    expect(proposal).to_have_value("/downloads/Library/disc")
+    expect(suggestions.get_by_role("option", name="– Create a new folder –")).to_have_count(1)
+    suggestions.select_option("new")
+    expect(proposal).to_have_value("/downloads/Library/disc/")
+    page.keyboard.type("Draft")
+    expect(proposal).to_have_value("/downloads/Library/disc/Draft")
+    expect(page.get_by_text("Could not list this folder.", exact=False)).to_be_visible()
+    proposal.fill("/downloads")
+    expect(suggestions.get_by_role("option", name="Empty")).to_have_count(1)
+    browse.press("Enter")
+    expect(dialog.get_by_role("heading", level=2)).to_be_focused()
+    dialog.get_by_role("button", name="Library", exact=True).press("Enter")
+    expect(dialog.get_by_text("cover.png", exact=True)).to_be_visible()
+    expect(dialog.get_by_text("20 B", exact=True)).to_be_visible()
+    dialog.get_by_role("button", name="disc", exact=True).click()
+    expect(dialog.get_by_text("Track #1 with a long title", exact=False)).to_be_visible()
+    dialog.get_by_role("button", name="Library", exact=True).click()
+    expect(dialog.get_by_text("cover.png", exact=True)).to_be_visible()
+    dialog.get_by_role("button", name="Select this folder").click()
+    expect(dialog).to_be_hidden()
+    expect(proposal).to_have_value("/downloads/Library")
+    expect(browse).to_be_focused()
+    page.get_by_role("button", name="Cancel", exact=True).click()
+    expect(opener).to_be_focused()
+    assert not writes
+
+    page.set_viewport_size({"width": 375, "height": 720})
+    page.goto(base + "/torrent-details.html?id=" + torrent_hash)
+    opener.click()
+    page.evaluate("document.documentElement.style.fontSize = '125%'")
+    page.evaluate("document.documentElement.dataset.mode = 'dark'")
+    browse.click()
+    dialog.get_by_role("button", name="Library", exact=True).click()
+    dialog.get_by_role("button", name="disc", exact=True).click()
+    expect(dialog.get_by_text("Track #1 with a long title", exact=False)).to_be_visible()
+    assert dialog.evaluate("(el) => getComputedStyle(el).colorScheme") == "dark"
+    for width, height in [(375, 720), (720, 375), (320, 620)]:
+        page.set_viewport_size({"width": width, "height": height})
+        assert dialog.evaluate("(el) => el.scrollWidth <= el.clientWidth && el.offsetHeight <= innerHeight")
+        for name in ("Close", "/", "New folder", "Select this folder"):
+            bounds = dialog.get_by_role("button", name=name, exact=True).bounding_box()
+            assert bounds["height"] >= 44 and bounds["width"] >= 44
+    page.keyboard.press("Escape")
+    expect(dialog).to_be_hidden()
+    expect(browse).to_be_focused()
+    expect(proposal).to_have_value("/downloads")
+    browse.click()
+    dialog.get_by_role("button", name="Empty", exact=True).click()
+    expect(dialog.get_by_text("No files or folders visible.")).to_be_visible()
+    dialog.get_by_role("button", name="New folder", exact=True).click()
+    name = dialog.get_by_label("New folder name")
+    expect(name).to_be_focused()
+    name.fill("../outside")
+    name.press("Enter")
+    expect(dialog.get_by_text("Enter a valid name for a single folder.")).to_be_visible()
+    name.fill("New album")
+    dialog.get_by_role("button", name="Use new folder").click()
+    expect(proposal).to_have_value("/downloads/Empty/New album")
+    expect(page.get_by_text("qBittorrent creates this folder when you confirm the location change.")).to_be_visible()
+    expect(page.locator("[data-path]")).to_have_text("/downloads")
+    assert not writes
+    page.get_by_role("button", name="Confirm and recheck", exact=True).click()
+    expect(page.locator("[data-path]")).to_have_text("/downloads/Empty/New album")
+    assert writes == [{"current_path": "/downloads", "location": "/downloads/Empty/New album"}]
+    print("Issue #5: directory suggestions and read-only browsing verified in desktop and phone layouts", flush=True)
 
 
 def add_recovery(page, base):

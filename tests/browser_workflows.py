@@ -16,7 +16,7 @@ import yaml
 from playwright.sync_api import expect, sync_playwright
 
 from live_profile import disposable_client, fixture, free_port, until
-from browser_recovery import add_recovery, browser_recovery, selection_recovery, task_recovery
+from browser_recovery import add_recovery, browser_recovery, location_browser, selection_recovery, task_recovery
 from browser_preferences import check_appearance_and_navigation, check_language, check_mockup_alignment, check_pagination
 
 
@@ -250,15 +250,27 @@ def live_torrents(page, base, root, client):
 
     # Use a stopped torrent with missing data at its old location and complete data at its new location.
     target = root / "existing"
+    empty = root / "empty"
+    empty.mkdir(exist_ok=True)
     other, selected = fixture("Reuse", target)
-    client.torrents_add(torrent_files=other, save_path=str(root / "empty"), is_stopped=True,
+    client.torrents_add(torrent_files=other, save_path=str(empty), is_stopped=True,
                         content_layout="Original")
     until(lambda: client.torrents_info(torrent_hashes=selected) and
           client.torrents_info(torrent_hashes=selected)[0].state == "stoppedDL")
     page.goto(base + "/torrent-details.html?id=" + selected)
-    page.get_by_role("button", name="Reuse existing data").click()
-    page.get_by_label("Existing data directory").fill(str(target))
-    page.get_by_role("button", name="Use location and recheck").click()
+    page.get_by_role("button", name="Change save location and recheck", exact=True).click()
+    page.get_by_role("button", name="Browse…").click()
+    browser = page.get_by_role("dialog", name="Browse save locations")
+    browser.get_by_role("button", name=root.name, exact=True).click()
+    browser.get_by_role("button", name="existing", exact=True).click()
+    browser.get_by_role("button", name="Reuse", exact=True).click()
+    browser.get_by_role("button", name="disc", exact=True).click()
+    expect(browser.get_by_text("sample.txt", exact=True)).to_be_visible()
+    browser.get_by_role("button", name="existing", exact=True).click()
+    browser.get_by_role("button", name="Select this folder").click()
+    expect(page.get_by_label("New save path")).to_have_value(target.as_posix())
+    assert Path(client.torrents_info(torrent_hashes=selected)[0].save_path) == empty
+    page.get_by_role("button", name="Confirm and recheck", exact=True).click()
     until(lambda: Path(client.torrents_info(torrent_hashes=selected)[0].save_path) == target)
     until(lambda: client.torrents_info(torrent_hashes=selected)[0].state == "stoppedUP"
           and client.torrents_info(torrent_hashes=selected)[0].progress == 1)
@@ -304,6 +316,7 @@ def location_cases(base, root, client):
                                json={"current_path": before.save_path, "location": str(target)})
         assert result.ok, result.text
         until(lambda: Path(current().save_path) == target)
+        assert target.is_dir()
         if case == "partial":
             until(lambda: 0 < current().progress < 1 and current().state in {"stalledDL", "downloading"})
             assert not current().auto_tmm
@@ -400,7 +413,7 @@ def run_offline(browser_channel):
             for page in [recovery_page, task_page, selection_page, version_page]:
                 page.on("pageerror", lambda error: errors.append(str(error)))
             for check in [check_pagination, check_language, check_appearance_and_navigation, check_mockup_alignment,
-                          add_recovery]:
+                          add_recovery, location_browser]:
                 page = context.new_page()
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 check(page, base)

@@ -137,15 +137,45 @@ class LocationRequest(BaseModel):
     location: str = Field(min_length=1)
 
 
+def location_path_type(save_path):
+    return PureWindowsPath if save_path and PureWindowsPath(save_path).drive else PurePosixPath
+
+
+def absolute_location(path_type, target):
+    path = path_type(target)
+    if not path.is_absolute() or ".." in path.parts or any(ord(c) < 32 for c in target):
+        raise HTTPException(422, "Enter an absolute directory on the qBittorrent host.")
+    return path
+
+
+@router.get("/{torrent_hash}/location/contents")
+def location_contents(torrent_hash: TorrentHash, client_name: str, path: str, include_files: bool = False):
+    client = get_client(client_name)
+    torrent = lookup(client, torrent_hash)
+    path_type = location_path_type(torrent.save_path)
+    directory = absolute_location(path_type, path.strip())
+    entries = client.list_directory(directory, include_files=include_files)
+    folders, files = [], []
+    for entry in sorted(entries, key=lambda item: (item.name.casefold(), item.name)):
+        if path_type(entry.name).parts != (entry.name,) or entry.name == "..":
+            continue
+        if entry.kind == "folder":
+            folders.append({"name": entry.name, "path": (directory / entry.name).as_posix()})
+        elif include_files:
+            files.append({"name": entry.name, "size": entry.size})
+    parents = [{"name": parent.name or parent.as_posix(), "path": parent.as_posix()}
+               for parent in reversed(directory.parents)]
+    return {"path": directory.as_posix(), "windows": path_type is PureWindowsPath,
+            "parents": parents, "folders": folders, "files": files}
+
+
 @router.post("/{torrent_hash}/location")
 def change_location(torrent_hash: TorrentHash, client_name: str, change: LocationRequest):
     client = get_client(client_name)
     torrent = lookup(client, torrent_hash)
-    path_type = PureWindowsPath if PureWindowsPath(torrent.save_path).drive else PurePosixPath
+    path_type = location_path_type(torrent.save_path)
     target = change.location.strip()
-    path = path_type(target)
-    if not path.is_absolute() or ".." in path.parts or any(ord(c) < 32 for c in target):
-        raise HTTPException(422, "Enter an absolute directory on the qBittorrent host.")
+    path = absolute_location(path_type, target)
     if path_type(change.current_path) != path_type(torrent.save_path):
         raise HTTPException(409, "The save path changed. Refresh and confirm the current location.")
     if torrent.state_group in {"Checking", "Moving"} or torrent.state == "queuedForChecking":
