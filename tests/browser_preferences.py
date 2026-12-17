@@ -241,12 +241,19 @@ def check_appearance_and_navigation(page, base):
 
 def check_mockup_alignment(page, base):
     torrents = mock_torrents(page)
+    sample_names = [
+        "OpenArchive.Documentary.Collection.2026.S01E07.2160p.WEB-DL",
+        "OpenArchive.Documentary.Collection.2026.S01E08.2160p.WEB-DL",
+        "BotanicalAtlasInternationalEditionSupplementaryReferenceImagesVolume014",
+        "Fedora 44",
+        "Open Maps 2026",
+    ]
     sample_states = [
         ("downloading", "Downloading"), ("uploading", "Seeding"),
         ("checkingDL", "Checking"), ("error", "Error"), ("queuedUP", "Queued"),
     ]
-    for torrent, (state, group) in zip(torrents, sample_states):
-        torrent.update(state=state, state_group=group, category="Library", progress=0.64)
+    for torrent, name, (state, group) in zip(torrents, sample_names, sample_states):
+        torrent.update(name=name, state=state, state_group=group, category="Library", progress=0.64)
 
     page.set_viewport_size({"width": 1440, "height": 900})
     page.goto(base)
@@ -293,17 +300,34 @@ def check_mockup_alignment(page, base):
     page.goto(base)
     for width in [320, 390]:
         page.set_viewport_size({"width": width, "height": 850})
-        progress = table.get_by_role("columnheader", name="Progresso")
-        assert progress.evaluate("""element => {
+        expect(table.get_by_role("columnheader", name="Progresso")).to_have_count(1)
+        expect(inspector).to_be_hidden()
+        for name, (_, group) in zip(sample_names, sample_states):
+            row = table.get_by_role("row").filter(has=page.get_by_role("link", name=name, exact=True))
+            expect(row.get_by_role("cell")).to_have_count(3)
+            expect(row.locator(".torrent-name")).to_have_text(name)
+            expect(row.locator(".torrent-state")).to_have_attribute("data-group", group)
+            expect(row.get_by_role("progressbar", name="Avanzamento del torrent")).to_be_visible()
+            expect(row.get_by_text("64%", exact=True)).to_be_visible()
+            assert row.evaluate("""element => {
+                const row = element.getBoundingClientRect();
+                const link = element.querySelector('.torrent-link').getBoundingClientRect();
+                const name = element.querySelector('.torrent-name');
+                const badge = element.querySelector('.torrent-state').getBoundingClientRect();
+                const bar = element.querySelector('progress').getBoundingClientRect();
+                return link.width === row.width && link.height >= 44 &&
+                    [...name.getClientRects()].every(rect => rect.right <= link.right) &&
+                    badge.top >= link.bottom && bar.top >= link.bottom &&
+                    badge.right < bar.left && bar.right <= row.right && bar.width > 0;
+            }"""), f"Torrent name or status and progress layout at {width}px: {name}"
+        assert table.locator("tbody tr").first.locator(".torrent-name").evaluate("""element => {
+            const episode = [...element.childNodes].find(node => node.textContent === 'S01E07.');
+            if (!episode) return false;
             const range = document.createRange();
-            range.selectNodeContents(element);
-            const rects = [...range.getClientRects()].filter(rect => rect.width > 0);
-            const cell = element.getBoundingClientRect();
-            return rects.length > 0 && rects.every(rect =>
-                rect.top === rects[0].top && rect.left >= cell.left && rect.right <= cell.right
-            );
-        }"""), f"Progress heading does not fit at {width}px"
-        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            range.selectNodeContents(episode);
+            return range.getClientRects().length === 1;
+        }"""), f"Episode number wraps at {width}px"
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"Overflow at {width}px"
     page.goto(base + "/settings.html")
     page.get_by_role("combobox", name="Lingua").select_option("en")
-    print("S20: matching status and progress colors, dashboard icons, tinted details and mobile readability", flush=True)
+    print("S20 and issue #26: desktop inspector and colors, full-width names at 320px and 390px", flush=True)

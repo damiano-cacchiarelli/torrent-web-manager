@@ -67,7 +67,9 @@ Keep torrent names as real links to `torrent-details.html?id=…`. On wide scree
 
 ### Torrent list
 
-Place **Refresh** and **Add torrent** by the page title with a labeled icon and show the last successful refresh time nearby. Place the status shortcuts above the list with icons on desktop and compact counts on mobile. Keep the name search visible, with category and status under a labeled **Filters** disclosure that shows the number of active filters. Place pagination below the results and preserve the supported page sizes of 20, 50, and 100. Use a semantic table with **Name**, **Status**, and **Progress** on both layouts. Put the category underneath the name and allow long names to wrap.
+Place **Refresh** and **Add torrent** by the page title with a labeled icon and show the last successful refresh time nearby. Place the status shortcuts above the list with icons on desktop and compact counts on mobile. Keep the name search visible, with category and status under a labeled **Filters** disclosure that shows the number of active filters. Place pagination below the results and preserve the supported page sizes of 20, 50, and 100.
+
+Use a semantic table with **Name**, **Status**, and **Progress** columns. At widths up to `40rem` (`640px` at the default font size), give the linked name and category the full row width. Place the status badge beside the progress bar and percentage underneath. Keep the column labels available to assistive technology. Allow the full name to wrap on both layouts, preferring breaks after dots and underscores on phones.
 
 When the inspector is visible, mark its selected row with `--app-hover`, an inset blue bar, and `aria-current` on the link. Keep the focus outline visible independently of selection. Pair a native progress bar with a percentage and an accessible label. Use the data returned by the active torrent client and the normalized state groups from S03. Keep the existing errors, checking, and seeding views available. [API contracts S03](steps/S03-api-contracts.md)
 

@@ -356,6 +356,7 @@ a:hover {
 }
 
 .torrent-label { min-width: 0; }
+.torrent-name wbr { display: none; }
 
 .torrent-file-icon, .status-icon {
     display: grid;
@@ -820,18 +821,45 @@ button.task-check:hover .task-check-mark { border-color: var(--app-accent); back
     .field :is(input, select, textarea) { font-size: 1rem; }
 }
 
+@media (max-width: 40rem) {
+    .torrent-table, .torrent-table tbody { display: block; }
+
+    /* The column labels remain available to assistive technology. */
+    .torrent-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .torrent-table tbody tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 44%;
+        align-items: center;
+        column-gap: 0.75rem;
+        padding-block-end: 0.625rem;
+        border-block-end: 1px solid var(--app-border);
+    }
+
+    .torrent-table tbody tr:last-child { border-block-end: 0; }
+    .torrent-table tbody tr:active { background: var(--app-hover); }
+    .torrent-table td { display: block; padding: 0; border: 0; }
+    .torrent-name-cell { grid-column: 1 / -1; }
+    .torrent-table .torrent-status-cell { padding-inline-start: 0.75rem; }
+    .torrent-table .torrent-progress-cell { padding-inline-end: 0.75rem; }
+    .torrent-link { min-height: 44px; padding-block: 0.5rem 0.375rem; }
+    .torrent-name wbr { display: inline; }
+    .torrent-meter { grid-template-columns: minmax(0, 1fr) minmax(2.5em, max-content); }
+    .torrent-meter span { text-align: end; }
+}
+
 @media (max-width: 31rem) {
     .app-header-content { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
     .app-version { max-width: 5.5rem; }
-    .torrent-table th:nth-child(2) { width: 6.5rem; }
-    .torrent-table th:nth-child(3) { width: 5rem; white-space: nowrap; }
-    .torrent-table :is(th, td) { padding-inline: 0.5rem; }
-    .torrent-link { padding-inline: 0.5rem; }
-    .torrent-state { padding-inline: 0.25rem; font-size: 0.6875rem; }
-    .torrent-state::before { display: none; }
-    .torrent-meter { grid-template-columns: minmax(0, 1fr); justify-items: end; gap: 0.2rem; }
-    .torrent-meter progress { max-width: 2.7rem; }
-    .torrent-meter span { grid-row: 1; }
+    .detail-state-row .torrent-state { padding-inline: 0.25rem; font-size: 0.6875rem; }
+    .detail-state-row .torrent-state::before { display: none; }
     .task-fields { grid-template-columns: minmax(0, 1fr); }
     .task-fields-create { grid-template-columns: minmax(0, 1fr) auto; }
     .task-fields-create > .field:first-child { grid-column: 1 / -1; }
