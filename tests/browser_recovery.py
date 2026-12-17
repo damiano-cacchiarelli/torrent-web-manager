@@ -138,6 +138,99 @@ def location_browser(page, base):
     print("Issue #27: read-only browsing, typed paths, and explicit confirmation in both details views", flush=True)
 
 
+def transfer_controls(page, base):
+    first, second = "1" * 40, "2" * 40
+    torrents = {
+        key: dict(hash=key, name=name, state="uploading", state_group="Seeding", progress=1,
+                  category="", save_path="/downloads", files=[])
+        for key, name in [(first, "Archive <sample>"), (second, "Archive second")]
+    }
+    writes = []
+    replies = [409, 200, 503, 200, 200]
+
+    def detail(route):
+        path = urlsplit(route.request.url).path.split("/")
+        if route.request.method == "GET":
+            data = torrents.get(path[-1])
+            if data:
+                route.fulfill(json=data)
+            else:
+                route.fulfill(status=404, json={"detail": "Torrent no longer exists on this instance."})
+            return
+        torrent_hash, action = path[-2:]
+        writes.append((torrent_hash, action))
+        status = replies.pop(0)
+        if status != 200:
+            route.fulfill(status=status, json={"detail": "Client rejected the stop." if status == 409 else "Client unavailable."})
+            return
+        if action == "stop":
+            torrents[torrent_hash].update(state="pausedUP", state_group="Stopped")
+        else:
+            assert action == "remove"
+            torrents.pop(torrent_hash)
+        route.fulfill(json={"status": "ok", "outcome": "confirmed"})
+
+    page.route("**/api/torrents?*", lambda route: route.fulfill(json=list(torrents.values())))
+    page.route("**/api/torrents/**", detail)
+    page.goto(base + "/?q=Archive&id=" + first)
+    stop = page.get_by_role("button", name="Stop", exact=True)
+    opener = page.get_by_role("button", name="Remove torrent", exact=True)
+    dialog = page.get_by_role("dialog", name="Remove torrent?")
+    confirm = dialog.get_by_role("button", name="Remove torrent", exact=True)
+    notice = page.locator("[data-operation]")
+    first_row = page.locator(f'[data-hash="{first}"]')
+
+    stop.click()
+    expect(notice).to_have_text("Client rejected the stop.")
+    expect(first_row.locator(".torrent-state")).to_have_attribute("data-group", "Seeding")
+    stop.click()
+    expect(first_row.locator(".torrent-state")).to_have_attribute("data-group", "Stopped")
+    expect(notice).to_have_text("Torrent stopped.")
+    expect(stop).to_be_disabled()
+
+    opener.press("Enter")
+    expect(dialog.get_by_text("“Archive <sample>” will be removed", exact=False)).to_be_visible()
+    expect(dialog.get_by_text("Downloaded files will stay on disk.", exact=False)).to_be_visible()
+    expect(dialog.get_by_role("button", name="Cancel")).to_be_focused()
+    page.keyboard.press("Tab")
+    expect(confirm).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(dialog).to_be_hidden()
+    expect(opener).to_be_focused()
+    assert writes == [(first, "stop")] * 2
+
+    opener.click()
+    confirm.click()
+    expect(notice).to_have_text("Client unavailable.")
+    expect(first_row).to_be_visible()
+    expect(opener).to_be_focused()
+    opener.click()
+    confirm.click()
+    expect(first_row).to_have_count(0)
+    expect(page.get_by_role("heading", name="Archive second")).to_be_visible()
+    expect(page.get_by_role("heading", name="Torrent list", exact=True)).to_be_focused()
+    expect(page.get_by_text("Its downloaded files were kept.", exact=False)).to_be_visible()
+
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.get_by_role("link", name="Archive second", exact=True).click()
+    page.emulate_media(reduced_motion="reduce")
+    page.evaluate("document.documentElement.style.fontSize = '125%'")
+    page.evaluate("document.documentElement.dataset.mode = 'dark'")
+    opener.click()
+    expect(dialog.get_by_text("Archive second", exact=False)).to_be_visible()
+    for width, height in [(390, 844), (375, 640), (320, 620), (640, 375)]:
+        page.set_viewport_size({"width": width, "height": height})
+        assert dialog.evaluate("(el) => el.scrollWidth <= el.clientWidth && el.offsetHeight <= innerHeight")
+        for button in (dialog.get_by_role("button", name="Cancel"), confirm):
+            bounds = button.bounding_box()
+            assert bounds["height"] >= 44 and bounds["width"] >= 44
+    confirm.click()
+    expect(page).to_have_url(base + "/?q=Archive")
+    expect(page.get_by_text("No torrents to display.")).to_be_visible()
+    assert writes == [(first, "stop")] * 2 + [(first, "remove")] * 2 + [(second, "remove")]
+    print("Issue #2: rejection, outage, keyboard cancellation, stop, and removal in both layouts", flush=True)
+
+
 def add_recovery(page, base):
     page.set_viewport_size({"width": 320, "height": 740})
     torrent_hash = "ab" * 20

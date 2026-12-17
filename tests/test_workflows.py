@@ -119,6 +119,54 @@ class TorrentTests(unittest.TestCase):
         self.assertEqual(self.api.post(self.endpoint + "/recheck", params=Q).status_code, 409)
         self.assertEqual(state_group("alien"), "Other")
 
+    @patch("src.api.torrents.time.sleep")
+    def test_stop_confirms_paused_and_stopped_states(self, wait):
+        running = Torrent(HASH, "Album", 1, "uploading")
+        for state in ("pausedUP", "stoppedUP"):
+            with self.subTest(state=state):
+                self.client.stop.reset_mock()
+                paused = Torrent(HASH, "Album", 1, state)
+                self.client.get_torrent.side_effect = [running, running, paused, paused]
+                url = self.endpoint + "/stop"
+                self.assertEqual(self.api.post(url, params=Q).json()["outcome"], "confirmed")
+                self.assertEqual(self.api.post(url, params=Q).json()["outcome"], "confirmed")
+                self.client.stop.assert_called_once_with(HASH)
+        wait.assert_called_with(0.25)
+
+    @patch("src.api.torrents.time.sleep")
+    def test_transfer_remains_pending_until_read_back(self, _wait):
+        self.client.get_torrent.return_value = Torrent(HASH, "Album", 1, "uploading")
+        for action in ("stop", "remove"):
+            with self.subTest(action=action):
+                self.assertEqual(self.api.post(self.endpoint + "/" + action, params=Q).json(),
+                                 {"status": "pending", "outcome": "pending"})
+                getattr(self.client, action).assert_called_once_with(HASH)
+
+    def test_remove_targets_one_hash_and_preserves_files(self):
+        self.client.get_torrent.side_effect = [self.torrent, None]
+        result = self.api.post(self.endpoint + "/remove", params=Q)
+        self.assertEqual(result.json()["outcome"], "confirmed")
+        self.assertEqual(self.client.get_torrent.call_count, 2)
+        self.client.remove.assert_called_once_with(HASH)
+        adapter = object.__new__(QBittorrentClient)
+        adapter.client = Mock()
+        adapter.remove(HASH)
+        adapter.client.torrents_delete.assert_called_once_with(torrent_hashes=HASH, delete_files=False)
+
+    def test_transfer_rejections_and_missing_torrents(self):
+        self.client.get_torrent.return_value = Torrent(HASH, "Album", 1, "uploading")
+        for action, error, status in [("stop", qbittorrentapi.HTTP409Error(), 409),
+                                      ("remove", qbittorrentapi.APIConnectionError(), 503)]:
+            mutation = getattr(self.client, action)
+            mutation.side_effect = error
+            self.assertEqual(self.api.post(self.endpoint + "/" + action, params=Q).status_code, status)
+            mutation.assert_called_once_with(HASH)
+        self.client.get_torrent.return_value = None
+        for action in ("stop", "remove"):
+            self.assertEqual(self.api.post(self.endpoint + "/" + action, params=Q).status_code, 404)
+            self.assertEqual(self.api.post("/api/torrents/all/" + action, params=Q).status_code, 422)
+            getattr(self.client, action).assert_called_once_with(HASH)
+
     def test_rename_preconditions(self):
         url = self.endpoint + "/rename"
         change = dict(kind="file", old_path="Album/disc/one", file_index=4, new_name="new")

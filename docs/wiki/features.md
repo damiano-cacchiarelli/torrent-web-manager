@@ -10,6 +10,8 @@ An administrator can configure one qBittorrent instance. The dashboard uses that
 
 Users can see each torrent's name, status, category, and progress. They can search by name, combine category and status filters, and open views for torrents with errors, torrents being checked, and torrents that are seeding. They can browse the matching results in pages of 20, 50, or 100. [UC-02 Browse torrents](use-cases.md#uc-02-browse-torrents)
 
+In torrent details, users can stop a transfer or confirm removal from qBittorrent while keeping the downloaded files.
+
 ## F-03 Torrent addition
 
 Users can submit a magnet link or URL and see the outcome of the add request. [UC-03 Add a torrent](use-cases.md#uc-03-add-a-torrent)

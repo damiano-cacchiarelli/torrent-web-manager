@@ -48,6 +48,7 @@ The tracker stores the dependency graph and live statuses. The sequence below su
 | [S20](steps/S20-ui-mockup-polish.md) | Visual alignment with the approved mockup | Refine the deployed dashboard, inspector, and supporting pages based on desktop and mobile review. |
 | [S21](steps/S21-settings-language.md) | Language preference in Settings | Move the selector beside Appearance and verify that the saved choice applies throughout the app. |
 | [S22](steps/S22-save-location-browser.md) | Save location editor and folder browser | Help users inspect qBittorrent directories and select or propose a save path before rechecking. |
+| [S23](steps/S23-torrent-management.md) | Stop and remove torrents | Let users manage existing torrents from details and preserve downloaded data when removing them. |
 
 S10 can begin after S03. S05, S06, S07, and S08 can progress after S04, subject to the dependencies in the tracker. S09 follows S07 to reuse observable integrity checking. It can also reuse client path handling from S08 when available. Integrate and verify each completed step before dependent work proceeds.
 
@@ -56,7 +57,7 @@ S10 can begin after S03. S05, S06, S07, and S08 can progress after S04, subject 
 | Feature and use case | Actors | Primary implementation | Supporting work |
 | --- | --- | --- | --- |
 | F-01 / UC-01 connection | A-02, A-03 | S02 | S01, S03, S04, S12, S15 |
-| F-02 / UC-02 dashboard | A-01, A-03 | S05 | S03, S04, S12 |
+| F-02 / UC-02 dashboard | A-01, A-03 | S05 | S03, S04, S12, S23 |
 | F-03 / UC-03 addition | A-01, A-03 | S06 | S01, S03, S04, S12 |
 | F-04 / UC-04 renaming | A-01, A-03 | S08 | S01, S03, S04, S12 |
 | F-05 / UC-05 reseeding | A-01, A-03 | S09 | S01, S03, S07, S12, S22 |

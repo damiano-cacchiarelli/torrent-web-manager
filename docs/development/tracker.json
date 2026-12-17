@@ -309,6 +309,20 @@
       "started_on": "2026-12-17",
       "completed_on": "2026-12-17",
       "blocking_reason": null
+    },
+    {
+      "id": "S23",
+      "title": "Stop and remove torrents from details",
+      "path": "steps/S23-torrent-management.md",
+      "status": "done",
+      "depends_on": ["S03", "S05", "S06", "S19"],
+      "feature_ids": ["F-02"],
+      "use_case_ids": ["UC-02", "UC-03"],
+      "decision_ids": ["D-05", "D-07"],
+      "owner": "Codex",
+      "started_on": "2026-12-17",
+      "completed_on": "2026-12-17",
+      "blocking_reason": null
     }
   ]
 }

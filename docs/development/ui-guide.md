@@ -77,6 +77,8 @@ When the inspector is visible, mark its selected row with `--app-hover`, an inse
 
 Use the same component for the inspector and the dedicated page. Give the name a tinted header and wrap long titles. Place the state badge and percentage above a full-width progress bar in the selected state's color. Show the category and save path below, with the path in a shaded block that can wrap. Keep **Open page** in the inspector header and place **Recheck**, file and folder renaming, and reseeding with the selected torrent and its related data. Under **Files**, show a count and rows with the file name and a right-aligned percentage. [Shared detail component](../../src/web-ui/app/components/TorrentDetails.vue) · [Dedicated detail page](../../src/web-ui/torrent-details.html)
 
+Place **Stop** and **Remove torrent** with the other torrent actions. In the removal dialog, show the torrent name and explain that downloaded files stay on disk. Set initial focus to **Cancel** and use the error color for the destructive confirmation button. Closing the confirmation returns focus to the opener when the torrent remains available. Confirmed removal returns focus to the list on desktop or navigates back to the filtered dashboard from the dedicated page.
+
 ### Media tasks
 
 Keep task creation above the task list with the title, category, and add action easy to reach. Place the optional description and magnet inputs in a disclosure. Place editing, completion, and deletion with the affected task. Show its category and status, and keep the description and magnet links available in its details or edit form. [Media task feature](../wiki/features.md#f-07-media-to-do-list)

@@ -18,7 +18,9 @@ const paths = {
   left: "m14 6-6 6 6 6",
   right: "m10 6 6 6-6 6",
   open: "M13 5h6v6m0-6-8 8m7 0v6H5V6h6",
-  check: "m6 12 4 4 8-8"
+  check: "m6 12 4 4 8-8",
+  stop: "M6 6h12v12H6z",
+  trash: "M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"
 };
 </script>
 

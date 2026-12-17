@@ -244,6 +244,13 @@ a:hover {
     text-decoration: underline;
 }
 
+.app-button-danger, .app-button-danger:hover {
+    border-color: var(--app-error);
+    background: var(--app-error);
+    color: var(--app-surface);
+}
+.app-button-danger:hover { text-decoration: underline; }
+
 .app-content {
     grid-area: 2 / 2 / 3 / 3;
     padding-block: 1.85rem 2.5rem;
@@ -663,6 +670,12 @@ dialog, .task-panel {
 dialog { width: min(28rem, calc(100% - 2rem)); }
 dialog::backdrop { background: rgb(15 25 39 / 55%); }
 dialog h2, .change-form h3 { margin: 0; font-size: 1.125rem; }
+.torrent-remove-dialog {
+    box-sizing: border-box;
+    max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overflow-wrap: anywhere;
+}
+.torrent-remove-dialog .view-message { font-size: 0.875rem; }
 .app-nav-drawer {
     position: fixed;
     inset: 0 0 0 auto;
@@ -686,7 +699,7 @@ dialog h2, .change-form h3 { margin: 0; font-size: 1.125rem; }
 }
 .app-nav-drawer a { color: var(--app-text); }
 .app-nav-drawer a:is([aria-current], :hover) { color: var(--app-accent); background: var(--app-hover); }
-body:has(.app-nav-drawer[open]) { overflow: hidden; }
+body:has(.app-nav-drawer[open], .torrent-remove-dialog[open]) { overflow: hidden; }
 dialog .action-row { justify-content: flex-end; }
 .change-form { margin-block: 1rem; padding: 0.875rem; border: 1px solid var(--app-border); border-radius: 6px; }
 .change-form code { overflow-wrap: anywhere; font-weight: normal; }
