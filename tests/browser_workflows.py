@@ -18,7 +18,8 @@ from playwright.sync_api import expect, sync_playwright
 from live_profile import disposable_client, fixture, free_port, until
 from browser_recovery import (add_recovery, browser_recovery, location_browser, selection_recovery,
                               task_recovery, transfer_controls)
-from browser_preferences import check_appearance_and_navigation, check_language, check_mockup_alignment, check_pagination
+from browser_preferences import (check_appearance_and_navigation, check_language, check_mockup_alignment,
+                                 check_pagination, check_torrent_statuses)
 
 
 @contextmanager
@@ -459,6 +460,10 @@ def run_offline(browser_channel):
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 check(page, base)
                 page.close()
+            with browser.new_context(has_touch=True) as touch_context:
+                status_page = touch_context.new_page()
+                status_page.on("pageerror", lambda error: errors.append(str(error)))
+                check_torrent_statuses(status_page, base)
             check_header_version(version_page, base)
             browser_recovery(recovery_page, base)
             selection_recovery(selection_page, base)

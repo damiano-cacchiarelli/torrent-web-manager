@@ -50,6 +50,7 @@ If a refresh fails, the dashboard reports the failure and retains the time of th
 **Acceptance criteria**
 
 - Combined search and filters display only matching torrents. Status views show torrents in the selected state.
+- The Completed status filter includes completed torrents that are seeding, stopped, queued, or checking. The Stopped filter includes both complete and incomplete stopped torrents. The list identifies complete stopped torrents, and the details show the specific client-reported activity.
 - Pagination applies after filtering. Changing filters or page size returns to page one. Returning from torrent details restores the filters, page size and current page.
 - A successful refresh updates the data and the timestamp.
 - Stop and removal failures display the reported error. The dashboard updates from qBittorrent and the removed torrent's details close after confirmed removal.

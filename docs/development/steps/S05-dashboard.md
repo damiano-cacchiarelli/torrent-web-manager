@@ -25,6 +25,8 @@ The approved redesign and its responsive layout are recorded in the interface gu
 - [x] Follow-up [#12](https://github.com/damiano-cacchiarelli/torrent-web-manager/issues/12): paginate filtered results, restore navigation state, and verify refresh and narrow layouts.
 - [x] Follow-up [#26](https://github.com/damiano-cacchiarelli/torrent-web-manager/issues/26). Give names the full row width on phones and group status with progress beneath them. Verify mixed results and touch navigation at 320px and 390px, plus the desktop table and inspector.
 - [x] Follow-up [#25](https://github.com/damiano-cacchiarelli/torrent-web-manager/issues/25). Remove the Checking shortcut from the Filters panel. Verify the Checking option in the status dropdown with mixed results on desktop and phones.
+- [x] Follow-up [#31](https://github.com/damiano-cacchiarelli/torrent-web-manager/issues/31). Verify the four quick views, add the approved Status options and icons, and distinguish torrent activity in the list and details.
+- [x] Verify desktop and mobile filtering, navigation, and status presentation in English and Italian, including legacy states and qBittorrent's completion semantics.
 
 ## Validation
 
@@ -50,8 +52,19 @@ Use a mixed list with repeated categories, uncategorized torrents, checking, que
 - **Validation** — The Vite production build, all 25 Python unit tests, and the offline Chrome workflows passed. Browser checks at 320px and 390px covered short and long names, five states, horizontal overflow, keyboard focus, touch navigation, search, filters, pagination, and state restored after returning from details. Checked the switch at 640px and 641px and selected a torrent in the desktop inspector at 1440px. Captured light and dark screenshots with sample data for visual review.
 - **Next action** — Integrate the reviewed change into `develop` and publish the tested merge through the beta workflow. [PR #28](https://github.com/damiano-cacchiarelli/torrent-web-manager/pull/28) · [Release guide](../releases.md)
 
+### Issue #31 implementation record
+
+- **Changed files** — `src/web-ui/app/Dashboard.vue`, `components/StatusFilter.vue`, and `torrent-status.js` define the eight status filters and synchronize quick views, query parameters, and pagination. The shared detail component, dictionaries, and stylesheet provide the localized activity labels and matching icons on both layouts.
+- **Decisions** — Completed uses the qBittorrent state, including legacy `pausedUP`. The app uses the raw state and normalized group already returned by the API. Status uses a select-only combobox to show icons, with a visible label, keyboard navigation, and touch selection. Legacy URL values for Moving and Other open the general list.
+- **Validation** — The Vite production build, all 29 Python tests, the offline Chrome suite, and the live workflow with a disposable qBittorrent 5.1.2 profile passed. The browser checks covered completion during checks, rounded percentages, legacy paused states, status transitions, keyboard and touch, and restoration from details. Reviewed the dashboard and details at 320px, 390px, and 1440px with synthetic torrents. Sampled status text and menu contrast was at least 5.86:1 across the two appearances.
+- **Next action** — After successful CI, integrate [PR #32](https://github.com/damiano-cacchiarelli/torrent-web-manager/pull/32) into `develop` and cut the beta from its verified merge. [Beta 11 milestone](https://github.com/damiano-cacchiarelli/torrent-web-manager/milestone/1) · [Release guide](../releases.md)
+
 ### Work history
 
+- 2026-12-18 — Assigned the beta 11 milestone to issue #31 and PR #32. The pull request container checks passed on revision `3d0f06e`.
+- 2026-12-18 — Opened [PR #32](https://github.com/damiano-cacchiarelli/torrent-web-manager/pull/32) from implementation commit `a44ef5f` for `v0.2.0-beta.11`.
+- 2026-12-18 — Implemented and locally verified the dashboard status review. The issue's completion and stopped filters matched the expected results across mixed API states.
+- 2026-12-18 — Started issue #31 on `feature/31-torrent-statuses`. The issue records the approved quick views, Status options, icons, and row and detail labels.
 - 2026-12-17 — The requester approved the screenshots for issue #25. The change is in commit `d503181` and is included in [PR #30](https://github.com/damiano-cacchiarelli/torrent-web-manager/pull/30) for `v0.2.0-beta.10`.
 - 2026-12-17 — Removed the Checking shortcut from `src/web-ui/app/Dashboard.vue`. `tests/browser_preferences.py` verified that Status → Checking shows only matching torrents among mixed states and that clearing the filter restores the list at 1440px, 390px, and 320px. The Vite production build, all 25 Python unit tests, and the offline Chrome suite passed. Captured desktop and phone screenshots with sample data.
 - 2026-12-17 — The requester approved the smartphone layout. Opened [PR #28](https://github.com/damiano-cacchiarelli/torrent-web-manager/pull/28) to integrate the change into `develop` for the next beta.

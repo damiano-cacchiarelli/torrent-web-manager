@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef, useId, watch } from "vue";
 import { activeInstance, getTorrent, torrentAction } from "../api.js";
 import { msg, t, torrentState } from "../i18n.js";
+import { torrentStatusIcon } from "../torrent-status.js";
 import AppIcon from "./AppIcon.vue";
 import SaveLocationFields from "./SaveLocationFields.vue";
 import StatusMessage from "./StatusMessage.vue";
@@ -357,7 +358,9 @@ defineExpose({ refreshIfIdle });
   <StatusMessage data-read v-bind="read" />
   <div v-if="torrent" class="detail-summary">
     <div class="detail-state-row">
-      <span class="torrent-state" :data-group="torrent.state_group">{{ torrentState(torrent.state) }}</span>
+      <span class="torrent-state" :data-group="torrent.state_group"><AppIcon :name="torrentStatusIcon(torrent)" />
+        <span>{{ torrentState(torrent.state) }}</span>
+      </span>
       <strong>{{ percent }}%</strong>
     </div>
     <progress class="detail-progress" :data-group="torrent.state_group" max="100" :value="percent"
