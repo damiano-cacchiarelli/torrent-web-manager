@@ -57,10 +57,11 @@ Use a mixed list with repeated categories, uncategorized torrents, checking, que
 - **Changed files** — `src/web-ui/app/Dashboard.vue`, `components/StatusFilter.vue`, and `torrent-status.js` define the eight status filters and synchronize quick views, query parameters, and pagination. The shared detail component, dictionaries, and stylesheet provide the localized activity labels and matching icons on both layouts.
 - **Decisions** — Completed uses the qBittorrent state, including legacy `pausedUP`. The app uses the raw state and normalized group already returned by the API. Status uses a select-only combobox to show icons, with a visible label, keyboard navigation, and touch selection. Legacy URL values for Moving and Other open the general list.
 - **Validation** — The Vite production build, all 29 Python tests, the offline Chrome suite, and the live workflow with a disposable qBittorrent 5.1.2 profile passed. The browser checks covered completion during checks, rounded percentages, legacy paused states, status transitions, keyboard and touch, and restoration from details. Reviewed the dashboard and details at 320px, 390px, and 1440px with synthetic torrents. Sampled status text and menu contrast was at least 5.86:1 across the two appearances.
-- **Next action** — Integrate through a pull request to `develop`, then cut the next beta from its verified merge. [Release guide](../releases.md)
+- **Next action** — Assign the beta 11 milestone to [PR #32](https://github.com/damiano-cacchiarelli/torrent-web-manager/pull/32). GitHub rejected milestone creation with HTTP 403 for the available Git credential. After milestone assignment and successful CI, integrate into `develop` and cut the beta from its verified merge. [Release guide](../releases.md)
 
 ### Work history
 
+- 2026-12-18 — Opened [PR #32](https://github.com/damiano-cacchiarelli/torrent-web-manager/pull/32) from implementation commit `a44ef5f` for `v0.2.0-beta.11`.
 - 2026-12-18 — Implemented and locally verified the dashboard status review. The issue's completion and stopped filters matched the expected results across mixed API states.
 - 2026-12-18 — Started issue #31 on `feature/31-torrent-statuses`. The issue records the approved quick views, Status options, icons, and row and detail labels.
 - 2026-12-17 — The requester approved the screenshots for issue #25. The change is in commit `d503181` and is included in [PR #30](https://github.com/damiano-cacchiarelli/torrent-web-manager/pull/30) for `v0.2.0-beta.10`.
