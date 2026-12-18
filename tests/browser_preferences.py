@@ -2,6 +2,20 @@
 from playwright.sync_api import expect
 
 
+def choose_status(page, label, *, touch=False):
+    trigger = page.locator("#status")
+    if touch:
+        trigger.tap()
+    else:
+        trigger.click()
+    option = page.get_by_role("listbox").get_by_role("option", name=label, exact=True)
+    if touch:
+        option.tap()
+    else:
+        option.click()
+    expect(trigger).to_have_text(label)
+
+
 def mock_torrents(page):
     torrents = [
         dict(hash=f"{index:040x}", name=f"Sample {index:03}", category="Library" if index > 50 else "",
@@ -46,7 +60,7 @@ def check_pagination(page, base):
 
     page.get_by_role("button", name="Filters", exact=True).click()
     page.locator("#category").select_option("name:Library")
-    page.locator("#status").select_option("Seeding")
+    choose_status(page, "Completed")
     following.click()
     expect(marker).to_have_text("Page 2 of 2")
     expect(following).to_be_disabled()
@@ -57,7 +71,7 @@ def check_pagination(page, base):
     expect(marker).to_have_text("Page 2 of 2")
     expect(sizes).to_have_value("50")
     expect(page.locator("#category")).to_have_value("name:Library")
-    expect(page.locator("#status")).to_have_value("Seeding")
+    expect(page.locator("#status")).to_have_text("Completed")
     previous.click()
     expect(rows.first).to_contain_text("Sample 051")
     following.click()
@@ -91,6 +105,113 @@ def check_pagination(page, base):
     expect(page.get_by_text("No torrents to display.")).to_be_visible()
     expect(pager).to_be_hidden()
     print("Issue #12: page sizes, bounds, filters, refresh clamping, empty states and mobile return verified", flush=True)
+
+
+def check_torrent_statuses(page, base):
+    states_by_group = {
+        "Seeding": ["uploading", "stalledUP", "forcedUP"],
+        "Downloading": ["downloading", "stalledDL", "forcedDL", "metaDL", "forcedMetaDL"],
+        "Stopped": ["stoppedUP", "pausedUP", "stoppedDL", "pausedDL"],
+        "Queued": ["queuedUP", "queuedDL"],
+        "Checking": ["checkingUP", "checkingDL", "checkingResumeData", "queuedForChecking"],
+        "Moving": ["moving"],
+        "Error": ["error", "missingFiles"],
+        "Other": ["allocating", "unknown", "futureState"],
+    }
+    cases = [(state, group) for group, states in states_by_group.items() for state in states]
+    torrents = mock_torrents(page)
+    del torrents[len(cases):]
+    for torrent, (state, group) in zip(torrents, cases):
+        torrent.update(name=state, state=state, state_group=group, category="Library",
+                       progress=0.25 if state == "checkingUP" else 0.999)
+
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.goto(base + "/?size=50")
+    quick = page.locator(".quick-views")
+    expect(quick.locator(".quick-view-label")).to_have_text(["All torrents", "Downloading", "Seeding", "Errors"])
+    expect(quick.locator("strong")).to_have_text([str(len(cases)), "5", "3", "2"])
+    rows = page.locator("#torrent-table tbody tr")
+    expect(rows).to_have_count(len(cases))
+    for name, label in [
+        ("stoppedUP", "Completed · Stopped"), ("pausedUP", "Completed · Stopped"),
+        ("stoppedDL", "Download stopped"), ("pausedDL", "Download stopped"),
+        ("stalledUP", "Seeding · Waiting"), ("uploading", "Seeding"), ("moving", "Moving"),
+        ("error", "Error"), ("missingFiles", "Missing files"), ("futureState", "Unknown status"),
+    ]:
+        row = rows.filter(has=page.get_by_role("link", name=name, exact=True))
+        expect(row.locator(".torrent-state")).to_have_text(label)
+        expect(row.locator(".torrent-state svg")).to_be_visible()
+    stopped_download = rows.filter(has=page.get_by_role("link", name="stoppedDL", exact=True))
+    expect(stopped_download.locator("progress")).to_have_attribute("value", "100")
+
+    page.get_by_role("button", name="Filters", exact=True).click()
+    trigger = page.get_by_role("combobox", name="Status", exact=True)
+    trigger.press("ArrowDown")
+    options = page.get_by_role("listbox").get_by_role("option")
+    expect(options).to_have_text(["All statuses", "Downloading", "Seeding", "Completed", "Stopped",
+                                 "Queued", "Checking", "Errors"])
+    expect(options.locator("svg")).to_have_count(8)
+    trigger.press("End")
+    expect(trigger).to_have_attribute("aria-activedescendant", "status-option-7")
+    trigger.press("Escape")
+    expect(trigger).to_be_focused()
+    expect(trigger).to_have_text("All statuses")
+    expect(options).to_have_count(0)
+    trigger.press("Enter")
+    trigger.press("c")
+    trigger.press("Enter")
+    expect(trigger).to_have_text("Completed")
+    expect(trigger.locator("svg").first).to_be_visible()
+    expect(rows.locator(".torrent-name")).to_have_text(
+        ["uploading", "stalledUP", "forcedUP", "stoppedUP", "pausedUP", "queuedUP", "checkingUP"])
+
+    inspector = page.locator(".workbench-inspector")
+    page.get_by_role("link", name="stoppedUP", exact=True).click()
+    expect(inspector.locator(".torrent-state")).to_have_text("Download complete · Torrent stopped")
+    choose_status(page, "Stopped")
+    expect(rows.locator(".torrent-name")).to_have_text(states_by_group["Stopped"])
+    page.get_by_role("link", name="pausedDL", exact=True).click()
+    expect(inspector.locator(".torrent-state")).to_have_text("Download incomplete · Torrent stopped")
+    choose_status(page, "Errors")
+    expect(quick.get_by_role("button", name="Errors")).to_have_attribute("aria-pressed", "true")
+    expect(rows.locator(".torrent-name")).to_have_text(states_by_group["Error"])
+    page.locator("#category").select_option("name:Library")
+    page.locator("#search").fill("forcedMetaDL")
+    expect(page.get_by_text("No torrents match these filters.")).to_be_visible()
+    quick.get_by_role("button", name="All torrents").click()
+    expect(trigger).to_have_text("All statuses")
+    expect(page.locator("#category")).to_have_value("name:Library")
+    expect(page.locator("#search")).to_have_value("forcedMetaDL")
+    expect(rows.locator(".torrent-name")).to_have_text(["forcedMetaDL"])
+    expect(inspector.locator(".torrent-state")).to_have_text("Forced metadata download")
+    expect(quick.locator("strong")).to_have_text([str(len(cases)), "5", "3", "2"])
+
+    page.evaluate("localStorage.setItem('torrent-web-manager.language', 'it')")
+    for width in [320, 390]:
+        page.set_viewport_size({"width": width, "height": 850})
+        page.goto(base + "/?size=50")
+        expect(quick.locator(".quick-view-label")).to_have_text(["Tutti i torrent", "In download", "In seeding", "Errori"])
+        page.get_by_role("button", name="Filtri", exact=True).tap()
+        trigger = page.get_by_role("combobox", name="Stato", exact=True)
+        trigger.tap()
+        expect(options).to_have_text(["Tutti gli stati", "In download", "In seeding", "Completati",
+                                     "Fermati", "In coda", "In verifica", "Errori"])
+        assert trigger.bounding_box()["height"] >= 44
+        assert options.first.bounding_box()["height"] >= 44
+        page.locator("#search").tap()
+        expect(options).to_have_count(0)
+        choose_status(page, "Completati", touch=True)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.get_by_role("link", name="pausedUP", exact=True).tap()
+        expect(page.locator(".torrent-state")).to_have_text("Download completato · Torrent fermo")
+        expect(page.locator(".torrent-state svg")).to_be_visible()
+        page.locator(".app-back").tap()
+        expect(trigger).to_have_text("Completati")
+        expect(page.locator("#page-size")).to_have_value("50")
+        expect(rows.locator(".torrent-state")).to_contain_text(
+            ["In seeding", "In seeding · In attesa", "In seeding", "Completato · Fermo",
+             "Completato · Fermo", "In coda", "In verifica"])
+    print("Issue #31: completion, legacy states, icons, quick views, and keyboard and touch filtering verified", flush=True)
 
 
 def check_language(page, base):
@@ -276,7 +397,7 @@ def check_mockup_alignment(page, base):
         page.get_by_role("button", name="Filters", exact=True).click()
         filters = page.locator("#torrent-filters")
         expect(filters.get_by_role("button", name="Checking", exact=True)).to_have_count(0)
-        filters.get_by_role("combobox", name="Status").select_option(label="Checking")
+        choose_status(page, "Checking")
         expect(rows).to_have_count(1)
         expect(rows.get_by_role("link", name=sample_names[2], exact=True)).to_be_visible()
         expect(rows.locator(".torrent-state")).to_have_attribute("data-group", "Checking")

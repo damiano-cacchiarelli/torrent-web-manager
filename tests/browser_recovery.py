@@ -183,8 +183,12 @@ def transfer_controls(page, base):
     stop.click()
     expect(notice).to_have_text("Client rejected the stop.")
     expect(first_row.locator(".torrent-state")).to_have_attribute("data-group", "Seeding")
+    expect(page.locator("#count-Seeding")).to_have_text("2")
     stop.click()
     expect(first_row.locator(".torrent-state")).to_have_attribute("data-group", "Stopped")
+    expect(first_row.locator(".torrent-state")).to_have_text("Completed · Stopped")
+    expect(page.locator(".workbench-inspector .torrent-state")).to_have_text("Download complete · Torrent stopped")
+    expect(page.locator("#count-Seeding")).to_have_text("1")
     expect(notice).to_have_text("Torrent stopped.")
     expect(stop).to_be_disabled()
 

@@ -58,7 +58,8 @@ export function renderMessage(message) {
 }
 
 export function torrentState(state) {
-  return t("state." + state, {}, state);
+  const rawState = state === "pausedUP" ? "stoppedUP" : state === "pausedDL" ? "stoppedDL" : state;
+  return t("state." + rawState, {}, t("state.unknown"));
 }
 
 const apiKeys = new Map(Object.entries(en)

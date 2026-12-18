@@ -2,25 +2,24 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { activeInstance, fetchTorrents } from "./api.js";
 import { dashboardKeys, dashboardParams } from "./dashboard-query.js";
-import { language, msg, t, torrentState } from "./i18n.js";
+import { language, msg, t } from "./i18n.js";
+import { matchesStatus, rowStatusLabel, statusByValue, torrentStatusIcon } from "./torrent-status.js";
 import AddTorrent from "./components/AddTorrent.vue";
 import AppHeader from "./components/AppHeader.vue";
 import AppIcon from "./components/AppIcon.vue";
+import StatusFilter from "./components/StatusFilter.vue";
 import StatusMessage from "./components/StatusMessage.vue";
 import TorrentDetails from "./components/TorrentDetails.vue";
 
-const groups = ["Error", "Checking", "Seeding", "Downloading", "Stopped", "Queued", "Moving", "Other"];
 const quickViews = [
-  { value: "", label: "dashboard.allTorrents", icon: "list" },
-  { value: "Downloading", label: "group.Downloading", icon: "download" },
-  { value: "Seeding", label: "group.Seeding", icon: "upload" },
-  { value: "Error", label: "dashboard.errors", icon: "warning" }
+  { ...statusByValue.get(""), label: "dashboard.allTorrents" },
+  ...["Downloading", "Seeding", "Error"].map(value => statusByValue.get(value)),
 ];
 const pageSizes = [20, 50, 100];
 const params = dashboardParams();
 const query = ref(params.get("q") || "");
 const category = ref(params.get("category") || "");
-const status = ref(groups.includes(params.get("status")) ? params.get("status") : "");
+const status = ref(statusByValue.has(params.get("status")) ? params.get("status") : "");
 const showFilters = ref(Boolean(category.value || status.value));
 const requestedPage = Number(params.get("page"));
 const page = ref(Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1);
@@ -50,7 +49,7 @@ const filteredTorrents = computed(() => {
   const search = query.value.trim().toLocaleLowerCase();
   return (torrents.value || []).filter(torrent => torrent.name.toLocaleLowerCase().includes(search)
     && (!category.value || category.value === (torrent.category ? "name:" + torrent.category : "none"))
-    && (!status.value || status.value === torrent.state_group));
+    && matchesStatus(torrent, status.value));
 });
 const totalPages = computed(() => Math.max(1, Math.ceil(filteredTorrents.value.length / size.value)));
 const visibleTorrents = computed(() => {
@@ -255,12 +254,7 @@ onUnmounted(() => {
                 <option v-for="name in categories" :key="name" :value="'name:' + name">{{ name }}</option>
               </select>
             </label>
-            <label class="field"><span id="status-label">{{ t("common.status") }}</span>
-              <select v-model="status" id="status" aria-labelledby="status-label">
-                <option value="">{{ t("dashboard.allStatuses") }}</option>
-                <option v-for="group in groups" :key="group" :value="group">{{ t("group." + group) }}</option>
-              </select>
-            </label>
+            <StatusFilter v-model="status" />
             <div class="action-row">
               <button type="button" class="app-button" id="clear-filters" :disabled="!hasFilters"
                       @click="clearFilters">{{ t("dashboard.clear") }}</button>
@@ -293,7 +287,9 @@ onUnmounted(() => {
                 </a>
               </td>
               <td class="torrent-status-cell" role="cell">
-                <span class="torrent-state" :data-group="torrent.state_group">{{ torrentState(torrent.state) }}</span>
+                <span class="torrent-state" :data-group="torrent.state_group"><AppIcon :name="torrentStatusIcon(torrent)" />
+                  <span>{{ t(rowStatusLabel(torrent)) }}</span>
+                </span>
               </td>
               <td class="torrent-progress-cell" role="cell">
                 <div class="torrent-meter">

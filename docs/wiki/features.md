@@ -8,7 +8,7 @@ An administrator can configure one qBittorrent instance. The dashboard uses that
 
 ## F-02 Torrent dashboard
 
-Users can see each torrent's name, status, category, and progress. They can search by name, combine category and status filters, and open views for torrents with errors, torrents being checked, and torrents that are seeding. They can browse the matching results in pages of 20, 50, or 100. [UC-02 Browse torrents](use-cases.md#uc-02-browse-torrents)
+Users can see each torrent's name, status, category, and progress. They can search by name, combine category and status filters, and open quick views for all torrents, downloads, seeding, and errors. The Status dropdown includes completed torrents, including those still seeding, queued for seeding, or undergoing a check. They can browse the matching results in pages of 20, 50, or 100. [UC-02 Browse torrents](use-cases.md#uc-02-browse-torrents)
 
 In torrent details, users can stop a transfer or confirm removal from qBittorrent while keeping the downloaded files.
 
