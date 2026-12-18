@@ -86,3 +86,9 @@ class BaseTorrentClient(ABC):
 
     @abstractmethod
     def recheck(self, torrent_hash: str): ...
+
+    @abstractmethod
+    def stop(self, torrent_hash: str): ...
+
+    @abstractmethod
+    def remove(self, torrent_hash: str): ...

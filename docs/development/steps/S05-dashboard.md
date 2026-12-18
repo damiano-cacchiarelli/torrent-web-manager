@@ -17,13 +17,14 @@ The approved redesign and its responsive layout are recorded in the interface gu
 ## Implementation tasks
 
 - [x] Present the torrent list and selected details side by side on wider screens. Keep the detail URL usable directly and as the primary route on phones.
-- [x] Add a name search field, category and status filters, and quick views for errors, checking, and seeding.
+- [x] Add a name search field, category and status filters, and quick views for downloading, seeding, and errors.
 - [x] Define predictable combined filtering using S03 state groups. Cover uncategorized torrents and unknown states.
 - [x] Add explicit refresh behavior and the last-success timestamp, preserving the current search and filter selection after refresh.
 - [x] Show distinct states for a genuinely empty instance, zero filter matches, initial load failure, and a failed refresh of previously loaded data.
 - [x] Keep torrent details accessible from a labeled link and preserve the active instance when navigating.
 - [x] Follow-up [#12](https://github.com/damiano-cacchiarelli/torrent-web-manager/issues/12): paginate filtered results, restore navigation state, and verify refresh and narrow layouts.
 - [x] Follow-up [#26](https://github.com/damiano-cacchiarelli/torrent-web-manager/issues/26). Give names the full row width on phones and group status with progress beneath them. Verify mixed results and touch navigation at 320px and 390px, plus the desktop table and inspector.
+- [x] Follow-up [#25](https://github.com/damiano-cacchiarelli/torrent-web-manager/issues/25). Remove the Checking shortcut from the Filters panel. Verify the Checking option in the status dropdown with mixed results on desktop and phones.
 
 ## Validation
 
@@ -51,6 +52,8 @@ Use a mixed list with repeated categories, uncategorized torrents, checking, que
 
 ### Work history
 
+- 2026-12-17 — The requester approved the screenshots for issue #25. The change is in commit `d503181` and is included in [PR #30](https://github.com/damiano-cacchiarelli/torrent-web-manager/pull/30) for `v0.2.0-beta.10`.
+- 2026-12-17 — Removed the Checking shortcut from `src/web-ui/app/Dashboard.vue`. `tests/browser_preferences.py` verified that Status → Checking shows only matching torrents among mixed states and that clearing the filter restores the list at 1440px, 390px, and 320px. The Vite production build, all 25 Python unit tests, and the offline Chrome suite passed. Captured desktop and phone screenshots with sample data.
 - 2026-12-17 — The requester approved the smartphone layout. Opened [PR #28](https://github.com/damiano-cacchiarelli/torrent-web-manager/pull/28) to integrate the change into `develop` for the next beta.
 - 2026-12-17 — Implemented and verified the responsive rows for issue #26. Captured the smartphone list and details and the desktop inspector for review.
 - 2026-12-17 — Started the smartphone layout follow-up on `feature/26-mobile-torrent-list`.

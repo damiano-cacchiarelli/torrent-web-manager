@@ -42,11 +42,17 @@ If the instance is unreachable or rejects authentication, the dashboard reports 
 
 If a refresh fails, the dashboard reports the failure and retains the time of the last successful refresh, when available.
 
+**Optional actions**
+
+- The user stops the selected torrent. It stays in the list and shows the state reported by qBittorrent.
+- The user opens the removal confirmation for the selected torrent. Cancel returns to the details. Confirm removes the torrent from the list and keeps downloaded files on disk.
+
 **Acceptance criteria**
 
 - Combined search and filters display only matching torrents. Status views show torrents in the selected state.
 - Pagination applies after filtering. Changing filters or page size returns to page one. Returning from torrent details restores the filters, page size and current page.
 - A successful refresh updates the data and the timestamp.
+- Stop and removal failures display the reported error. The dashboard updates from qBittorrent and the removed torrent's details close after confirmed removal.
 
 ## UC-03 Add a torrent
 

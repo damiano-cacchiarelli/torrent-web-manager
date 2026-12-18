@@ -59,6 +59,12 @@ class QBittorrentClient(BaseTorrentClient):
     def recheck(self, torrent_hash):
         self.client.torrents_recheck(torrent_hashes=torrent_hash)
 
+    def stop(self, torrent_hash):
+        self.client.torrents_stop(torrent_hashes=torrent_hash)
+
+    def remove(self, torrent_hash):
+        self.client.torrents_delete(torrent_hashes=torrent_hash, delete_files=False)
+
     def set_location(self, torrent_hash, path):
         self.client.torrents_set_location(location=path, torrent_hashes=torrent_hash)
 

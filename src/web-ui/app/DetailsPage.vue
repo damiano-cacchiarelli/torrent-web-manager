@@ -7,6 +7,10 @@ import { t } from "./i18n.js";
 const params = new URLSearchParams(location.search);
 const listParams = dashboardParams().toString();
 const torrentsHref = listParams ? "/?" + listParams : "/";
+
+function updateTransfer({ removed }) {
+  if (removed) location.replace(torrentsHref);
+}
 </script>
 
 <template>
@@ -15,7 +19,7 @@ const torrentsHref = listParams ? "/?" + listParams : "/";
     <a :href="torrentsHref" class="app-back">{{ t("details.back") }}</a>
     <div data-torrent-details>
       <TorrentDetails heading="h1" :hash="params.get('id') || undefined"
-                      :client-name="params.get('client_name') || undefined" />
+                      :client-name="params.get('client_name') || undefined" @transfer-change="updateTransfer" />
     </div>
   </main>
 </template>

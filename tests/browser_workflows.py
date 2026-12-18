@@ -16,7 +16,8 @@ import yaml
 from playwright.sync_api import expect, sync_playwright
 
 from live_profile import disposable_client, fixture, free_port, until
-from browser_recovery import add_recovery, browser_recovery, location_browser, selection_recovery, task_recovery
+from browser_recovery import (add_recovery, browser_recovery, location_browser, selection_recovery,
+                              task_recovery, transfer_controls)
 from browser_preferences import check_appearance_and_navigation, check_language, check_mockup_alignment, check_pagination
 
 
@@ -327,6 +328,45 @@ def location_cases(base, root, client):
     print("Location cases: rejected, partial, missing and incorrectly nested data; automatic and running state verified", flush=True)
 
 
+def live_transfer_controls(page, base, root, client):
+    for width, name in [(1200, "Removal desktop"), (390, "Removal mobile")]:
+        save_path = root / "removal"
+        source, torrent_hash = fixture(name, save_path, blocks=40)
+        sample = save_path / name / "disc" / "sample.txt"
+        contents = sample.read_bytes()
+        client.torrents_add(torrent_files=source, save_path=str(save_path), content_layout="Original",
+                            is_stopped=False, is_skip_checking=True)
+        until(lambda: any(t.progress == 1 and t.state in {"stalledUP", "uploading"}
+                          for t in client.torrents_info(torrent_hashes=torrent_hash)))
+        page.set_viewport_size({"width": width, "height": 850})
+        page.goto(base)
+        page.get_by_role("link", name=name, exact=True).click()
+        stop = page.get_by_role("button", name="Stop", exact=True)
+        stop.click()
+        expect(page.locator(".detail-state-row .torrent-state")).to_have_attribute("data-group", "Stopped")
+        if width == 1200:
+            row = page.locator(f'[data-hash="{torrent_hash}"]')
+            expect(row.locator(".torrent-state")).to_have_attribute("data-group", "Stopped")
+        opener = page.get_by_role("button", name="Remove torrent", exact=True)
+        opener.click()
+        dialog = page.get_by_role("dialog", name="Remove torrent?")
+        expect(dialog.get_by_text(name, exact=False)).to_be_visible()
+        dialog.get_by_role("button", name="Cancel", exact=True).click()
+        expect(opener).to_be_focused()
+        assert client.torrents_info(torrent_hashes=torrent_hash)[0].state == "stoppedUP"
+        opener.click()
+        dialog.get_by_role("button", name="Remove torrent", exact=True).click()
+        expect(dialog).to_be_hidden()
+        if width == 390:
+            expect(page).to_have_url(base + "/")
+            expect(page.get_by_role("link", name="Studio Album", exact=True)).to_be_visible()
+        expect(page.get_by_role("link", name=name, exact=True)).to_have_count(0)
+        assert not client.torrents_info(torrent_hashes=torrent_hash)
+        assert sample.read_bytes() == contents
+    page.set_viewport_size({"width": 1200, "height": 850})
+    print("Issue #2: real qBittorrent stop, cancelled and confirmed removal, and identical file bytes on desktop and phone", flush=True)
+
+
 def run(client_path, browser_channel):
     with disposable_client(client_path) as (root, client, qport, password), sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel=browser_channel)
@@ -338,6 +378,7 @@ def run(client_path, browser_channel):
         with service(root, qport, password, port) as base:
             assert requests.get(base + "/api/version", timeout=2).ok
             live_torrents(page, base, root, client)
+            live_transfer_controls(page, base, root, client)
             location_cases(base, root, client)
             saved_tasks(page, base)
             recovery_page = browser.new_page()
@@ -413,7 +454,7 @@ def run_offline(browser_channel):
             for page in [recovery_page, task_page, selection_page, version_page]:
                 page.on("pageerror", lambda error: errors.append(str(error)))
             for check in [check_pagination, check_language, check_appearance_and_navigation, check_mockup_alignment,
-                          add_recovery, location_browser]:
+                          add_recovery, location_browser, transfer_controls]:
                 page = context.new_page()
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 check(page, base)

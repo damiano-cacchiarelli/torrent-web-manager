@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef, useId, watch } from "vue";
 import { activeInstance, getTorrent, torrentAction } from "../api.js";
 import { msg, t, torrentState } from "../i18n.js";
 import AppIcon from "./AppIcon.vue";
@@ -13,6 +13,7 @@ const props = defineProps({
   href: String,
   heading: { type: String, default: "h2" },
 });
+const emit = defineEmits(["transfer-change"]);
 
 const current = shallowRef(null);
 const request = shallowRef(null);
@@ -26,6 +27,11 @@ const changeError = ref({});
 const input = ref(null);
 const locationFields = ref(null);
 const refreshButton = ref(null);
+const removeButton = ref(null);
+const removeDialog = ref(null);
+const removeHeading = ref(null);
+const removeHeadingId = useId();
+const removeDescriptionId = useId();
 const pending = reactive(new Set());
 const checks = reactive(new Map());
 let timer;
@@ -166,7 +172,13 @@ async function load() {
     fresh.value = false;
     read.value = { message: error.feedback ?? error.message, error: true };
     if (checks.has(selection.key)) notice.value = { message: msg("details.checkDisconnected") };
-    if (error.status === 404) remember(selection.key, null);
+    if (error.status === 404) {
+      remember(selection.key, null);
+      if (error.feedback?.key === "api.notFound") {
+        torrent.value = editor.value = null;
+        return null;
+      }
+    }
   } finally {
     if (request.value === controller) request.value = null;
   }
@@ -174,6 +186,7 @@ async function load() {
 
 watch([() => props.hash, () => props.clientName], ([hash, clientName]) => {
   stopReading();
+  if (removeDialog.value?.open) removeDialog.value.close();
   const key = hash && clientName ? JSON.stringify(["torrent-check", clientName, hash]) : undefined;
   current.value = hash ? reactive({ hash, clientName, key }) : null;
   torrent.value = editor.value = null;
@@ -202,6 +215,51 @@ async function closeEditor() {
   await nextTick();
   if (opener?.isConnected && !opener.disabled) opener.focus();
   else refreshButton.value?.focus();
+}
+
+function restoreRemoveFocus() {
+  if (document.activeElement !== document.body) return;
+  if (removeButton.value && !removeButton.value.disabled) removeButton.value.focus();
+  else refreshButton.value?.focus();
+}
+
+async function changeTransfer(action) {
+  if (suspended || actionDisabled.value) return;
+  const selection = current.value;
+  const { hash, clientName, key } = selection;
+  const name = torrent.value.name;
+  const removing = action === "remove";
+  stopReading();
+  fresh.value = false;
+  pending.add(key);
+  if (removing) removeHeading.value.focus();
+  notice.value = { message: msg(removing ? "details.requestRemove" : "details.requestStop") };
+  let result, failure;
+  try {
+    result = await torrentAction(hash, clientName, action);
+  } catch (error) {
+    failure = error;
+  } finally {
+    pending.delete(key);
+  }
+  const confirmed = result?.outcome === "confirmed";
+  if (confirmed) remember(key, null);
+  if (suspended) return;
+  const data = current.value === selection && !(removing && confirmed) ? await load() : undefined;
+  if (suspended) return;
+  const removed = removing && !failure && (confirmed || data === null);
+  const stopped = data ? data.state_group === "Stopped" : confirmed;
+  const outcome = removing ? (removed ? "details.removed" : "details.removeUnconfirmed")
+    : (stopped ? "details.stopped" : "details.stopUnconfirmed");
+  const feedback = failure ? { message: failure.feedback ?? failure.message, error: true }
+    : { message: msg(outcome, { name }) };
+  if (current.value === selection) {
+    if (removed) torrent.value = null;
+    notice.value = feedback;
+    if (removing && removeDialog.value.open) removeDialog.value.close();
+    if (!removing && document.activeElement === document.body) refreshButton.value?.focus();
+  }
+  emit("transfer-change", { hash, clientName, removed, feedback });
 }
 
 async function mutate(action, body) {
@@ -317,8 +375,29 @@ defineExpose({ refreshIfIdle });
     </button>
     <button class="app-button" data-location type="button" :disabled="actionDisabled || !torrent?.save_path"
             @click="edit({ kind: 'location', old_path: torrent.save_path }, $event.currentTarget)">{{ t("details.changeLocation") }}</button>
+    <button class="app-button" type="button" :disabled="actionDisabled || torrent?.state_group === 'Stopped'"
+            @click="changeTransfer('stop')"><AppIcon name="stop" />{{ t("details.stop") }}</button>
+    <button ref="removeButton" class="app-button" type="button" aria-haspopup="dialog" :disabled="actionDisabled"
+            @click="removeDialog.showModal()"><AppIcon name="trash" />{{ t("details.remove") }}</button>
   </div>
   <StatusMessage class="operation-message" data-operation v-bind="notice" />
+  <Teleport to="body">
+    <dialog ref="removeDialog" class="torrent-remove-dialog" :aria-labelledby="removeHeadingId"
+            :aria-describedby="removeDescriptionId" @close="restoreRemoveFocus" @cancel="actionBusy && $event.preventDefault()">
+      <form @submit.prevent="changeTransfer('remove')">
+        <h2 :id="removeHeadingId" ref="removeHeading" tabindex="-1">{{ t("details.removeTitle") }}</h2>
+        <p :id="removeDescriptionId" class="view-message">{{ t("details.removeDescription", { name: torrent?.name || name }) }}</p>
+        <StatusMessage :message="actionBusy ? msg('details.requestRemove') : ''" />
+        <div class="action-row">
+          <button class="app-button" type="button" autofocus :disabled="actionBusy"
+                  @click="removeDialog.close()">{{ t("common.cancel") }}</button>
+          <button class="app-button app-button-danger" type="submit" :disabled="actionDisabled">
+            <AppIcon name="trash" />{{ t("details.remove") }}
+          </button>
+        </div>
+      </form>
+    </dialog>
+  </Teleport>
   <form v-if="editor" class="change-form" novalidate @submit.prevent="submitChange">
     <h3>{{ t(moving ? "details.changeLocation" : editor.kind === "folder" ? "details.renameFolder" : "details.renameFile") }}</h3>
     <p v-if="moving" class="view-message">

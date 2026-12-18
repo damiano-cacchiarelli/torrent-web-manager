@@ -30,6 +30,8 @@ const selectedHash = ref(new URLSearchParams(location.search).get("id"));
 const desktopQuery = matchMedia("(width > 64rem)");
 const desktop = ref(desktopQuery.matches);
 const details = ref(null);
+const listHeading = ref(null);
+const transferFeedback = ref({});
 const instance = ref();
 const configuredInstance = ref();
 const torrents = ref(null);
@@ -158,6 +160,31 @@ async function refresh(expectedInstance) {
   }
 }
 
+async function updateTransfer({ hash, clientName, removed, feedback }) {
+  if (clientName !== instance.value) return;
+  const restoreFocus = removed && selected.value?.hash === hash;
+  if (removed) {
+    transferFeedback.value = feedback;
+    torrents.value = torrents.value.filter(torrent => torrent.hash !== hash);
+    page.value = Math.min(page.value, totalPages.value);
+    if (selectedHash.value === hash) {
+      selectedHash.value = null;
+      const url = new URL(location.href);
+      url.searchParams.delete("id");
+      history.replaceState(null, "", url);
+    }
+  }
+  const updating = refresh(clientName);
+  if (restoreFocus) {
+    await nextTick();
+    listHeading.value?.focus();
+  }
+  await updating;
+  if (!removed && instance.value === clientName) {
+    transferFeedback.value = selected.value?.hash !== hash ? feedback : {};
+  }
+}
+
 function updateDesktop(event) {
   desktop.value = event.matches;
 }
@@ -204,9 +231,10 @@ onUnmounted(() => {
     <div class="workbench" :data-inspector-open="selected ? '' : undefined">
       <section class="transfer-list" :aria-label="t('dashboard.list')">
         <header class="list-heading">
-          <h2>{{ t("dashboard.list") }}</h2>
+          <h2 ref="listHeading" tabindex="-1">{{ t("dashboard.list") }}</h2>
           <p v-if="lastRefresh" data-torrent-count class="result-count" role="status">{{ count }}</p>
         </header>
+        <StatusMessage class="list-message" v-bind="transferFeedback" />
         <div class="list-controls">
           <div class="filter-search">
             <label class="field">{{ t("dashboard.search") }}
@@ -234,8 +262,6 @@ onUnmounted(() => {
               </select>
             </label>
             <div class="action-row">
-              <button type="button" class="app-button" data-view="Checking" :aria-pressed="status === 'Checking'"
-                      @click="status = status === 'Checking' ? '' : 'Checking'">{{ t("group.Checking") }}</button>
               <button type="button" class="app-button" id="clear-filters" :disabled="!hasFilters"
                       @click="clearFilters">{{ t("dashboard.clear") }}</button>
             </div>
@@ -298,7 +324,8 @@ onUnmounted(() => {
       </section>
       <aside class="workbench-inspector" :aria-label="t('details.title')" data-torrent-details :hidden="!selected">
         <TorrentDetails ref="details" :hash="selected?.hash" :name="selected?.name"
-                        :href="selected ? detailsHref(selected) : undefined" :client-name="instance" />
+                        :href="selected ? detailsHref(selected) : undefined" :client-name="instance"
+                        @transfer-change="updateTransfer" />
       </aside>
     </div>
   </main>

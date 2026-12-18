@@ -90,6 +90,34 @@ def recheck_torrent(torrent_hash: TorrentHash, client_name: str):
     return request_check(client, lookup(client, torrent_hash))
 
 
+def confirm_transfer(client, torrent_hash, *, expected_group):
+    for attempt in range(12):
+        if attempt:
+            time.sleep(0.25)
+        torrent = client.get_torrent(torrent_hash, include_files=False)
+        if (torrent.state_group if torrent else None) == expected_group:
+            return {"status": "ok", "outcome": "confirmed"}
+    return {"status": "pending", "outcome": "pending"}
+
+
+@router.post("/{torrent_hash}/stop")
+def stop_torrent(torrent_hash: TorrentHash, client_name: str):
+    client = get_client(client_name)
+    torrent = lookup(client, torrent_hash)
+    if torrent.state_group == "Stopped":
+        return {"status": "ok", "outcome": "confirmed"}
+    client.stop(torrent.hash)
+    return confirm_transfer(client, torrent.hash, expected_group="Stopped")
+
+
+@router.post("/{torrent_hash}/remove")
+def remove_torrent(torrent_hash: TorrentHash, client_name: str):
+    client = get_client(client_name)
+    torrent = lookup(client, torrent_hash)
+    client.remove(torrent.hash)
+    return confirm_transfer(client, torrent.hash, expected_group=None)
+
+
 class RenameRequest(BaseModel):
     kind: Literal["file", "folder"]
     old_path: str = Field(min_length=1)

@@ -71,11 +71,13 @@ Place **Refresh** and **Add torrent** by the page title with a labeled icon and 
 
 Use a semantic table with **Name**, **Status**, and **Progress** columns. At widths up to `40rem` (`640px` at the default font size), give the linked name and category the full row width. Place the status badge beside the progress bar and percentage underneath. Keep the column labels available to assistive technology. Allow the full name to wrap on both layouts, preferring breaks after dots and underscores on phones.
 
-When the inspector is visible, mark its selected row with `--app-hover`, an inset blue bar, and `aria-current` on the link. Keep the focus outline visible independently of selection. Pair a native progress bar with a percentage and an accessible label. Use the data returned by the active torrent client and the normalized state groups from S03. Keep the existing errors, checking, and seeding views available. [API contracts S03](steps/S03-api-contracts.md)
+When the inspector is visible, mark its selected row with `--app-hover`, an inset blue bar, and `aria-current` on the link. Keep the focus outline visible independently of selection. Pair a native progress bar with a percentage and an accessible label. Use the data returned by the active torrent client and the normalized state groups from S03. Use the Status dropdown in Filters to show Checking torrents. [API contracts S03](steps/S03-api-contracts.md)
 
 ### Torrent details and files
 
 Use the same component for the inspector and the dedicated page. Give the name a tinted header and wrap long titles. Place the state badge and percentage above a full-width progress bar in the selected state's color. Show the category and save path below, with the path in a shaded block that can wrap. Keep **Open page** in the inspector header and place **Recheck**, file and folder renaming, and reseeding with the selected torrent and its related data. Under **Files**, show a count and rows with the file name and a right-aligned percentage. [Shared detail component](../../src/web-ui/app/components/TorrentDetails.vue) · [Dedicated detail page](../../src/web-ui/torrent-details.html)
+
+Place **Stop** and **Remove torrent** with the other torrent actions. In the removal dialog, show the torrent name and explain that downloaded files stay on disk. Set initial focus to **Cancel** and use the error color for the destructive confirmation button. Closing the confirmation returns focus to the opener when the torrent remains available. Confirmed removal returns focus to the list on desktop or navigates back to the filtered dashboard from the dedicated page.
 
 ### Media tasks
 
@@ -114,7 +116,7 @@ Apply these placements when integrating the redesign. [Feature list](../wiki/fea
 | [F-02 Dashboard](../wiki/features.md#f-02-torrent-dashboard) | Group name search, category, and status controls above the list. When stacked on phones, keep search easy to reach and show which filters are active. Preserve the filter and search values after refresh or return from details. |
 | [F-03 Add a torrent](../wiki/features.md#f-03-torrent-addition) | Put **Add torrent** with the dashboard actions. Use a labeled magnet link or torrent URL field and keep feedback with the form until the outcome is clear. |
 | [F-04 Rename](../wiki/features.md#f-04-assisted-renaming) | Start from a file or folder in the detail view. Put the current and editable proposed names together, then offer **Cancel** and **Rename**. Refresh the file list from the client after the operation. |
-| [F-05 Reseeding](../wiki/features.md#f-05-assisted-reseeding) | Show the current and proposed paths. Suggest immediate subfolders and offer an accessible folder browser with files shown for context. Keep manual entry available. Selecting or proposing a folder edits the form. Confirmation applies the location and starts the recheck flow. |
+| [F-05 Reseeding](../wiki/features.md#f-05-assisted-reseeding) | Show the current and proposed paths. Keep the proposed path editable and use it to open the accessible folder browser, where users can inspect subfolders and files. Selecting or proposing a folder edits the form. Confirmation applies the location and starts the recheck flow. |
 | [F-06 Recheck](../wiki/features.md#f-06-forced-recheck) | Keep the action and its feedback with the selected torrent. Show progress, outcome, or uncertainty as reported by the client. |
 | [F-07 Media tasks](../wiki/features.md#f-07-media-to-do-list) | Reuse the page shell and list density. Give the form a title and category field. Show each task's saved category and `To do` or `Completed` status with a labeled completion action. |
 
