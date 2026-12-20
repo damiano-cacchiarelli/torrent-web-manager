@@ -16,6 +16,12 @@ Use the [milestone workflow](docs/development/development-workflow.md) for issue
 - Act within the authorization already given. If a necessary decision is missing, pause that action and report the revision, evidence and decision needed. Keep functional acceptance, permission to merge and permission to release distinct. A merge into `develop` alone does not authorize a beta.
 - Keep the same milestone open through beta rounds. For stable publication, verify the approved candidate, the release PR into `main`, the tag and both container platforms before recording completion.
 
+## Start a new session
+
+For tracked work, check the branch, base and working tree. Follow [Select and resume work](docs/planning/README.md#select-and-resume-work). Read the tracker, selected step, dependency records, applicable decisions and linked issue, milestone and PR before choosing the next action. Reconcile them with the current code. Resume at the boundary between completed activities. The maintainer coordinates any interruption within a step.
+
+For a general request to continue, take only approved, unblocked work. If no such step exists, report blockers and proposals for a decision. A historical next action or backlog item does not authorize implementation.
+
 ## Select relevant context
 
 - **Documentation only** — Read the affected guide and its source of truth. Run `python .github/scripts/check_docs.py`. Check changed commands or examples in isolation. A wording fix needs no new step.

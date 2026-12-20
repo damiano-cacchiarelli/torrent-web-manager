@@ -22,8 +22,9 @@ A contributor can follow the process using today's tools, identify the tested re
 - **Validation** — Structural and impact checks passed, as did 36 offline tests. Parsed issue template metadata. In a disposable Git repository, the release commands created annotated beta and stable tags and rejected a stable commit outside the selected main branch.
 - **Preview validation** — Two isolated Compose projects ran on loopback ports 18026 and 18027 because 8001 was occupied. Verified the running revision, four UI pages, read-only YAML and separate SQLite volumes. A synthetic task survived recreation and was absent from the other project. Removed both test stacks, volumes and the temporary image.
 - **Limitations** — The cloud proxy required the host CA bundle during dependency installation. The local test used temporary build instructions with a BuildKit secret and readable source modes. The repository Dockerfile was unchanged. No live qBittorrent operations or hosted publication were needed.
-- **Next action** — Review the process on the next change. Automatic PR image publishing and cleanup remain planned work. No implementation blocker remains for the documented local preview.
+- **Next action** — The maintainer approved S27–S31. Start with S27 for PR images. S29 and S30 can proceed independently. Consult the [tracker](../tracker.json) for current status.
 
 ### Work history
 
-- 2026-12-20 — Started from `develop` at `e759a35` after the 0.2.0 release.
+- 2026-12-20 — Started from `develop` at `e759a35` after the 0.2.0 release. Recorded the process in `093fa5c`.
+- 2026-12-20 — Clarified restart and closure in `AGENTS.md`, the planning guide, the step template and the documentation checklist. The maintainer handles interruptions within steps.

@@ -30,9 +30,13 @@ The general plan records the original baseline. Each step records its implementa
 
 ## Select and resume work
 
-Follow the user's task and select the applicable step. For general continuation, select the earliest `pending` step whose dependencies are `done`. A step may be `in_progress` while an independent step is being worked on by another contributor. Record ownership in the tracker before starting overlapping work.
+Start a new chat at the end of a tracked activity. The tracker and completed steps provide the context. The maintainer coordinates interruptions within an activity.
 
-Read the selected step and the implementation records of its dependencies. Use the feature and use case IDs in the tracker to load the relevant product requirements. Read additional files as implementation requires them.
+1. Check the current branch, base, working tree and recent commits. Match the user's request to a step. For a general continuation, take the earliest approved `pending` step whose dependencies are `done`. Respect an explicit priority and other contributors' ownership.
+2. Read the selected step, the implementation records of its dependencies, the applicable decisions and product references. Check the linked issue, milestone, PR, approvals and current source. Investigate discrepancies before relying on old evidence.
+3. If a blocker has been resolved, verify that change before resuming the affected work. If nothing is ready, report the completed work, remaining blockers and any decision needed.
+
+Keep proposals in the issue backlog or a step's follow-up until the maintainer selects them. Only then create or schedule the corresponding tracker entry. Neither a proposed next action nor a board card grants permission to implement, merge or release.
 
 ## Update progress
 
@@ -41,7 +45,7 @@ Read the selected step and the implementation records of its dependencies. Use t
 3. Run the validation appropriate to the change and record the command or manual procedure, result, and any relevant evidence path. Record skipped or unavailable checks and the reason.
 4. Update decisions when a question is resolved or an existing choice changes. Keep the earlier rationale when superseding a choice.
 5. Record the pages updated or the reason the existing guidance still applies. Use the [definition of done](../development/documentation.md#definition-of-done) to check the final change.
-6. Set the tracker status to `done` and record the completion date after the completion criteria are met. Otherwise, leave an actionable next step in the work record.
+6. Before closing, check that someone without the conversation can identify the result, tests, decisions, limitations, outstanding approvals and next approved step by ID, or see that none is scheduled. Record these in the step, then set `done` and the completion date only if the completion criteria are met. Otherwise, record what remains and any blocker.
 
 Use the same update procedure for follow-up fixes. Reopen a completed step if its completion evidence becomes invalid, retaining its history. A blocked step records the cause, the affected tasks, and what would unblock them. Continue independent work when it is useful.
 
@@ -49,7 +53,7 @@ Use the same update procedure for follow-up fixes. Reopen a completed step if it
 
 | Value | Meaning |
 | --- | --- |
-| `pending` | Implementation work has yet to start. |
+| `pending` | The maintainer approved the work. Implementation has yet to start. |
 | `in_progress` | Work has started and completion criteria remain. |
 | `blocked` | A concrete dependency or external condition prevents the remaining work. |
 | `done` | Completion criteria have been met and validation evidence has been recorded. |

@@ -52,12 +52,17 @@ The tracker stores the dependency graph and live statuses. The sequence below su
 | [S24](steps/S24-documentation.md) | Documentation navigation and consistency | Separate user guides, contracts and implementation history and check their links. |
 | [S25](steps/S25-documentation-maintenance.md) | Documentation maintenance | Assign review responsibilities and flag missing guide updates on pull requests. |
 | [S26](steps/S26-milestone-workflow.md) | Milestone development and release process | Connect issue selection, functional approval, integration, beta testing and stable publication. |
+| [S27](steps/S27-pr-images.md) | Pull request images | Build the tested PR head for two platforms and publish a verified preview. |
+| [S28](steps/S28-pr-cleanup.md) | Pull request image cleanup | Retire only owned preview versions on replacement or closure. |
+| [S29](steps/S29-project-board.md) | GitHub Projects board | Track issues through the six milestone states. |
+| [S30](steps/S30-branch-protection.md) | Permanent branch protection | Require pull requests, resolved discussions and CI on both permanent branches. |
+| [S31](steps/S31-image-retention.md) | Container image retention | Define retention and verify the limits of automated deletion. |
 
 The original sequence allowed S10 to start after S03. Dashboard work followed S04. S09 used the check workflow from S07 and the path handling established during S08. Consult the tracker for current dependencies.
 
 ## Requirement coverage
 
-This table mirrors explicit feature and use case assignments in the tracker. Dependencies are separate. For example, S09 depends on S07 for the check workflow. S13, S17, S21, S24, S25 and S26 have no direct requirement assignments. The last column records support for a use case beyond the feature assignments. S23 also references UC-03.
+This table mirrors explicit feature and use case assignments in the tracker. Dependencies are separate. For example, S09 depends on S07 for the check workflow. S13, S17, S21, S24 and S25 through S31 have no direct requirement assignments. The last column records support for a use case beyond the feature assignments. S23 also references UC-03.
 
 | Feature and use case | Actors | Primary implementation | Supporting work | Additional use case support |
 | --- | --- | --- | --- | --- |

@@ -38,6 +38,7 @@ Use all applicable rows. For example, adding a task field can affect the form, A
 Apply this checklist to each change. Mark conditional items complete when reviewed and either addressed or explained as inapplicable.
 
 - [ ] The implementation meets the agreed scope and acceptance criteria.
+- [ ] For tracked work, the [step record](../planning/README.md#update-progress) and tracker let a new contributor continue after closure without the chat history. Approved work and backlog proposals are distinguishable.
 - [ ] Relevant tests pass and any unavailable checks and their impact are recorded.
 - [ ] The author assessed the documentation impact of the final diff.
 - [ ] Affected user instructions, requirements and screenshots match the behavior.

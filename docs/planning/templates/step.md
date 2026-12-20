@@ -30,8 +30,8 @@ State what another contributor can observe to confirm completion.
 - **Validation** — Commands, results, evidence and reasons for skipped checks.
 - **Functional review** — Reference the tested revision, preview instructions and maintainer decision on the PR, or explain why a preview is unnecessary.
 - **Decisions and deviations** — Links and rationale.
-- **Follow-up** — Remaining work or affected dependencies.
-- **Next action** — Concrete handoff or closure.
+- **Follow-up** — Limitations, outstanding approvals and proposals for the backlog.
+- **Next action** — Next approved step ID and prerequisites, blocker to resolve, or no further work scheduled.
 
 ### Work history
 
