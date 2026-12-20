@@ -1,20 +1,19 @@
 ---
 name: Feature request
-about: Suggest an idea for this project
+about: Describe a workflow and the result you need
 title: ''
 labels: ''
 assignees: ''
-
 ---
 
-**Is your feature request related to a problem? Please describe.**
-A clear and concise description of what the problem is. Ex. I'm always frustrated when [...]
+## Who needs this and why?
 
-**Describe the solution you'd like**
-A clear and concise description of what you want to happen.
+Describe the user or administrator workflow, current limitation and relevant feature or use case ID if known.
 
-**Describe alternatives you've considered**
-A clear and concise description of any alternative solutions or features you've considered.
+## Proposed behavior
 
-**Additional context**
-Add any other context or screenshots about the feature request here.
+What would a successful result look like? Include an error or cancellation case when relevant.
+
+## Alternatives and constraints
+
+Mention workarounds, platform needs or compatibility concerns. Use synthetic examples and remove private data from screenshots and links.

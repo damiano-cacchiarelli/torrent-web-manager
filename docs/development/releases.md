@@ -1,6 +1,6 @@
 # Publishing container releases
 
-The release image is `ghcr.io/damiano-cacchiarelli/torrent-web-manager`. One image index contains Linux AMD64 and ARM64 builds. Docker selects the platform when pulling. Use an exact release tag in a deployment that should upgrade on the operator's schedule. [Compose setup](../../README.md#run-with-docker-compose)
+The release image is `ghcr.io/damiano-cacchiarelli/torrent-web-manager`. One image index contains Linux AMD64 and ARM64 builds. Docker selects the platform when pulling. Use an exact release tag in a deployment that should upgrade on the operator's schedule. [Compose setup](../user/getting-started.md#docker-compose)
 
 | Trigger | Required commit | Published tags |
 | --- | --- | --- |
@@ -9,6 +9,8 @@ The release image is `ghcr.io/damiano-cacchiarelli/torrent-web-manager`. One ima
 | Push a tag such as `v0.2.0-beta.1` | Commit reachable from `develop` | `0.2.0-beta.1` and, when newer, `beta` |
 | Push to `main` | Tested checkout | Checks and a local smoke build |
 | Push a tag such as `v0.2.0` | Commit reachable from `main` | `0.2.0` and, when newer, `latest` |
+
+See the [publication workflow](../../.github/workflows/container.yml), [channel selection](../../.github/scripts/publish.py) and [release tests](../../tests/test_release.py).
 
 ## Set up GitHub
 
@@ -21,6 +23,8 @@ The release image is `ghcr.io/damiano-cacchiarelli/torrent-web-manager`. One ima
 
 ## Cut a version
 
+Complete the [release documentation review](documentation.md#who-does-what) before tagging the tested commit.
+
 Use a leading `v` on Git tags and increase beta numbers within the target version. For a beta, tag the tested commit reachable from `develop`. For a stable release, tag a tested commit reachable from `main`. [Semantic Versioning](https://semver.org/)
 
 ```sh
@@ -31,7 +35,7 @@ git push origin refs/tags/v0.2.0-beta.4
 
 ## Publication and recovery
 
-The tag workflow builds the Vue frontend, runs the Python and offline browser checks, and smoke-tests the container. After the checks pass, the publish job validates the tag and branch ancestry, builds both target platforms, and pushes the exact image tag. Beta tags also advance the `beta` alias when their version is newer. The image includes the application version and source revision in its OCI metadata.
+The tag workflow checks documentation, builds the Vue frontend, runs the Python and offline browser checks, and smoke-tests the container. After the checks pass, the publish job validates the tag and branch ancestry, builds both target platforms, and pushes the exact image tag. Beta tags also advance the `beta` alias when their version is newer. The image includes the application version and source revision in its OCI metadata.
 
 Wait for the tag workflow to complete and inspect the published image index. For example, run `docker buildx imagetools inspect ghcr.io/damiano-cacchiarelli/torrent-web-manager:0.2.0-beta.4` and confirm Linux AMD64 and ARM64 are present. Publish the corresponding GitHub release from that tag with the exact container reference and change summary. Mark a beta as a prerelease.
 

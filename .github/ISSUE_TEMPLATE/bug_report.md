@@ -1,38 +1,30 @@
 ---
 name: Bug report
-about: Create a report to help us improve
+about: Report reproducible behavior with sanitized examples
 title: ''
 labels: ''
 assignees: ''
-
 ---
 
-**Describe the bug**
-A clear and concise description of what the bug is.
+For security issues use the private reporting guidance in SECURITY.md. Remove credentials, hostnames, private paths, magnet links and personal torrent data from all evidence.
 
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Go to '...'
-2. Click on '....'
-3. Scroll down to '....'
-4. See error
+## What happened?
 
-**Expected behavior**
-A clear and concise description of what you expected to happen.
+Describe the actual and expected behavior. Include a feature or use case ID if known.
 
-**Screenshots**
-If applicable, add screenshots to help explain your problem.
+## Reproduction
 
-**Desktop (please complete the following information):**
- - OS: [e.g. iOS]
- - Browser [e.g. chrome, safari]
- - Version [e.g. 22]
+1. Starting state and relevant settings
+2. Actions with synthetic data
+3. Result and whether it persists after refresh
 
-**Smartphone (please complete the following information):**
- - Device: [e.g. iPhone6]
- - OS: [e.g. iOS8.1]
- - Browser [e.g. stock browser, safari]
- - Version [e.g. 22]
+## Environment
 
-**Additional context**
-Add any other context about the problem here.
+- Manager version from `/api/version` or source commit
+- Compose image tag or local Python version
+- qBittorrent and Web API versions if relevant
+- OS, browser and screen size for UI issues
+
+## Evidence
+
+Include redacted logs, an error message or a screenshot when useful.
