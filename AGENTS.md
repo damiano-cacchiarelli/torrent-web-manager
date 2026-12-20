@@ -6,6 +6,16 @@ Keep guides aligned with the code on the current branch. Assess the [documentati
 
 Run the [local checks](docs/development/documentation.md#local-checks) against the intended base when available. Follow the [definition of done](docs/development/documentation.md#definition-of-done). Record unresolved warnings or proposed exception reasons in the handoff if no PR is being prepared.
 
+## Follow the milestone workflow
+
+Use the [milestone workflow](docs/development/development-workflow.md) for issue work and the [release checklists](docs/development/releases.md#release-checklists) for publication. For analysis alone, report findings without changing the repository.
+
+- Confirm the maintainer's scope and priorities. Link the issue, milestone, acceptance criteria and applicable step. Obtain design approval before implementing significant UI changes.
+- For normal work, branch from `develop`. When authorized, push the branch and open a Draft PR into `develop`. Follow the workflow for production hotfixes. Provide the exact SHA, [isolated preview](docs/development/preview-environments.md), test procedure and known limitations. State which checks need the maintainer's environment.
+- Record the maintainer's functional decision before marking a feature ready for review. If behavior changes, repeat affected checks and request acceptance of the revised behavior. CI success alone cannot establish approval.
+- Act within the authorization already given. If a necessary decision is missing, pause that action and report the revision, evidence and decision needed. Keep functional acceptance, permission to merge and permission to release distinct. A merge into `develop` alone does not authorize a beta.
+- Keep the same milestone open through beta rounds. For stable publication, verify the approved candidate, the release PR into `main`, the tag and both container platforms before recording completion.
+
 ## Select relevant context
 
 - **Documentation only** — Read the affected guide and its source of truth. Run `python .github/scripts/check_docs.py`. Check changed commands or examples in isolation. A wording fix needs no new step.
@@ -23,4 +33,4 @@ Run the applicable [tests](docs/development/testing.md). Use disposable profiles
 ## Finish development work
 
 - Check `git status --short` before closing the task. Commit the intended changes, trace any remaining modified or untracked files to their source, and remove temporary files and superseded drafts. Preserve unrelated work in its existing checkout or in a recoverable Git snapshot.
-- After merging into `develop`, verify that the merged changes are present, then delete the task's local and remote branches and remove its temporary checkouts. Verify that the development checkout is clean before reporting completion.
+- After a task merges into `develop`, verify integration and check for later commits or unrelated work before deleting its local and remote task branches and temporary checkouts. Retire only that task's [preview resources](docs/development/preview-environments.md#cleanup). Preserve `develop` and `main` across releases. Confirm a clean development checkout and report any remaining work.

@@ -351,6 +351,20 @@
       "started_on": "2026-12-19",
       "completed_on": "2026-12-20",
       "blocking_reason": null
+    },
+    {
+      "id": "S26",
+      "title": "Milestone development and release process",
+      "path": "steps/S26-milestone-workflow.md",
+      "status": "done",
+      "depends_on": ["S13", "S25"],
+      "feature_ids": [],
+      "use_case_ids": [],
+      "decision_ids": [],
+      "owner": "Codex",
+      "started_on": "2026-12-20",
+      "completed_on": "2026-12-20",
+      "blocking_reason": null
     }
   ]
 }

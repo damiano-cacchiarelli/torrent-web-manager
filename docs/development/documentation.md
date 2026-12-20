@@ -4,7 +4,7 @@
 
 ## Branches and releases
 
-Maintain a single set of guides that matches the code on the current branch.
+Maintain a single set of guides that matches the code on the current branch. Follow the [milestone workflow](development-workflow.md) for acceptance and the [release checklists](releases.md#release-checklists) for publication.
 
 1. On a feature branch, update affected guides in the same pull request as the implementation.
 2. Merge both into `develop` so its guides describe the integrated behavior for the milestone.
@@ -30,6 +30,7 @@ Use all applicable rows. For example, adding a task field can affect the form, A
 | HTTP contract | [API](api.md) and relevant callers | Check each changed method, request, response and error against the service |
 | Client, architecture or storage | [Architecture](architecture.md), [decisions](decisions/README.md), [recovery](../user/backup-restore.md) | State transitions or a disposable migration and restore |
 | Configuration, deployment or logs | [Configuration](../user/configuration.md), [examples](../../config.yaml.example), [environment](../../.env.example), [setup](../user/getting-started.md), [diagnostics](../user/troubleshooting.md) and [security](../../SECURITY.md) | Start with the documented defaults and check a failure path |
+| Preview environment | [Isolated previews](preview-environments.md) and [Compose file](../../compose.preview.yaml) | Verify the running revision, loopback binding and task isolation |
 | Tests, build or publication | [Testing](testing.md), [release procedures](releases.md) and [changelog](../../CHANGELOG.md) | Run the affected local checks and record any remote checks still pending |
 
 ## Definition of done
@@ -50,7 +51,7 @@ Apply this checklist to each change. Mark conditional items complete when review
 
 The [review workflow](../../.github/workflows/documentation.yml) runs when a PR opens, changes, reopens, becomes ready for review or has its description edited. It compares the PR head with its merge base. A missing guide produces a **non-blocking warning** for each affected area. Deleting a guide does not count as updating it. Changes to unrelated guides cannot clear the warning.
 
-The [path rules](../../.github/scripts/docs_impact.py) cover `documentation`, `api`, `ui`, `config`, `storage`, `client`, `logging`, `release` and `testing`. The warning lists candidate pages. The script can detect a changed file but cannot verify that its contents are complete. Review other changes manually, including new features and release notes.
+The [path rules](../../.github/scripts/docs_impact.py) cover `documentation`, `api`, `ui`, `config`, `preview`, `storage`, `client`, `logging`, `release` and `testing`. The warning lists candidate pages. The script can detect a changed file but cannot verify that its contents are complete. Review other changes manually, including new features and release notes.
 
 When the existing text is still accurate, add a separate line to the **PR description** for each exception. For example, paste the following line without the code fence and replace the reason with your own.
 

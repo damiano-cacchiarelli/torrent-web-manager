@@ -18,6 +18,7 @@ AREAS = {
                                "docs/development/internationalization.md")),
     "config": (("src/config.py", "config.yaml.example", ".env.example", "compose.yaml", "Dockerfile"),
                ("docs/user/configuration.md", "docs/user/getting-started.md")),
+    "preview": (("compose.preview.yaml",), ("docs/development/preview-environments.md",)),
     "storage": (("src/services/task_storage.py",),
                 ("docs/user/backup-restore.md", "docs/development/architecture.md",
                  "docs/development/decisions/D-06.md")),

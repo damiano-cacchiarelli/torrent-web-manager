@@ -4,10 +4,12 @@
 
 Start with [local setup](../user/getting-started.md#local-python) and [run the checks](testing.md). The [architecture](architecture.md) describes the current service. Use [product requirements](../product/README.md) to check intended behavior.
 
-**Testing `develop` with Docker Compose.** Compose defaults to the stable image (`latest`). Set `TWM_IMAGE_TAG=dev` in `.env` for the latest published build of `develop`. To match a specific published commit, use `sha-` followed by its full commit hash. Then repeat the [Compose pull and startup steps](../user/getting-started.md#docker-compose).
+**Testing `develop` with Docker Compose.** For [isolated previews](preview-environments.md#start-and-verify), select the full image name with `TWM_PREVIEW_IMAGE`. The [standard Compose file](../../compose.yaml) uses `TWM_IMAGE_TAG` and defaults to `latest`. On a dedicated test installation, set `TWM_IMAGE_TAG=dev` or pin `sha-<full-commit>` and repeat the [pull and startup steps](../user/getting-started.md#docker-compose).
 
 | Change | Read first |
 | --- | --- |
+| Plan and deliver a milestone | [Development workflow](development-workflow.md) and [milestone template](../planning/templates/milestone.md) |
+| Test a feature before merging | [Isolated previews](preview-environments.md) |
 | Documentation impact on any change | [Maintenance policy and completion checklist](documentation.md) |
 | Requests or responses | [API reference](api.md) and [client compatibility](decisions/D-02.md) |
 | Screens and interactions | [Interface guide](ui-guide.md) and [user workflows](../user/README.md) |

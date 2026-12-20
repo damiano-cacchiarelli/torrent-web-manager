@@ -1,6 +1,6 @@
 ## Change and scope
 
-Describe the user impact, related issue and relevant feature, use case or step IDs. Use a closing keyword only if the change resolves the issue.
+Link the issue, target milestone and relevant feature, use case or step IDs. Describe the user impact, target branch and exclusions. Use closing keywords only for issues resolved by this change. For a release, link the milestone and approved candidate.
 
 ## Type
 
@@ -8,11 +8,21 @@ Describe the user impact, related issue and relevant feature, use case or step I
 - [ ] New feature
 - [ ] Refactor
 - [ ] Documentation
+- [ ] Release
 - [ ] Other
 
 ## Verification
 
-List commands and results. Explain skipped checks. Include sanitized screenshots or logs when helpful.
+List local commands, results, CI runs and skipped checks with reasons. Include only sanitized evidence.
+
+## Functional acceptance
+
+Keep a feature PR in draft while testing. Follow `docs/development/preview-environments.md`. For documentation-only changes, describe the procedure reviewed and explain why a preview is unnecessary.
+
+- Tested head SHA, image version or digest, and environment
+- Steps, expected and actual results, including failure or cancellation
+- Maintainer decision, date and evidence link
+- Changes since acceptance and retest results, if applicable
 
 ## Documentation impact
 
@@ -23,12 +33,10 @@ Docs-exception[AREA]: <reason>
 
 ## Before merge
 
-- [ ] Issue and scope are clear
-- [ ] Milestone assigned (required before merge)
-- [ ] Change follows project conventions
-- [ ] Relevant tests pass and skipped checks are explained
-- [ ] Documentation checklist reviewed, including affected guides, decisions and release notes
-- [ ] Documentation checks pass and each warning or exception has been reviewed
-- [ ] Tracked work records updated where applicable
-- [ ] Breaking changes and upgrade or recovery steps documented if applicable
-- [ ] Evidence contains no credentials, private paths or personal torrent data
+- [ ] Scope and target branch confirmed. Milestone assigned before merge.
+- [ ] Applicable acceptance criteria verified on the proposed revision.
+- [ ] Final review and required CI checks passed. Skipped checks explained.
+- [ ] Documentation, warnings, exceptions and tracked work records reviewed.
+- [ ] Changelog, compatibility, upgrade and recovery guidance updated where applicable.
+- [ ] Evidence contains no credentials, private paths or personal torrent data.
+- [ ] Maintainer authorized the merge.

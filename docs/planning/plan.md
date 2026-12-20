@@ -51,12 +51,13 @@ The tracker stores the dependency graph and live statuses. The sequence below su
 | [S23](steps/S23-torrent-management.md) | Stop and remove torrents | Let users manage existing torrents from details and preserve downloaded data when removing them. |
 | [S24](steps/S24-documentation.md) | Documentation navigation and consistency | Separate user guides, contracts and implementation history and check their links. |
 | [S25](steps/S25-documentation-maintenance.md) | Documentation maintenance | Assign review responsibilities and flag missing guide updates on pull requests. |
+| [S26](steps/S26-milestone-workflow.md) | Milestone development and release process | Connect issue selection, functional approval, integration, beta testing and stable publication. |
 
 The original sequence allowed S10 to start after S03. Dashboard work followed S04. S09 used the check workflow from S07 and the path handling established during S08. Consult the tracker for current dependencies.
 
 ## Requirement coverage
 
-This table mirrors explicit feature and use case assignments in the tracker. Dependencies are separate. For example, S09 depends on S07 for the check workflow. S13, S17, S21, S24 and S25 have no direct requirement assignments. The last column records support for a use case beyond the feature assignments. S23 also references UC-03.
+This table mirrors explicit feature and use case assignments in the tracker. Dependencies are separate. For example, S09 depends on S07 for the check workflow. S13, S17, S21, S24, S25 and S26 have no direct requirement assignments. The last column records support for a use case beyond the feature assignments. S23 also references UC-03.
 
 | Feature and use case | Actors | Primary implementation | Supporting work | Additional use case support |
 | --- | --- | --- | --- | --- |

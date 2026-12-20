@@ -12,6 +12,38 @@ The release image is `ghcr.io/damiano-cacchiarelli/torrent-web-manager`. One ima
 
 See the [publication workflow](../../.github/workflows/container.yml), [channel selection](../../.github/scripts/publish.py) and [release tests](../../tests/test_release.py).
 
+## Release checklists
+
+Use these checks with the [milestone workflow](development-workflow.md). Record the selected SHA, evidence, approval and remaining work in the [milestone record](../planning/templates/milestone.md). A merge into `develop` publishes development images. Each beta and stable release requires a separate authorized tag.
+
+### Beta
+
+- [ ] Confirm scope freeze, integrated features, resolved blockers, agreed deferrals and current [tracking records](../planning/README.md).
+- [ ] Review the [documentation checklist](documentation.md#definition-of-done), screenshots, compatibility, upgrade instructions and Unreleased changes.
+- [ ] Verify CI on the selected `develop` revision. Obtain the maintainer's authorization for the next unused beta number.
+- [ ] [Tag the tested revision](#cut-a-version), verify publication and create a GitHub **prerelease**. Record the exact image digest and the `beta` alias for the newest beta.
+- [ ] Test the pinned image against the [regression checklist](#regression-checklist). Record failures as issues in this milestone. Repeat with the next beta after fixes.
+
+### Regression checklist
+
+Use isolated data. For each item record the environment, result, evidence and any limitation. Escalate unverified release criteria to the maintainer.
+
+- [ ] Test a fresh installation and an upgrade from the previous stable release with an existing configuration and task database.
+- [ ] Verify connection, authentication failure, recovery and availability of tasks when qBittorrent is offline.
+- [ ] Exercise the [seven workflows](../product/use-cases.md), including filtering, pagination, addition, stop, removal with files preserved, rename, location change, recheck and task persistence across restarts.
+- [ ] Check desktop and phone layouts, keyboard and touch, themes and both languages. Repeat the [live walkthrough](testing.md#optional-windows-walkthrough) for compatibility or file handling changes.
+- [ ] Verify [backup and restore](../user/backup-restore.md) on disposable storage and review rollback against the previous schema.
+- [ ] Follow the published user procedures and compare observable results with the guides.
+
+### Stable
+
+- [ ] Record the maintainer's approval of the last tested beta and authorization to release the stable version. Resolve blockers and explicitly defer any remaining work.
+- [ ] Finalize the [changelog](../../CHANGELOG.md), retaining an Unreleased heading. Prepare the upgrade notes and a release PR from `develop` into `main` in the same milestone.
+- [ ] Compare the candidate with the approved beta. Review every difference, including dependencies, Dockerfile, Compose and CI. Allow release notes and documentation updates. If application behavior or packaging changes, test and approve another beta.
+- [ ] After review, passing PR checks and authorization, merge. Verify that the resulting `main` tree matches the tested tree and that checks pass. Preserve both permanent branches.
+- [ ] [Tag the verified merge commit](#cut-a-version). Verify the image and publish the GitHub release as **Latest**, with prerelease disabled.
+- [ ] Confirm the release URL, reconcile issues and temporary resources, record evidence, then close the stable milestone. Verify branch contents and return to `develop` for the next cycle.
+
 ## Set up GitHub
 
 1. Enable GitHub Actions and allow the pinned GitHub and Docker actions. Merge the workflows into the branches used for releases. The account pushing workflow files needs permission to update workflows.
@@ -27,17 +59,22 @@ Complete the [release documentation review](documentation.md#who-does-what) befo
 
 Use a leading `v` on Git tags and increase beta numbers within the target version. For a beta, tag the tested commit reachable from `develop`. For a stable release, tag a tested commit reachable from `main`. [Semantic Versioning](https://semver.org/)
 
+In a POSIX shell set `commit` to the verified full SHA. Set `branch=develop` and, for example, `tag=v0.3.0-beta.1` for a beta. For stable use `branch=main` and, for example, `tag=v0.3.0`. Check the version and branch together before pushing. The push starts publication.
+
 ```sh
-git fetch origin --tags
-git tag -a v0.2.0-beta.4 <verified-develop-commit> -m "0.2.0 beta 4"
-git push origin refs/tags/v0.2.0-beta.4
+git fetch origin --tags &&
+  git merge-base --is-ancestor "$commit" "origin/$branch" &&
+  git tag -a "$tag" "$commit" -m "Torrent Web Manager $tag" &&
+  git push origin "refs/tags/$tag"
 ```
 
 ## Publication and recovery
 
 The tag workflow checks documentation, builds the Vue frontend, runs the Python and offline browser checks, and smoke-tests the container. After the checks pass, the publish job validates the tag and branch ancestry, builds both target platforms, and pushes the exact image tag. Beta tags also advance the `beta` alias when their version is newer. The image includes the application version and source revision in its OCI metadata.
 
-Wait for the tag workflow to complete and inspect the published image index. For example, run `docker buildx imagetools inspect ghcr.io/damiano-cacchiarelli/torrent-web-manager:0.2.0-beta.4` and confirm Linux AMD64 and ARM64 are present. Publish the corresponding GitHub release from that tag with the exact container reference and change summary. Mark a beta as a prerelease.
+Wait for the tag workflow to succeed. Inspect the exact version and its channel with `docker buildx imagetools inspect`. Confirm Linux AMD64 and ARM64. For the newest release in that channel the two index digests must match. Use `--raw` to verify the OCI version and revision against the tag and commit. Check `/api/version` on a disposable deployment of the pinned image.
+
+Publish the GitHub release from the verified tag with its exact container reference, change summary, upgrade notes and links to the tagged guides. Confirm the release title and status on GitHub. If a check fails, pause publication and record the failing stage and last verified digest.
 
 Set the GitHub release title using the product name and the version from the Git tag.
 

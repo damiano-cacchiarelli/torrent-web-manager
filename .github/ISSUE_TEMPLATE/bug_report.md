@@ -28,3 +28,10 @@ Describe the actual and expected behavior. Include a feature or use case ID if k
 ## Evidence
 
 Include redacted logs, an error message or a screenshot when useful.
+
+## Resolution criteria
+
+Maintainer and contributor to complete during triage. Record priority (P0–P3), owner, target milestone and any affected beta or PR revision.
+
+- [ ] Repeating the reproduction steps now gives the expected result.
+- [ ] A regression test or documented walkthrough covers the failure and the related normal workflow.

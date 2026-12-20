@@ -4,6 +4,8 @@
 
 Describe the observable result and link the relevant requirements and decisions.
 
+Include the milestone, issue, acceptance criteria and PR when available. Link any required design decision.
+
 ## Context at the start of this step
 
 Identify affected components, constraints and dependencies.
@@ -26,6 +28,7 @@ State what another contributor can observe to confirm completion.
 - **Changed files** — Paths and behavior.
 - **Documentation impact** — Affected readers, pages and any justified exceptions.
 - **Validation** — Commands, results, evidence and reasons for skipped checks.
+- **Functional review** — Reference the tested revision, preview instructions and maintainer decision on the PR, or explain why a preview is unnecessary.
 - **Decisions and deviations** — Links and rationale.
 - **Follow-up** — Remaining work or affected dependencies.
 - **Next action** — Concrete handoff or closure.

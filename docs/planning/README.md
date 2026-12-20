@@ -2,6 +2,10 @@
 
 This directory connects the product requirements to implementation work and verification evidence. The documents are written for contributors and AI coding agents working in the same repository.
 
+## Milestones and implementation steps
+
+Use the [milestone workflow](../development/development-workflow.md) and [milestone template](templates/milestone.md) to plan a stable version. GitHub issues track deliverables. Steps track technical work and its evidence. Link them by ID where relevant. A step marked `done` does not automatically close an issue or authorize a merge.
+
 ## Start here
 
 1. Start with the [development guide](../development/README.md) for the current system. Use the [general plan](plan.md) for historical context.
