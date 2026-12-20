@@ -1,0 +1,40 @@
+# Service architecture
+
+[Development guide](README.md) · [API](api.md) · [Decisions](decisions/README.md)
+
+One Uvicorn process serves the UI and API on the same origin. The browser never needs the qBittorrent password. Network access to the manager grants access to the operations it exposes. See [security](../../SECURITY.md).
+
+```mermaid
+flowchart LR
+    Browser -->|Pages and assets| UI["Static files"]
+    Browser -->|JSON| API["/api"]
+    subgraph FastAPI
+        UI
+        API --> Public["Settings and version"]
+        API --> Torrents["Torrent routes"]
+        API --> Tasks["Task routes"]
+        Torrents --> Adapter["Client manager and adapter"]
+        Tasks --> Storage["SQLAlchemy"]
+    end
+    Adapter -->|Web API| Client["qBittorrent"]
+    Client --> Files["Torrent content"]
+    Storage --> DB[(SQLite)]
+```
+
+## Startup and fault isolation
+
+[Configuration](../../src/config.py) resolves environment references when the module loads. [FastAPI](../../src/main.py) registers the [API router](../../src/api/router.py) before mounting the [Vite build](../../src/web-ui/vite.config.js) at the root. Build the four Vue 3 pages before starting the server. If `src/web-ui/dist` is missing at startup, only the API and its documentation are available. Startup initializes console logging. A configuration failure is available through the instance endpoint and leaves the task routes usable.
+
+[Client selection](../../src/services/client_manager.py) creates sessions lazily, one per named instance per worker thread. The UI uses the first configured instance. A list read verifies connectivity. [The adapter](../../src/clients/qbittorrent/qbitttorrent_client.py) maps qBittorrent responses to the [common interface](../../src/clients/base_client.py). All torrent paths refer to the qBittorrent host.
+
+## Browser state
+
+The [dashboard](../../src/web-ui/app/Dashboard.vue) stores filters in URL parameters and keeps the last successful list after read errors. The inspector and standalone page share [one detail component](../../src/web-ui/app/components/TorrentDetails.vue). It polls sequentially and saves pending checks by instance and hash in tab session storage when available. Leaving the view interrupts observation. A missed active phase can leave the outcome unknown. See [operation tracking](decisions/D-05.md).
+
+[Settings](../../src/web-ui/app/SettingsPage.vue) controls the [theme](../../src/web-ui/app/appearance.js) and [language](../../src/web-ui/app/i18n.js). The browser stores these preferences locally across pages. See [interface translations](internationalization.md).
+
+## Persistent tasks
+
+[Task storage](../../src/services/task_storage.py) initializes on first access. A process lock and SQLite immediate transaction serialize initialization. The `media_tasks_v1` table gains missing description and magnet columns in place. [Task writes](../../src/api/tasks.py) use short transactions. Separate update operations allow completion and metadata edits to coexist. The manager stores magnet strings as an ordered JSON list. It does not store torrent payloads.
+
+In Compose, the configuration is mounted read-only and the task file lives on a named volume. See [paths](../user/configuration.md) and [backup](../user/backup-restore.md).

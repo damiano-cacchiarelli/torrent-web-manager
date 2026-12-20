@@ -1,0 +1,73 @@
+# HTTP API
+
+[Development guide](README.md) · [Architecture](architecture.md)
+
+All paths below start with `/api`. Inspect the running service at `/docs`, `/redoc` or `/openapi.json`. The current generated schema omits several success bodies and application errors. Use the tables below with the [boundary tests](../../tests/test_workflows.py). Only send requests to a trusted instance. Interactive requests can change real data.
+
+## Service
+
+| Method and path | HTTP 200 result |
+| --- | --- |
+| GET /ping | `{"pong":true}` |
+| GET /version | `app_name` and `version` |
+| GET /instance | `name`, `status` (configured or unconfigured) and nullable diagnostic `detail`. No client connection is attempted. |
+
+## Torrents
+
+Supply the URL-encoded `client_name` query parameter on **every** torrent route. Use the name from GET /instance. Replace `{hash}` with 40 or 64 hexadecimal characters. Use JSON for requests that take a body.
+
+| Method and path | Input and successful result |
+| --- | --- |
+| GET /torrents | Array of torrents, including name, hash, progress fraction, raw state, normalized state group and category. |
+| GET /torrents/{hash} | [Torrent data](../../src/clients/base_client.py) including file indexes and names, save path, management mode and available piece counts. |
+| POST /torrents/add | `magnet` accepts a magnet or HTTP(S) URL. Optional `category`. Returns acceptance and a hash from the magnet or a single added torrent ID reported by Web API 2.14, otherwise null. Prefer JSON over legacy query parameters to keep links out of URLs. |
+| POST /torrents/{hash}/stop | No body. Stops the transfer. An already stopped torrent counts as confirmed. |
+| POST /torrents/{hash}/remove | No body. Removes the torrent from qBittorrent and keeps its files on disk. |
+| POST /torrents/{hash}/recheck | No body. Returns acceptance. |
+| POST /torrents/{hash}/rename | `kind` is file or folder. Send `old_path`, `new_name` and, for files, `file_index`. Returns acceptance and proposed relative `path`. |
+| GET /torrents/{hash}/location/contents | Supply an absolute `path` on the qBittorrent host. Returns `path`, `windows`, `parents`, `folders` and `files`. Set `include_files=true` to include file names and sizes when available. The default is false. |
+| POST /torrents/{hash}/location | Send the observed `current_path` and absolute target `location`. Returns the path and one of the outcomes below. |
+
+Stop and removal return HTTP 200 with `{"status":"ok","outcome":"confirmed"}` when verified or `{"status":"pending","outcome":"pending"}` when verification is incomplete. Refresh the list before retrying.
+
+An accepted add, recheck, rename or location change includes `{"status":"ok","outcome":"accepted"}`. Read the resource again to confirm what changed. For a check, observe the active phase ending and compare piece counts. See [operation tracking](decisions/D-05.md).
+
+Two other location responses also use HTTP 200 and carry a `detail` message.
+
+- `pending / location_pending` — Poll the details. Once the move ends at the target, if no check has started, the browser submits that confirmed path as both fields to start the check.
+- `uncertain / check_unconfirmed` — The move succeeded but check submission is uncertain. Inspect the client before retrying.
+
+## Media tasks
+
+Tasks have a UUID `id`, a title of 1–300 characters, a category (Files, Movies, TV Series or Music), a description up to 4,000 characters, an ordered array of magnet links and a boolean `completed`.
+
+| Method and path | Input and successful result |
+| --- | --- |
+| GET /tasks | Array in insertion order. |
+| POST /tasks | Title and category required. Optional description, `magnet_links` and UUID `request_id`. Returns the saved task. |
+| PUT /tasks/{task_id} | Replace task details. Omitted description and links become empty. Completion stays unchanged. Returns the task. |
+| PATCH /tasks/{task_id} | Send `{"completed":true}` or false. Returns the task. |
+| DELETE /tasks/{task_id} | Returns the deleted UUID in `id`. |
+
+For example, on a disposable service this creates a task. Retrying with the same ID and matching details returns the existing task while it exists. Choose a new UUID for a new task.
+
+```sh
+curl -fsS http://127.0.0.1:8000/api/tasks \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"Archive field notes","category":"Files","request_id":"fa8ccdba-4050-4614-89ba-5b63b84a841d"}'
+```
+
+## Errors
+
+Read `detail` as a message or a list of validation issues. For example, a missing task returns HTTP 404 with `{"detail":"Media task no longer exists."}`.
+
+| HTTP | Meaning |
+| --- | --- |
+| 404 | Unknown instance, torrent, task or client resource |
+| 409 | Duplicate, stale input, conflicting request ID, pending operation or client rejection |
+| 422 | Invalid parameters, link, name, path or request body |
+| 502 | Upstream access denied, unsupported operation or unexpected add response |
+| 503 | Configuration, client connection or task storage unavailable |
+| 504 | Upstream timeout |
+
+Check the saved state before repeating an uncertain write. See [error handling](../../src/main.py), [torrent routes](../../src/api/torrents.py) and [task routes](../../src/api/tasks.py).
