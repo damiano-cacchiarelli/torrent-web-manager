@@ -4,14 +4,21 @@ This record covers the releases in the history of this branch. See [release proc
 
 ## Unreleased
 
-- Added documentation review guidance and per-area pull request warnings with an option to explain unchanged guides.
-- Reorganized user, product, development and planning documentation. Added documentation checks and recovery procedures.
+## [0.2.0](https://github.com/damiano-cacchiarelli/torrent-web-manager/tree/v0.2.0)
 
-## 0.2.0 beta development
+### Changes since 0.1.0
 
-- Migrated the four browser pages to Vue. Local installations now require a [Vite build](docs/user/getting-started.md#local-python).
-- Added Settings for language and appearance, revised navigation and refined status filters.
-- Added save location browsing, stopping transfers and removing torrents while preserving downloaded files.
+- Browse torrents in a responsive Vue dashboard with pagination, quick views and clearer activity labels. The Completed filter includes completed torrents that are stopped, seeding, queued or being checked.
+- Choose English or Italian and a light, dark or system theme in Settings. The header shows the running version.
+- Check whether a magnet was added after an uncertain response without resending the link.
+- Browse folders on the qBittorrent host, preview a new save path and confirm the move before rechecking.
+- Stop a transfer or remove a torrent from qBittorrent while keeping the downloaded files.
+- Added [user guides](docs/user/README.md), [API documentation](docs/development/api.md), [recovery instructions](docs/user/backup-restore.md) and [documentation checks](docs/development/documentation.md).
+
+### Upgrading from 0.1.0
+
+- **Docker Compose** — [Back up media tasks](docs/user/backup-restore.md), keep the existing configuration and volume, set `TWM_IMAGE_TAG=0.2.0` and follow the [upgrade steps](docs/user/getting-started.md#docker-compose). The image includes the compiled UI.
+- **Source installations** — Install a supported Node.js version and [build the Vue pages with Vite](docs/user/getting-started.md#local-python) before starting FastAPI. The SQLite schema is unchanged from 0.1.0.
 
 ## [0.1.0](https://github.com/damiano-cacchiarelli/torrent-web-manager/tree/v0.1.0)
 
