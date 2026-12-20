@@ -4,6 +4,8 @@ This record covers the releases in the history of this branch. See [release proc
 
 ## Unreleased
 
+- Added [temporary PR images and isolated testing instructions](docs/development/preview-environments.md) for trusted changes targeting `develop`. Preview cleanup preserves development and release tags.
+
 ## [0.2.0](https://github.com/damiano-cacchiarelli/torrent-web-manager/tree/v0.2.0)
 
 ### Changes since 0.1.0

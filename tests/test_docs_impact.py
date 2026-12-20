@@ -21,6 +21,8 @@ class ReviewTests(unittest.TestCase):
             ("ui", "src/web-ui/app/Dashboard.vue", "docs/user/torrents.md"),
             ("config", ".env.example", "docs/user/configuration.md"),
             ("preview", "compose.preview.yaml", "docs/development/preview-environments.md"),
+            ("preview", ".github/scripts/preview.py", "docs/development/preview-environments.md"),
+            ("github", ".github/branch-rules.json", "docs/development/github.md"),
             ("storage", "src/services/task_storage.py", "docs/user/backup-restore.md"),
             ("client", "src/clients/base_client.py", "docs/development/architecture.md"),
             ("logging", "src/console_logging.py", "docs/user/troubleshooting.md"),

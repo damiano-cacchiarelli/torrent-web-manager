@@ -1,6 +1,7 @@
 name: Container checks and publication
 on:
   pull_request:
+    types: [opened, reopened, synchronize, closed]
   push:
     branches: ['**']
     tags: ['v*']
@@ -10,7 +11,7 @@ permissions:
 
 jobs:
   checks:
-    if: ${{ !github.event.deleted }}
+    if: ${{ !github.event.deleted && github.event.action != 'closed' }}
     uses: ./.github/workflows/checks.yml
 
   publish:
@@ -38,3 +39,93 @@ jobs:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
       - run: python .github/scripts/publish.py
+
+  preview-build:
+    needs: checks
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.base_ref == 'develop' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)
+    runs-on: ubuntu-24.04
+    outputs:
+      artifact: ${{ steps.build.outputs.artifact }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - name: Build the PR head without package credentials
+        id: build
+        env:
+          PR: ${{ github.event.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          version="pr-$PR-${SHA:0:12}"
+          source="https://github.com/${GITHUB_REPOSITORY,,}"
+          docker buildx build --platform linux/amd64,linux/arm64 --provenance=false \
+            --build-arg APP_VERSION="$version" --build-arg REVISION="$SHA" \
+            --label "org.opencontainers.image.source=$source" \
+            --annotation "index:org.opencontainers.image.source=$source" \
+            --annotation "index:org.opencontainers.image.revision=$SHA" \
+            --annotation "index:org.opencontainers.image.version=$version" \
+            --output "type=oci,dest=$RUNNER_TEMP/preview.tar" .
+          echo "artifact=preview-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.build.outputs.artifact }}
+          path: ${{ runner.temp }}/preview.tar
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+
+  preview:
+    needs: preview-build
+    if: >-
+      !cancelled() && github.event_name == 'pull_request' &&
+      github.base_ref == 'develop' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      (needs.preview-build.result == 'success' || github.event.action == 'closed')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+      packages: write
+    concurrency:
+      group: ghcr-preview-${{ github.event.number }}
+      queue: max
+    steps:
+      # The write job runs only the control script from the trusted branch.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: develop
+          persist-credentials: false
+      - name: Check that the preview controller has landed on develop
+        id: controller
+        run: |
+          if test -f .github/scripts/preview.py; then
+            echo "installed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Preview publication starts after the controller merges into develop."
+          fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.controller.outputs.installed == 'true' && github.event.action != 'closed'
+        with:
+          name: ${{ needs.preview-build.outputs.artifact }}
+          path: ${{ runner.temp }}/preview
+      - name: Publish or retire the verified preview
+        if: steps.controller.outputs.installed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.number }}
+          SHA: ${{ github.event.action != 'closed' && github.event.pull_request.head.sha || '' }}
+          OWNER_TYPE: ${{ github.event.repository.owner.type }}
+        run: |
+          printf '%s' "$GH_TOKEN" | skopeo login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          python .github/scripts/preview.py

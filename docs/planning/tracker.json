@@ -370,35 +370,35 @@
       "id": "S27",
       "title": "Pull request images",
       "path": "steps/S27-pr-images.md",
-      "status": "in_progress",
+      "status": "done",
       "depends_on": ["S26"],
       "feature_ids": [],
       "use_case_ids": [],
       "decision_ids": [],
       "owner": "Codex",
       "started_on": "2026-12-20",
-      "completed_on": null,
+      "completed_on": "2026-12-20",
       "blocking_reason": null
     },
     {
       "id": "S28",
       "title": "Pull request image cleanup",
       "path": "steps/S28-pr-cleanup.md",
-      "status": "in_progress",
+      "status": "done",
       "depends_on": ["S27"],
       "feature_ids": [],
       "use_case_ids": [],
       "decision_ids": [],
       "owner": "Codex",
       "started_on": "2026-12-20",
-      "completed_on": null,
+      "completed_on": "2026-12-20",
       "blocking_reason": null
     },
     {
       "id": "S29",
       "title": "GitHub Projects board",
       "path": "steps/S29-project-board.md",
-      "status": "in_progress",
+      "status": "blocked",
       "depends_on": ["S26"],
       "feature_ids": [],
       "use_case_ids": [],
@@ -406,13 +406,13 @@
       "owner": "Codex",
       "started_on": "2026-12-20",
       "completed_on": null,
-      "blocking_reason": null
+      "blocking_reason": "GitHub denied project creation. An owner login with project write access is required."
     },
     {
       "id": "S30",
       "title": "Permanent branch protection",
       "path": "steps/S30-branch-protection.md",
-      "status": "in_progress",
+      "status": "blocked",
       "depends_on": ["S26"],
       "feature_ids": [],
       "use_case_ids": [],
@@ -420,20 +420,20 @@
       "owner": "Codex",
       "started_on": "2026-12-20",
       "completed_on": null,
-      "blocking_reason": null
+      "blocking_reason": "GitHub denied ruleset creation. Repository Administration write access is required."
     },
     {
       "id": "S31",
       "title": "Container image retention",
       "path": "steps/S31-image-retention.md",
-      "status": "in_progress",
+      "status": "done",
       "depends_on": ["S28"],
       "feature_ids": [],
       "use_case_ids": [],
       "decision_ids": [],
       "owner": "Codex",
       "started_on": "2026-12-20",
-      "completed_on": null,
+      "completed_on": "2026-12-20",
       "blocking_reason": null
     }
   ]

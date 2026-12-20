@@ -4,13 +4,26 @@ The release image is `ghcr.io/damiano-cacchiarelli/torrent-web-manager`. One ima
 
 | Trigger | Required commit | Published tags |
 | --- | --- | --- |
-| Pull request or ordinary feature branch push | Tested checkout | Checks and a local smoke build |
+| Trusted same-repository PR targeting `develop` | Exact PR head after checks | [Temporary `pr-<number>` preview](preview-environments.md#pull-a-pr-image) |
+| Other pull request or ordinary feature branch push | Tested checkout | Checks and a local smoke build |
 | Push to `develop` | Commit on `develop` | `sha-<full-commit>` and, for the current tip, `dev` |
 | Push a tag such as `v0.2.0-beta.1` | Commit reachable from `develop` | `0.2.0-beta.1` and, when newer, `beta` |
 | Push to `main` | Tested checkout | Checks and a local smoke build |
 | Push a tag such as `v0.2.0` | Commit reachable from `main` | `0.2.0` and, when newer, `latest` |
 
 See the [publication workflow](../../.github/workflows/container.yml), [channel selection](../../.github/scripts/publish.py) and [release tests](../../tests/test_release.py).
+
+## Image retention
+
+| Image | Retention and removal |
+| --- | --- |
+| Stable and beta versions | Keep numbered versions indefinitely for rollback and verification. Only the release workflow advances `latest` and `beta`. |
+| Development | Keep `dev` and every `sha-<full-commit>` for reproducible integration tests. Review storage during the [quarterly review](documentation.md#periodic-review). Any removal requires a separate decision and a check of deployments and rollback references. |
+| Pull request | Keep the latest successful `pr-<number>` and its digest marker while open. Remove superseded preview indexes after promotion and all owned indexes on close or merge. See [cleanup and recovery](preview-environments.md#cleanup). |
+| Temporary build archive | GitHub Actions retains it for one day. It contains the same untrusted application code as the PR. |
+| Shared or untagged objects | Retain them. Platform manifests can be referenced by live multi-platform indexes. Never bulk-delete untagged versions or rely on age alone. |
+
+The only automated GHCR deletion is in the [preview controller](../../.github/scripts/preview.py). It targets individual version IDs. The policy does not expire copies on users' machines.
 
 ## Release checklists
 
@@ -47,8 +60,8 @@ Use isolated data. For each item record the environment, result, evidence and an
 ## Set up GitHub
 
 1. Enable GitHub Actions and allow the pinned GitHub and Docker actions. Merge the workflows into the branches used for releases. The account pushing workflow files needs permission to update workflows.
-2. In **Settings → Rules → Rulesets**, protect `main` and `develop` with pull request review and the container checks. Create an active tag ruleset matching `v*`. Restrict creation, updates and deletion and designate the maintainers allowed to create releases. Treat workflows and the publication script as release-sensitive code during review.
-3. The publish job logs in with its repository `GITHUB_TOKEN` and requests `packages: write`. If a package with this name already exists, grant this repository **Write** under the package's **Manage Actions access**. Choose the intended package visibility. Private pull clients need a GitHub account with package access and a classic PAT with `read:packages`.
+2. Apply and verify the [permanent branch rules](github.md#branch-protection). Separately, under **Settings → Rules → Rulesets**, create an active tag ruleset matching `v*`. Restrict creation, updates and deletion and designate the maintainers allowed to create releases. Treat workflows and the publication script as release-sensitive code during review.
+3. The publish job logs in with its repository `GITHUB_TOKEN` and requests `packages: write`. If a package with this name already exists, grant this repository **Write** under the package's **Manage Actions access**. For [PR cleanup](preview-environments.md#cleanup), verify that the repository has **Admin** access to this package. Choose the intended package visibility. Private pull clients need a GitHub account with package access and a classic PAT with `read:packages`.
 4. Publish the first development build by pushing a reviewed change to `develop`. Check the Actions run, package visibility, and platform list in GHCR.
 
 [GitHub Container Registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry) · [Repository rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)

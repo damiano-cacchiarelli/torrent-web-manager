@@ -9,6 +9,7 @@ Start with [local setup](../user/getting-started.md#local-python) and [run the c
 | Change | Read first |
 | --- | --- |
 | Plan and deliver a milestone | [Development workflow](development-workflow.md) and [milestone template](../planning/templates/milestone.md) |
+| Configure the board and branch rules | [GitHub setup](github.md) |
 | Test a feature before merging | [Isolated previews](preview-environments.md) |
 | Documentation impact on any change | [Maintenance policy and completion checklist](documentation.md) |
 | Requests or responses | [API reference](api.md) and [client compatibility](decisions/D-02.md) |

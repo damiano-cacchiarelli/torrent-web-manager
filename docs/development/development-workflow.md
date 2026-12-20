@@ -31,7 +31,7 @@ For substantial UI work, review an interactive mockup on desktop and phone in bo
 
 Use the [planning guide](../planning/README.md) for tracked technical steps. GitHub tracks delivery of issues and PRs. The [tracker](../planning/tracker.json) records implementation evidence and dependencies. A completed step can still await PR integration.
 
-If using GitHub Projects, move the issue through these states. The same criteria apply when tracking the issue manually.
+Use the [GitHub Projects board](github.md#milestone-board) to move each issue through these states. Until the board is configured, record the same transitions on the issue. Selecting an issue for delivery requires the maintainer's agreement. Use the [tracker](../planning/README.md#select-and-resume-work) to identify approved implementation steps between sessions.
 
 | State | Entry condition |
 | --- | --- |
@@ -62,7 +62,7 @@ After acceptance, mark the PR ready for review. Review the final diff, resolve c
 
 Merge into `develop`. Verify the merged content and the [publication run](../../.github/workflows/container.yml). Test the integrated change alongside earlier features using the published `sha-<full-commit>` image or the matching `dev` image. If integration fails, keep the issue open and arrange a fix or an authorized revert.
 
-Close resolved issues explicitly when necessary. GitHub closing keywords normally act on the default branch, which is `main`. Mark the work Done. Remove only the merged task branch and its temporary checkouts after verifying that no new work has landed there. [Retire the preview](preview-environments.md#cleanup) even if a PR closes without merging. Preserve unmerged work for a decision.
+Close resolved issues explicitly when necessary. GitHub closing keywords normally act on the default branch, which is `main`. Mark the work Done. Remove only the merged task branch and its temporary checkouts after verifying that no new work has landed there. Confirm [registry cleanup and stop the local preview](preview-environments.md#cleanup) even if a PR closes without merging. Preserve unmerged work for a decision.
 
 Repeat for the remaining issues. A push to `develop` updates development images. Publishing a beta requires a separate release decision.
 

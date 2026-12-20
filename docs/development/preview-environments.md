@@ -2,9 +2,9 @@
 
 [Milestone workflow](development-workflow.md#4-validate-before-merging) · [Testing](testing.md) · [Image channels](releases.md) · [Security](../../SECURITY.md)
 
-| What to verify | Image available today |
+| What to verify | Image to use |
 | --- | --- |
-| A trusted PR before integration | Build its exact head locally as shown below. CI builds a temporary smoke image on its runner. |
+| A trusted PR before integration | Use `pr-<number>` after publication or build its exact head locally. |
 | An integrated change | Use the published `sha-<full-commit>` for reproducibility or `dev` for the latest successful development build. |
 | A beta or stable release | Use the exact version without the leading `v`. The `beta` and `latest` aliases can move. |
 
@@ -23,6 +23,22 @@ cp -n config.yaml.example .preview/config.yaml
 ```
 
 Set the host, port and username in `.preview/config.yaml` and replace `EXAMPLE_QBIT_SECRET` in `.preview/manager.env`. Ensure container UID 10001 can read the YAML. For offline UI and media task checks, use only `instances: []` in the YAML. In that case the torrent connection will be unconfigured.
+
+## Pull a PR image
+
+Once the [controller](../../.github/scripts/preview.py) is on `develop`, the [container workflow](../../.github/workflows/container.yml) builds same-repository PRs into `develop` from owners, members and collaborators, including drafts. Opening, reopening or pushing a revision triggers checks. Forks and Dependabot do not publish. Ordinary branch pushes alone do not create a preview.
+
+Wait for the **preview** job for the current PR head. A read-only job builds that commit for Linux AMD64 and ARM64. A separate job uses the controller from `develop`, checks the OCI metadata and current PR state, then advances the alias only after staging the complete image. Failed checks or builds leave the previous alias in place. If the controller is absent or publication is unavailable, use the local build below.
+
+For PR 35, copy the full head SHA from GitHub. Pull the tag and compare the label with that SHA before starting. The commands require access to the package. See [registry setup](releases.md#set-up-github).
+
+```sh
+export TWM_PREVIEW_IMAGE=ghcr.io/damiano-cacchiarelli/torrent-web-manager:pr-35
+docker compose -p twm-pr-35 -f compose.preview.yaml pull
+docker image inspect "$TWM_PREVIEW_IMAGE" --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}'
+```
+
+If the revision differs, stop. Check the latest run before testing. For a match, [start the preview](#start-and-verify). The version endpoint should show `pr-35-` followed by the first 12 characters of that SHA. Repeat the pull and revision check after each push.
 
 ## Build the proposed revision
 
@@ -67,15 +83,16 @@ docker compose -p twm-pr-35 -f compose.preview.yaml down
 
 This retains the test volume for another round. After verifying the project name and that the data is disposable, use `down --volumes` for final removal. Retire the dedicated credentials and remove only the preview's local image tags and configuration when no longer needed. Registry cleanup cannot stop a container running on a tester's machine.
 
-## Planned PR image automation
+### GHCR cleanup and recovery
 
-The current [publication workflow](../../.github/workflows/container.yml) publishes development and release images only. The following requirements describe a future workflow. Use the local build above until it is deployed.
+Publication and closure share a per-PR queue. Each index also has a `pr-<number>-build-<digest hex>` tag to establish ownership after the moving alias advances. A successful replacement retires superseded indexes. Closing the PR with or without a merge triggers the **preview** job again. It checks that the PR is still closed, then removes only versions whose tags, digest, source, revision, version and platforms match. Shared or unknown versions are preserved under the [retention policy](releases.md#image-retention).
 
-| Event | Desired behavior |
-| --- | --- |
-| Trusted same-repository PR into `develop` opens, including a draft, or reopens | After checks pass, publish `pr-<number>` for Linux AMD64 and ARM64. Include the head SHA in the OCI revision and the PR number and short SHA in the displayed version. |
-| Head changes | Rebuild and update the same tag. Check that the PR is still open at that head before promoting it. |
-| Checks or build fail | Keep the last successful image and report the failed revision. |
-| PR merges or closes without merging | Cancel outstanding work and retire only that PR's preview. Reopening triggers a fresh build. |
+Verify that the closed PR's tags disappear from the GHCR package and that `dev`, `beta` and `latest` still resolve as before. If the job fails, check **Manage Actions access** for the package. GitHub requires package **Admin** access for the repository token to delete versions. Rerun the failed job after restoring access. Never expose a personal token to the PR.
 
-Keep registry write credentials out of untrusted builds. Track preview ownership and digests before removing obsolete versions. Preserve shared indexes, platform manifests and every development, beta and stable tag. Skip deletion when ownership is uncertain.
+If a close event was missed, for example because of a merge conflict, use a trusted checkout of `develop` with authenticated GitHub CLI and Skopeo access to this package. Confirm that the PR is closed and no preview job for it is running. Replace 35 with the intended PR number. This command deletes matching preview versions.
+
+```sh
+GITHUB_REPOSITORY=damiano-cacchiarelli/torrent-web-manager OWNER_TYPE=User PR=35 SHA='' python .github/scripts/preview.py
+```
+
+Reopening the PR requests a new build. A local preview and its data require the separate Compose cleanup above.
