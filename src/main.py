@@ -75,4 +75,6 @@ async def unsupported_client(request, exc):
 
 
 app.include_router(api_router)
-app.mount("/", StaticFiles(directory=Path(__file__).parent / "web-ui", html=True), name="ui")
+ui_directory = Path(__file__).parent / "web-ui" / "dist"
+if ui_directory.is_dir():
+    app.mount("/", StaticFiles(directory=ui_directory, html=True), name="ui")

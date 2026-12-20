@@ -1,56 +1,13 @@
 <!doctype html>
 <html lang="en">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Media tasks · Torrent Web Manager</title>
-    <link rel="icon" href="resources/data/favicon.ico">
-    <script src="resources/js/theme.js"></script>
-    <link rel="stylesheet" href="resources/css/index.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Media tasks – Torrent Web Manager</title>
+  <link rel="icon" href="/resources/data/favicon.ico">
 </head>
 <body>
-    <header class="app-header">
-        <div class="app-width app-header-content">
-            <a class="app-brand" href="/"><span class="app-mark" aria-hidden="true">↓</span> Torrent Web Manager</a>
-            <nav aria-label="Workspace">
-                <a href="/">Torrents</a>
-                <a href="tasks.html" aria-current="page">Media tasks</a>
-            </nav>
-            <label class="theme-control"><span aria-hidden="true">Appearance</span>
-                <select aria-label="Appearance" data-theme-appearance>
-                    <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
-                </select>
-            </label>
-        </div>
-    </header>
-    <main class="app-width app-content detail-page">
-        <div class="page-heading"><h1>Media tasks</h1><button id="refresh-tasks" class="app-button" type="button">Refresh</button></div>
-        <section class="task-panel">
-            <form id="task-form">
-                <div class="task-fields">
-                    <label class="field">Task title<input name="title" required maxlength="300"></label>
-                    <label class="field"><span id="category-label">Category</span><select name="category" aria-labelledby="category-label"><option>Files</option><option>Movies</option><option>TV Series</option><option>Music</option></select></label>
-                    <label class="field task-wide">Description<textarea name="description" rows="2" maxlength="4000"></textarea></label>
-                    <label class="field task-wide">Magnet links (one per line)<textarea name="magnet_links" rows="3" spellcheck="false"></textarea></label>
-                </div>
-                <button class="app-button app-button-primary" type="submit">Add task</button>
-            </form>
-            <p id="task-message" class="view-message" role="status">Loading tasks…</p>
-            <ul class="task-list" aria-label="Saved tasks"></ul>
-        </section>
-    </main>
-    <dialog id="edit-task-dialog" aria-labelledby="edit-task-heading">
-        <form id="edit-task-form">
-            <h2 id="edit-task-heading">Edit media task</h2>
-            <p id="edit-task-message" class="view-message" role="status" hidden></p>
-            <div class="action-row">
-                <button class="app-button" id="cancel-task-edit" type="button">Cancel</button>
-                <button class="app-button app-button-primary" type="submit">Save changes</button>
-            </div>
-        </form>
-    </dialog>
-    <script src="resources/js/utils.js"></script>
-    <script src="resources/js/api.js"></script>
-    <script src="resources/js/tasks.js"></script>
+  <div id="app"></div>
+  <script type="module" src="/app/tasks.js"></script>
 </body>
 </html>

@@ -1,5 +1,7 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
+from pathlib import PurePath
+from typing import Literal
 
 
 def state_group(state: str) -> str:
@@ -24,6 +26,13 @@ class TorrentFile:
 
 
 @dataclass
+class DirectoryEntry:
+    name: str
+    kind: Literal["folder", "file"]
+    size: int | None = None
+
+
+@dataclass
 class Torrent:
     hash: str
     name: str
@@ -36,6 +45,8 @@ class Torrent:
     download_path: str = ""
     pieces_have: int | None = None
     pieces_num: int | None = None
+    infohash_v1: str = ""
+    infohash_v2: str = ""
     state_group: str = field(init=False)
 
     def __post_init__(self):
@@ -71,4 +82,13 @@ class BaseTorrentClient(ABC):
     def set_location(self, torrent_hash: str, path: str): ...
 
     @abstractmethod
+    def list_directory(self, path: PurePath, *, include_files: bool = False) -> list[DirectoryEntry]: ...
+
+    @abstractmethod
     def recheck(self, torrent_hash: str): ...
+
+    @abstractmethod
+    def stop(self, torrent_hash: str): ...
+
+    @abstractmethod
+    def remove(self, torrent_hash: str): ...

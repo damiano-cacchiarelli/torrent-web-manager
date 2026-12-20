@@ -1,0 +1,328 @@
+<script setup>
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { activeInstance, fetchTorrents } from "./api.js";
+import { dashboardKeys, dashboardParams } from "./dashboard-query.js";
+import { language, msg, t } from "./i18n.js";
+import { matchesStatus, rowStatusLabel, statusByValue, torrentStatusIcon } from "./torrent-status.js";
+import AddTorrent from "./components/AddTorrent.vue";
+import AppHeader from "./components/AppHeader.vue";
+import AppIcon from "./components/AppIcon.vue";
+import StatusFilter from "./components/StatusFilter.vue";
+import StatusMessage from "./components/StatusMessage.vue";
+import TorrentDetails from "./components/TorrentDetails.vue";
+
+const quickViews = [
+  { ...statusByValue.get(""), label: "dashboard.allTorrents" },
+  ...["Downloading", "Seeding", "Error"].map(value => statusByValue.get(value)),
+];
+const pageSizes = [20, 50, 100];
+const params = dashboardParams();
+const query = ref(params.get("q") || "");
+const category = ref(params.get("category") || "");
+const status = ref(statusByValue.has(params.get("status")) ? params.get("status") : "");
+const showFilters = ref(Boolean(category.value || status.value));
+const requestedPage = Number(params.get("page"));
+const page = ref(Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1);
+const requestedSize = Number(params.get("size"));
+const size = ref(pageSizes.includes(requestedSize) ? requestedSize : pageSizes[0]);
+const selectedHash = ref(new URLSearchParams(location.search).get("id"));
+const desktopQuery = matchMedia("(width > 64rem)");
+const desktop = ref(desktopQuery.matches);
+const details = ref(null);
+const listHeading = ref(null);
+const transferFeedback = ref({});
+const instance = ref();
+const configuredInstance = ref();
+const torrents = ref(null);
+const lastRefresh = ref(null);
+const connection = ref({ message: msg("dashboard.connecting") });
+const refreshing = ref(false);
+const loadFailed = ref(false);
+let request;
+
+const categories = computed(() => {
+  const names = new Set((torrents.value || []).map(torrent => torrent.category).filter(Boolean));
+  if (category.value.startsWith("name:")) names.add(category.value.slice(5));
+  return [...names].sort();
+});
+const filteredTorrents = computed(() => {
+  const search = query.value.trim().toLocaleLowerCase();
+  return (torrents.value || []).filter(torrent => torrent.name.toLocaleLowerCase().includes(search)
+    && (!category.value || category.value === (torrent.category ? "name:" + torrent.category : "none"))
+    && matchesStatus(torrent, status.value));
+});
+const totalPages = computed(() => Math.max(1, Math.ceil(filteredTorrents.value.length / size.value)));
+const visibleTorrents = computed(() => {
+  const start = (page.value - 1) * size.value;
+  return filteredTorrents.value.slice(start, start + size.value);
+});
+const listParams = computed(() => {
+  const search = new URLSearchParams();
+  for (const [key, value] of [["q", query.value], ["category", category.value], ["status", status.value],
+    ["page", page.value > 1 ? page.value : ""], ["size", size.value !== pageSizes[0] ? size.value : ""]]) {
+    if (value) search.set(key, value);
+  }
+  return search;
+});
+const selected = computed(() => desktop.value
+  ? visibleTorrents.value.find(torrent => torrent.hash === selectedHash.value) || visibleTorrents.value[0]
+  : undefined);
+const hasFilters = computed(() => Boolean(query.value || category.value || status.value));
+const filterCount = computed(() => Number(Boolean(category.value)) + Number(Boolean(status.value)));
+const statusCounts = computed(() => {
+  const counts = {};
+  for (const torrent of torrents.value || []) {
+    counts[torrent.state_group] = (counts[torrent.state_group] || 0) + 1;
+  }
+  return counts;
+});
+const listNotice = computed(() => {
+  if (torrents.value === null) return msg(loadFailed.value ? "dashboard.loadError" : "dashboard.loading");
+  if (filteredTorrents.value.length) return "";
+  return msg(torrents.value.length ? "dashboard.noMatches" : "dashboard.empty");
+});
+const count = computed(() => {
+  const total = torrents.value?.length || 0;
+  const visible = filteredTorrents.value.length;
+  const label = t(total === 1 ? "dashboard.torrent" : "dashboard.torrents", { total });
+  return visible === total ? label : t("dashboard.filteredCount", { visible, total: label });
+});
+
+function detailsHref(torrent) {
+  const search = new URLSearchParams(listParams.value);
+  search.set("id", torrent.hash);
+  search.set("client_name", instance.value);
+  return "/torrent-details.html?" + search;
+}
+
+function selectTorrent(event, torrent) {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+  if (desktop.value) {
+    event.preventDefault();
+    selectedHash.value = torrent.hash;
+    const url = new URL(location.href);
+    url.searchParams.set("id", torrent.hash);
+    history.replaceState(null, "", url);
+  } else if (!event.target.closest("a")) {
+    location.assign(detailsHref(torrent));
+  }
+}
+
+function clearFilters() {
+  query.value = "";
+  category.value = "";
+  status.value = "";
+}
+
+watch([query, category, status, size], () => { page.value = 1; }, { flush: "sync" });
+watch(listParams, search => {
+  const url = new URL(location.href);
+  for (const key of dashboardKeys) url.searchParams.delete(key);
+  for (const [key, value] of search) url.searchParams.set(key, value);
+  history.replaceState(null, "", url);
+});
+
+async function refresh(expectedInstance) {
+  request?.abort();
+  const controller = new AbortController();
+  request = controller;
+  refreshing.value = true;
+  connection.value = { message: torrents.value === null ? msg("dashboard.connecting")
+    : msg("dashboard.refreshing", { instance: instance.value }) };
+  try {
+    const name = await activeInstance(controller.signal);
+    if (request !== controller) return;
+    configuredInstance.value = name;
+    const latest = await fetchTorrents(name, controller.signal);
+    if (request !== controller) return;
+    const previousSelection = selected.value?.hash;
+    instance.value = name;
+    torrents.value = latest;
+    page.value = Math.min(page.value, totalPages.value);
+    lastRefresh.value = new Date();
+    connection.value = { message: msg("dashboard.connected", { instance: name }) };
+    await nextTick();
+    if (request === controller && selected.value?.hash === previousSelection) details.value?.refreshIfIdle(name);
+    if (!expectedInstance || name === expectedInstance) return latest;
+  } catch (error) {
+    if (request !== controller) return;
+    const name = configuredInstance.value;
+    const feedback = error.feedback ?? error.message;
+    connection.value = { message: name ? msg("dashboard.instanceError", { instance: name, error: feedback }) : feedback,
+      error: true };
+    loadFailed.value = true;
+  } finally {
+    if (request === controller) {
+      request = null;
+      refreshing.value = false;
+    }
+  }
+}
+
+async function updateTransfer({ hash, clientName, removed, feedback }) {
+  if (clientName !== instance.value) return;
+  const restoreFocus = removed && selected.value?.hash === hash;
+  if (removed) {
+    transferFeedback.value = feedback;
+    torrents.value = torrents.value.filter(torrent => torrent.hash !== hash);
+    page.value = Math.min(page.value, totalPages.value);
+    if (selectedHash.value === hash) {
+      selectedHash.value = null;
+      const url = new URL(location.href);
+      url.searchParams.delete("id");
+      history.replaceState(null, "", url);
+    }
+  }
+  const updating = refresh(clientName);
+  if (restoreFocus) {
+    await nextTick();
+    listHeading.value?.focus();
+  }
+  await updating;
+  if (!removed && instance.value === clientName) {
+    transferFeedback.value = selected.value?.hash !== hash ? feedback : {};
+  }
+}
+
+function updateDesktop(event) {
+  desktop.value = event.matches;
+}
+
+onMounted(() => {
+  desktopQuery.addEventListener("change", updateDesktop);
+  refresh();
+});
+onUnmounted(() => {
+  desktopQuery.removeEventListener("change", updateDesktop);
+  request?.abort();
+  request = null;
+});
+</script>
+
+<template>
+  <AppHeader page="torrents" />
+  <main class="app-width app-content">
+    <div class="page-heading">
+      <div>
+        <h1>{{ t("nav.torrents") }}</h1>
+        <div class="dashboard-meta">
+          <StatusMessage class="instance-line" id="instance-status" v-bind="connection" />
+          <p v-if="lastRefresh" class="instance-line">{{ t("dashboard.lastRefresh") }}
+            <time id="last-refresh" :datetime="lastRefresh.toISOString()">{{ lastRefresh.toLocaleTimeString(language) }}</time>
+          </p>
+        </div>
+      </div>
+      <div class="action-row">
+        <button class="app-button" id="refresh-list" type="button" :disabled="refreshing" @click="refresh()">
+          <AppIcon name="refresh" />{{ t("common.refresh") }}
+        </button>
+        <AddTorrent :instance="configuredInstance" :refresh="refresh" :torrent-href="detailsHref" />
+      </div>
+    </div>
+    <div v-if="torrents" class="quick-views" :aria-label="t('dashboard.views')" role="group">
+      <button v-for="view in quickViews" :key="view.value" type="button" :data-view="view.value" :data-group="view.value"
+              :aria-label="t(view.label)" :aria-describedby="'count-' + (view.value || 'All')" :aria-pressed="status === view.value"
+              @click="status = status === view.value ? '' : view.value">
+        <span class="quick-view-label"><span class="status-icon"><AppIcon :name="view.icon" /></span>{{ t(view.label) }}</span>
+        <strong :id="'count-' + (view.value || 'All')">{{ view.value ? statusCounts[view.value] || 0 : torrents.length }}</strong>
+      </button>
+    </div>
+    <div class="workbench" :data-inspector-open="selected ? '' : undefined">
+      <section class="transfer-list" :aria-label="t('dashboard.list')">
+        <header class="list-heading">
+          <h2 ref="listHeading" tabindex="-1">{{ t("dashboard.list") }}</h2>
+          <p v-if="lastRefresh" data-torrent-count class="result-count" role="status">{{ count }}</p>
+        </header>
+        <StatusMessage class="list-message" v-bind="transferFeedback" />
+        <div class="list-controls">
+          <div class="filter-search">
+            <label class="field">{{ t("dashboard.search") }}
+              <span class="search-field">
+                <AppIcon name="search" />
+                <input v-model="query" id="search" type="search" autocomplete="off" :placeholder="t('dashboard.searchExample')">
+              </span>
+            </label>
+            <button type="button" id="toggle-filters" class="app-button" :aria-expanded="showFilters"
+                    aria-controls="torrent-filters" @click="showFilters = !showFilters">
+              {{ t("dashboard.filters") }}<template v-if="filterCount"> ({{ filterCount }})</template>
+            </button>
+          </div>
+          <div id="torrent-filters" class="filter-fields" :hidden="!showFilters">
+            <label class="field"><span id="category-label">{{ t("common.category") }}</span>
+              <select v-model="category" id="category" aria-labelledby="category-label">
+                <option value="">{{ t("dashboard.allCategories") }}</option><option value="none">{{ t("dashboard.uncategorized") }}</option>
+                <option v-for="name in categories" :key="name" :value="'name:' + name">{{ name }}</option>
+              </select>
+            </label>
+            <StatusFilter v-model="status" />
+            <div class="action-row">
+              <button type="button" class="app-button" id="clear-filters" :disabled="!hasFilters"
+                      @click="clearFilters">{{ t("dashboard.clear") }}</button>
+            </div>
+          </div>
+        </div>
+        <!-- Keep table semantics when narrow screens display the rows as grids. -->
+        <table class="torrent-table" id="torrent-table" role="table" :aria-label="t('nav.torrents')" :hidden="!visibleTorrents.length">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th role="columnheader" scope="col">{{ t("dashboard.name") }}</th>
+              <th role="columnheader" scope="col">{{ t("common.status") }}</th>
+              <th role="columnheader" scope="col">{{ t("common.progress") }}</th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            <tr v-for="torrent in visibleTorrents" :key="torrent.hash" role="row" :data-hash="torrent.hash"
+                :data-selected="selected?.hash === torrent.hash ? '' : undefined" @click="selectTorrent($event, torrent)">
+              <td class="torrent-name-cell" role="cell">
+                <a class="torrent-link" :href="detailsHref(torrent)"
+                   :aria-label="torrent.name" :aria-describedby="torrent.category ? 'category-' + torrent.hash : undefined"
+                   :aria-current="selected?.hash === torrent.hash ? 'true' : undefined">
+                  <span class="torrent-file-icon"><AppIcon name="file" /></span>
+                  <span class="torrent-label">
+                    <span class="torrent-name">
+                      <template v-for="(part, index) in torrent.name.split(/(?<=[._])/u)" :key="index">{{ part }}<wbr></template>
+                    </span>
+                    <span v-if="torrent.category" :id="'category-' + torrent.hash" class="torrent-category">{{ torrent.category }}</span>
+                  </span>
+                </a>
+              </td>
+              <td class="torrent-status-cell" role="cell">
+                <span class="torrent-state" :data-group="torrent.state_group"><AppIcon :name="torrentStatusIcon(torrent)" />
+                  <span>{{ t(rowStatusLabel(torrent)) }}</span>
+                </span>
+              </td>
+              <td class="torrent-progress-cell" role="cell">
+                <div class="torrent-meter">
+                  <progress :data-group="torrent.state_group" max="100" :value="Math.round(torrent.progress * 100)"
+                            :aria-label="t('common.progressLabel')"></progress>
+                  <span>{{ Math.round(torrent.progress * 100) }}%</span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <StatusMessage class="list-message" data-list-message :message="listNotice" :error="loadFailed && torrents === null" />
+        <div v-if="lastRefresh" class="list-pagination">
+          <label class="field">
+            {{ t("dashboard.pageSize") }}
+            <select v-model="size" id="page-size">
+              <option v-for="option in pageSizes" :key="option" :value="option">{{ option }}</option>
+            </select>
+          </label>
+          <nav v-if="filteredTorrents.length" class="action-row" :aria-label="t('dashboard.pagination')">
+            <button class="app-button pager-button" type="button" :aria-label="t('dashboard.previous')"
+                    :disabled="page === 1" @click="page--"><AppIcon name="left" /></button>
+            <span role="status">{{ t("dashboard.page", { page, total: totalPages }) }}</span>
+            <button class="app-button pager-button" type="button" :aria-label="t('dashboard.next')"
+                    :disabled="page === totalPages" @click="page++"><AppIcon name="right" /></button>
+          </nav>
+        </div>
+      </section>
+      <aside class="workbench-inspector" :aria-label="t('details.title')" data-torrent-details :hidden="!selected">
+        <TorrentDetails ref="details" :hash="selected?.hash" :name="selected?.name"
+                        :href="selected ? detailsHref(selected) : undefined" :client-name="instance"
+                        @transfer-change="updateTransfer" />
+      </aside>
+    </div>
+  </main>
+</template>

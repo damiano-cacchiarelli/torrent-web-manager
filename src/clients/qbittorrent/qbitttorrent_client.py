@@ -1,6 +1,6 @@
 import qbittorrentapi
 
-from src.clients.base_client import BaseTorrentClient, Torrent, TorrentFile
+from src.clients.base_client import BaseTorrentClient, DirectoryEntry, Torrent, TorrentFile
 
 
 class QBittorrentClient(BaseTorrentClient):
@@ -15,7 +15,8 @@ class QBittorrentClient(BaseTorrentClient):
     def _torrent(data):
         return Torrent(hash=data.hash, name=data.name, progress=data.progress,
                        state=data.state, category=data.category, save_path=data.save_path,
-                       auto_tmm=data.get("auto_tmm", False), download_path=data.get("download_path", ""))
+                       auto_tmm=data.get("auto_tmm", False), download_path=data.get("download_path", ""),
+                       infohash_v1=data.get("infohash_v1", ""), infohash_v2=data.get("infohash_v2", ""))
 
     def list_torrents(self):
         return [self._torrent(data) for data in self.client.torrents_info()]
@@ -58,5 +59,46 @@ class QBittorrentClient(BaseTorrentClient):
     def recheck(self, torrent_hash):
         self.client.torrents_recheck(torrent_hashes=torrent_hash)
 
+    def stop(self, torrent_hash):
+        self.client.torrents_stop(torrent_hashes=torrent_hash)
+
+    def remove(self, torrent_hash):
+        self.client.torrents_delete(torrent_hashes=torrent_hash, delete_files=False)
+
     def set_location(self, torrent_hash, path):
         self.client.torrents_set_location(location=path, torrent_hashes=torrent_hash)
+
+    def _directory_content(self, path, mode, *, metadata=False):
+        data = {"dirPath": path.as_posix(), "mode": mode}
+        if metadata:
+            data["withMetadata"] = "true"
+        # The pinned wrapper's public method does not accept mode.
+        response = self.client._post("app", "getDirectoryContent", data=data, version_introduced="2.11")
+        try:
+            entries = response.json()
+        except ValueError as exc:
+            raise qbittorrentapi.APIError("Invalid directory response.") from exc
+        if not isinstance(entries, list):
+            raise qbittorrentapi.APIError("Invalid directory response.")
+        return entries
+
+    def list_directory(self, path, *, include_files=False):
+        path_type = type(path)
+        if include_files:
+            contents = self._directory_content(path, "all", metadata=True)
+            if all(isinstance(item, dict) for item in contents):
+                types = {"dir": "folder", "file": "file"}
+                if any(not isinstance(item.get("name"), str) or item.get("type") not in types
+                       for item in contents):
+                    raise qbittorrentapi.APIError("Invalid directory entry.")
+                return [DirectoryEntry(item["name"], types[item["type"]], item.get("size")) for item in contents]
+        else:
+            contents = []
+        folders = self._directory_content(path, "dirs")
+        if any(not isinstance(item, str) for item in (*folders, *contents)):
+            raise qbittorrentapi.APIError("Invalid directory entry.")
+        folder_paths = {path_type(folder) for folder in folders}
+        entries = [DirectoryEntry(path_type(folder).name, "folder") for folder in folders]
+        entries.extend(DirectoryEntry(path_type(item).name, "file") for item in contents
+                       if path_type(item) not in folder_paths)
+        return entries

@@ -4,6 +4,7 @@
 ## Get latest from https://github.com/github/gitignore/blob/main/VisualStudio.gitignore
 
 # User-specific files
+/.codex-attachments/
 *.rsuser
 *.suo
 *.user
@@ -13,6 +14,9 @@
 config.yaml
 media-tasks.sqlite3*
 .venv*/
+
+# Local agent configuration and skills
+/.agents/
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
@@ -303,6 +307,7 @@ FakesAssemblies/
 # Node.js Tools for Visual Studio
 .ntvs_analysis.dat
 node_modules/
+/src/web-ui/dist/
 
 # Visual Studio 6 build log
 *.plg

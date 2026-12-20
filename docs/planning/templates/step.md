@@ -1,0 +1,35 @@
+# SNN Short deliverable name
+
+## Goal
+
+Describe the observable result and link the relevant requirements and decisions.
+
+## Context at the start of this step
+
+Identify affected components, constraints and dependencies.
+
+## Implementation tasks
+
+- [ ] Describe a verifiable change.
+- [ ] Check the [definition of done](../../development/documentation.md#definition-of-done) and record documentation impact.
+
+## Validation
+
+List reproducible checks, including error cases.
+
+## Completion criteria
+
+State what another contributor can observe to confirm completion.
+
+## Implementation record
+
+- **Changed files** — Paths and behavior.
+- **Documentation impact** — Affected readers, pages and any justified exceptions.
+- **Validation** — Commands, results, evidence and reasons for skipped checks.
+- **Decisions and deviations** — Links and rationale.
+- **Follow-up** — Remaining work or affected dependencies.
+- **Next action** — Concrete handoff or closure.
+
+### Work history
+
+- YYYY-MM-DD — Action, outcome and commit or pull request when available.

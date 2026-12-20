@@ -1,5 +1,7 @@
 import ntpath
+import re
 import time
+from collections.abc import Mapping
 from pathlib import PurePosixPath, PureWindowsPath
 from typing import Annotated, Literal
 
@@ -51,6 +53,19 @@ def add_torrent(client_name: str, magnet: str | None = None, category: str | Non
     if expected_hash and client.get_torrent(expected_hash, include_files=False):
         raise HTTPException(409, "This torrent is already on the instance.")
     result = client.add_torrent(link, category)
+    # Web API 2.14 returns counts and qBittorrent's torrent IDs for completed adds.
+    if isinstance(result, Mapping):
+        counts = [result.get(key) for key in ("success_count", "pending_count", "failure_count")]
+        if all(type(count) is int and count >= 0 for count in counts):
+            added, pending, rejected = counts
+            if added or pending:
+                ids = result.get("added_torrent_ids")
+                if isinstance(ids, list) and len(ids) == 1 and isinstance(ids[0], str):
+                    if re.fullmatch(r"(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})", ids[0]):
+                        expected_hash = ids[0].lower()
+                return {**ACCEPTED, "hash": expected_hash}
+            if rejected:
+                result = "Fails."
     if result == "Fails.":
         log_client_failure("add_torrent", client_name, "rejected")
         raise HTTPException(409, "qBittorrent rejected this link.")
@@ -73,6 +88,34 @@ def request_check(client, torrent):
 def recheck_torrent(torrent_hash: TorrentHash, client_name: str):
     client = get_client(client_name)
     return request_check(client, lookup(client, torrent_hash))
+
+
+def confirm_transfer(client, torrent_hash, *, expected_group):
+    for attempt in range(12):
+        if attempt:
+            time.sleep(0.25)
+        torrent = client.get_torrent(torrent_hash, include_files=False)
+        if (torrent.state_group if torrent else None) == expected_group:
+            return {"status": "ok", "outcome": "confirmed"}
+    return {"status": "pending", "outcome": "pending"}
+
+
+@router.post("/{torrent_hash}/stop")
+def stop_torrent(torrent_hash: TorrentHash, client_name: str):
+    client = get_client(client_name)
+    torrent = lookup(client, torrent_hash)
+    if torrent.state_group == "Stopped":
+        return {"status": "ok", "outcome": "confirmed"}
+    client.stop(torrent.hash)
+    return confirm_transfer(client, torrent.hash, expected_group="Stopped")
+
+
+@router.post("/{torrent_hash}/remove")
+def remove_torrent(torrent_hash: TorrentHash, client_name: str):
+    client = get_client(client_name)
+    torrent = lookup(client, torrent_hash)
+    client.remove(torrent.hash)
+    return confirm_transfer(client, torrent.hash, expected_group=None)
 
 
 class RenameRequest(BaseModel):
@@ -122,15 +165,45 @@ class LocationRequest(BaseModel):
     location: str = Field(min_length=1)
 
 
+def location_path_type(save_path):
+    return PureWindowsPath if save_path and PureWindowsPath(save_path).drive else PurePosixPath
+
+
+def absolute_location(path_type, target):
+    path = path_type(target)
+    if not path.is_absolute() or ".." in path.parts or any(ord(c) < 32 for c in target):
+        raise HTTPException(422, "Enter an absolute directory on the qBittorrent host.")
+    return path
+
+
+@router.get("/{torrent_hash}/location/contents")
+def location_contents(torrent_hash: TorrentHash, client_name: str, path: str, include_files: bool = False):
+    client = get_client(client_name)
+    torrent = lookup(client, torrent_hash)
+    path_type = location_path_type(torrent.save_path)
+    directory = absolute_location(path_type, path.strip())
+    entries = client.list_directory(directory, include_files=include_files)
+    folders, files = [], []
+    for entry in sorted(entries, key=lambda item: (item.name.casefold(), item.name)):
+        if path_type(entry.name).parts != (entry.name,) or entry.name == "..":
+            continue
+        if entry.kind == "folder":
+            folders.append({"name": entry.name, "path": (directory / entry.name).as_posix()})
+        elif include_files:
+            files.append({"name": entry.name, "size": entry.size})
+    parents = [{"name": parent.name or parent.as_posix(), "path": parent.as_posix()}
+               for parent in reversed(directory.parents)]
+    return {"path": directory.as_posix(), "windows": path_type is PureWindowsPath,
+            "parents": parents, "folders": folders, "files": files}
+
+
 @router.post("/{torrent_hash}/location")
 def change_location(torrent_hash: TorrentHash, client_name: str, change: LocationRequest):
     client = get_client(client_name)
     torrent = lookup(client, torrent_hash)
-    path_type = PureWindowsPath if PureWindowsPath(torrent.save_path).drive else PurePosixPath
+    path_type = location_path_type(torrent.save_path)
     target = change.location.strip()
-    path = path_type(target)
-    if not path.is_absolute() or ".." in path.parts or any(ord(c) < 32 for c in target):
-        raise HTTPException(422, "Enter an absolute directory on the qBittorrent host.")
+    path = absolute_location(path_type, target)
     if path_type(change.current_path) != path_type(torrent.save_path):
         raise HTTPException(409, "The save path changed. Refresh and confirm the current location.")
     if torrent.state_group in {"Checking", "Moving"} or torrent.state == "queuedForChecking":

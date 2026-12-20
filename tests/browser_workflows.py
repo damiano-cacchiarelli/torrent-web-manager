@@ -8,6 +8,7 @@ import shutil
 from pathlib import Path
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 import threading
 
 import requests
@@ -15,7 +16,10 @@ import yaml
 from playwright.sync_api import expect, sync_playwright
 
 from live_profile import disposable_client, fixture, free_port, until
-from browser_recovery import browser_recovery, task_recovery
+from browser_recovery import (add_recovery, browser_recovery, location_browser, selection_recovery,
+                              task_recovery, transfer_controls)
+from browser_preferences import (check_appearance_and_navigation, check_language, check_mockup_alignment,
+                                 check_pagination, check_torrent_statuses)
 
 
 @contextmanager
@@ -96,6 +100,7 @@ def manage_task(page):
     second = "magnet:?xt=urn:btih:" + "b" * 40 + "&dn=" + "name" * 90
     third = "magnet:?xt=urn:btih:" + "c" * 40
     page.locator("#task-form").get_by_label("Task title").fill("Weeknight queue")
+    page.get_by_text("Description and magnet links", exact=True).click()
     page.locator("#task-form").get_by_label("Description").fill("Films to review")
     page.locator("#task-form").get_by_label("Magnet links").fill(first + "\n" + second)
     page.get_by_role("button", name="Add task").click()
@@ -139,13 +144,9 @@ def manage_task(page):
 
 
 def check_layout(page):
-    for width in [320, 390, 689, 690, 1200]:
+    for width in [320, 390, 864, 865, 1024, 1025, 1200]:
         page.set_viewport_size({"width": width, "height": 850})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"Overflow at {width}px"
-    for mode in ["dark", "light", "system"]:
-        page.get_by_label("Appearance").select_option(mode)
-        if mode != "system":
-            expect(page.locator("html")).to_have_attribute("data-mode", mode)
 
 
 def live_torrents(page, base, root, client):
@@ -179,19 +180,36 @@ def live_torrents(page, base, root, client):
     # A distinct private fixture supplies a magnet hash, with no public tracker or peers.
     _, magnet_hash = fixture("Magnet Item", root / "other")
     magnet = "magnet:?xt=urn:btih:" + magnet_hash + "&dn=Magnet+Item"
+    add_route = "**/api/torrents/add?*"
+    writes = []
+
+    def replace_add_response(route):
+        writes.append(route.request.method)
+        accepted = route.fetch(max_redirects=0)
+        assert accepted.ok, accepted.text()
+        until(lambda: client.torrents_info(torrent_hashes=magnet_hash))
+        route.fulfill(status=200, content_type="text/html", body="<html>Unexpected response</html>")
+
+    page.route(add_route, replace_add_response)
     add(page, magnet)
-    expect(page.locator("#add-feedback")).to_have_text(
-        re.compile(r"Torrent added|Link accepted"))
+    expect(page.locator("#add-feedback")).to_have_text("Torrent added to the instance.")
+    assert writes == ["POST"], writes
+    page.unroute(add_route, replace_add_response)
     page.get_by_role("button", name="Close", exact=True).click()
-    until(lambda: client.torrents_info(torrent_hashes=magnet_hash))
     metadata_view = requests.get(base + "/api/torrents/" + magnet_hash, params={"client_name": "Test studio"}, timeout=5)
     assert metadata_view.ok, metadata_view.text
+    expect(page.get_by_role("link", name="Magnet Item", exact=True)).to_be_visible()
+    search = page.get_by_label("Search by name")
+    search.fill("studio")
     add(page, magnet)
     expect(page.locator("#add-feedback")).to_contain_text("already")
     expect(page.get_by_label("Magnet link or torrent URL")).to_have_value(magnet)
+    expect(page.get_by_role("link", name="Open torrent")).to_have_attribute(
+        "href", re.compile(r"/torrent-details\.html\?q=studio&id=" + magnet_hash))
     page.get_by_role("button", name="Close", exact=True).click()
 
     page.get_by_label("Search by name").fill("sTuDio")
+    page.get_by_role("button", name="Filters", exact=True).click()
     page.locator("#category").select_option("none")
     page.get_by_role("button", name="Errors", exact=True).click()
     expect(page.get_by_text("No torrents match these filters.")).to_be_visible()
@@ -234,15 +252,27 @@ def live_torrents(page, base, root, client):
 
     # Use a stopped torrent with missing data at its old location and complete data at its new location.
     target = root / "existing"
+    empty = root / "empty"
+    empty.mkdir(exist_ok=True)
     other, selected = fixture("Reuse", target)
-    client.torrents_add(torrent_files=other, save_path=str(root / "empty"), is_stopped=True,
+    client.torrents_add(torrent_files=other, save_path=str(empty), is_stopped=True,
                         content_layout="Original")
     until(lambda: client.torrents_info(torrent_hashes=selected) and
           client.torrents_info(torrent_hashes=selected)[0].state == "stoppedDL")
     page.goto(base + "/torrent-details.html?id=" + selected)
-    page.get_by_role("button", name="Reuse existing data").click()
-    page.get_by_label("Existing data directory").fill(str(target))
-    page.get_by_role("button", name="Use location and recheck").click()
+    page.get_by_role("button", name="Change save location and recheck", exact=True).click()
+    page.get_by_role("button", name="Browse…").click()
+    browser = page.get_by_role("dialog", name="Browse save locations")
+    browser.get_by_role("button", name=root.name, exact=True).click()
+    browser.get_by_role("button", name="existing", exact=True).click()
+    browser.get_by_role("button", name="Reuse", exact=True).click()
+    browser.get_by_role("button", name="disc", exact=True).click()
+    expect(browser.get_by_text("sample.txt", exact=True)).to_be_visible()
+    browser.get_by_role("button", name="existing", exact=True).click()
+    browser.get_by_role("button", name="Select this folder").click()
+    expect(page.get_by_label("New save path")).to_have_value(target.as_posix())
+    assert Path(client.torrents_info(torrent_hashes=selected)[0].save_path) == empty
+    page.get_by_role("button", name="Confirm and recheck", exact=True).click()
     until(lambda: Path(client.torrents_info(torrent_hashes=selected)[0].save_path) == target)
     until(lambda: client.torrents_info(torrent_hashes=selected)[0].state == "stoppedUP"
           and client.torrents_info(torrent_hashes=selected)[0].progress == 1)
@@ -288,6 +318,7 @@ def location_cases(base, root, client):
                                json={"current_path": before.save_path, "location": str(target)})
         assert result.ok, result.text
         until(lambda: Path(current().save_path) == target)
+        assert target.is_dir()
         if case == "partial":
             until(lambda: 0 < current().progress < 1 and current().state in {"stalledDL", "downloading"})
             assert not current().auto_tmm
@@ -296,6 +327,45 @@ def location_cases(base, root, client):
         data = requests.get(url, params=query, timeout=5).json()
         assert data["pieces_have"] < data["pieces_num"]
     print("Location cases: rejected, partial, missing and incorrectly nested data; automatic and running state verified", flush=True)
+
+
+def live_transfer_controls(page, base, root, client):
+    for width, name in [(1200, "Removal desktop"), (390, "Removal mobile")]:
+        save_path = root / "removal"
+        source, torrent_hash = fixture(name, save_path, blocks=40)
+        sample = save_path / name / "disc" / "sample.txt"
+        contents = sample.read_bytes()
+        client.torrents_add(torrent_files=source, save_path=str(save_path), content_layout="Original",
+                            is_stopped=False, is_skip_checking=True)
+        until(lambda: any(t.progress == 1 and t.state in {"stalledUP", "uploading"}
+                          for t in client.torrents_info(torrent_hashes=torrent_hash)))
+        page.set_viewport_size({"width": width, "height": 850})
+        page.goto(base)
+        page.get_by_role("link", name=name, exact=True).click()
+        stop = page.get_by_role("button", name="Stop", exact=True)
+        stop.click()
+        expect(page.locator(".detail-state-row .torrent-state")).to_have_attribute("data-group", "Stopped")
+        if width == 1200:
+            row = page.locator(f'[data-hash="{torrent_hash}"]')
+            expect(row.locator(".torrent-state")).to_have_attribute("data-group", "Stopped")
+        opener = page.get_by_role("button", name="Remove torrent", exact=True)
+        opener.click()
+        dialog = page.get_by_role("dialog", name="Remove torrent?")
+        expect(dialog.get_by_text(name, exact=False)).to_be_visible()
+        dialog.get_by_role("button", name="Cancel", exact=True).click()
+        expect(opener).to_be_focused()
+        assert client.torrents_info(torrent_hashes=torrent_hash)[0].state == "stoppedUP"
+        opener.click()
+        dialog.get_by_role("button", name="Remove torrent", exact=True).click()
+        expect(dialog).to_be_hidden()
+        if width == 390:
+            expect(page).to_have_url(base + "/")
+            expect(page.get_by_role("link", name="Studio Album", exact=True)).to_be_visible()
+        expect(page.get_by_role("link", name=name, exact=True)).to_have_count(0)
+        assert not client.torrents_info(torrent_hashes=torrent_hash)
+        assert sample.read_bytes() == contents
+    page.set_viewport_size({"width": 1200, "height": 850})
+    print("Issue #2: real qBittorrent stop, cancelled and confirmed removal, and identical file bytes on desktop and phone", flush=True)
 
 
 def run(client_path, browser_channel):
@@ -309,12 +379,17 @@ def run(client_path, browser_channel):
         with service(root, qport, password, port) as base:
             assert requests.get(base + "/api/version", timeout=2).ok
             live_torrents(page, base, root, client)
+            live_transfer_controls(page, base, root, client)
             location_cases(base, root, client)
             saved_tasks(page, base)
             recovery_page = browser.new_page()
             browser_recovery(recovery_page, base)
-            task_recovery(page, base)
             recovery_page.close()
+            selection_page = browser.new_page()
+            selection_page.on("pageerror", lambda error: errors.append(str(error)))
+            selection_recovery(selection_page, base)
+            selection_page.close()
+            task_recovery(page, base)
         # Restart the service with the same database and an unreachable client.
         with service(root, free_port(), password, port) as base:
             page.goto(base)
@@ -328,9 +403,86 @@ def run(client_path, browser_channel):
         assert not errors, errors
 
 
+def check_header_version(page, base):
+    repository = "https://github.com/damiano-cacchiarelli/torrent-web-manager"
+    deployed_version = requests.get(base + "/api/version", timeout=2).json()["version"]
+    header = page.locator(".app-header")
+    link = header.get_by_role("link", name=re.compile("GitHub"))
+    sidebar = page.locator(".app-sidebar")
+    for width in [1200, 320]:
+        page.set_viewport_size({"width": width, "height": 850})
+        for path in ["/", "/torrent-details.html?id=" + "a" * 40, "/tasks.html", "/settings.html"]:
+            page.goto(base + path)
+            expect(link).to_have_text(deployed_version)
+            expect(link).to_have_attribute("href", repository)
+            expect(header.get_by_role("combobox")).to_have_count(0)
+            previous = (sidebar.get_by_role("button", name="Menu") if width == 320
+                        else sidebar.get_by_role("link", name="Settings"))
+            previous.press("Tab")
+            expect(link).to_be_focused()
+            bounds = link.bounding_box()
+            gutter = header.locator(".app-header-content").evaluate(
+                "(element) => parseFloat(getComputedStyle(element).paddingRight)"
+            )
+            assert abs(bounds["x"] + bounds["width"] - (width - gutter)) <= 1
+            if width == 320:
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+    version_route = "**/api/version"
+    page.route(version_route, lambda route: route.fulfill(json={"version": "0.2.0-beta.2"}))
+    page.reload()
+    expect(link).to_have_text("0.2.0-beta.2")
+    page.unroute(version_route)
+
+    page.route(version_route, lambda route: route.fulfill(status=503, json={"detail": "Unavailable"}))
+    with page.expect_response(version_route):
+        page.reload()
+    expect(link).to_have_text("GitHub")
+    expect(link).to_have_attribute("href", repository)
+    print("Issue #11: running version and GitHub link verified on all pages, including beta and offline fallback", flush=True)
+
+
+def run_offline(browser_channel):
+    with TemporaryDirectory(prefix="twm-browser-") as directory, sync_playwright() as playwright:
+        with service(Path(directory), free_port(), "offline", free_port()) as base:
+            browser = playwright.chromium.launch(channel=browser_channel)
+            context = browser.new_context(viewport={"width": 1200, "height": 850})
+            recovery_page = context.new_page()
+            task_page = context.new_page()
+            selection_page = context.new_page()
+            version_page = context.new_page()
+            errors = []
+            for page in [recovery_page, task_page, selection_page, version_page]:
+                page.on("pageerror", lambda error: errors.append(str(error)))
+            for check in [check_pagination, check_language, check_appearance_and_navigation, check_mockup_alignment,
+                          add_recovery, location_browser, transfer_controls]:
+                page = context.new_page()
+                page.on("pageerror", lambda error: errors.append(str(error)))
+                check(page, base)
+                page.close()
+            with browser.new_context(has_touch=True) as touch_context:
+                status_page = touch_context.new_page()
+                status_page.on("pageerror", lambda error: errors.append(str(error)))
+                check_torrent_statuses(status_page, base)
+            check_header_version(version_page, base)
+            browser_recovery(recovery_page, base)
+            selection_recovery(selection_page, base)
+            saved_tasks(task_page, base)
+            manage_task(task_page)
+            task_recovery(task_page, base)
+            browser.close()
+            assert not errors, errors
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("qbittorrent", help="Path to the qBittorrent 5.1.2 executable")
+    parser.add_argument("qbittorrent", nargs="?", help="Path to the qBittorrent 5.1.2 executable")
+    parser.add_argument("--offline", action="store_true", help="Run recovery and media tasks with qBittorrent offline")
     parser.add_argument("--browser", default="chrome", help="Installed Chromium browser channel")
     args = parser.parse_args()
-    run(args.qbittorrent, args.browser)
+    if args.offline:
+        run_offline(args.browser)
+    elif args.qbittorrent:
+        run(args.qbittorrent, args.browser)
+    else:
+        parser.error("provide a qBittorrent executable or use --offline")
