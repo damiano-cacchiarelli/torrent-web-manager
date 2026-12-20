@@ -2,7 +2,9 @@
 
 Follow the user's scope. Keep project documentation in English. Preserve feature, actor, use case, decision and step IDs, including when moving files. See [contribution conventions](CONTRIBUTING.md) and [documentation navigation](docs/README.md).
 
-For every change, assess the [documentation impact](docs/development/documentation.md#where-to-make-changes) and update affected guides in the same change. Run the [local checks](docs/development/documentation.md#local-checks) against the intended base when available. Follow the [definition of done](docs/development/documentation.md#definition-of-done). Record unresolved warnings or proposed exception reasons in the handoff if no PR is being prepared.
+Keep guides aligned with the code on the current branch. Assess the [documentation impact](docs/development/documentation.md#where-to-make-changes) of each change and update affected guides alongside the implementation. Follow the same [branch and release process](docs/development/documentation.md#branches-and-releases) for both.
+
+Run the [local checks](docs/development/documentation.md#local-checks) against the intended base when available. Follow the [definition of done](docs/development/documentation.md#definition-of-done). Record unresolved warnings or proposed exception reasons in the handoff if no PR is being prepared.
 
 ## Select relevant context
 

@@ -45,3 +45,9 @@ On 2026-12-20, adapted the review process to `develop` at `db886f0`. Updated the
 
 - **Validation** — All 36 tests passed with `python -m unittest discover -s tests -v`. The workflow files parsed as YAML. The local review against `origin/develop` identified matching guides for documentation, configuration and testing with no missing-guide warnings.
 - **Follow-up** — No local blocker. Verify the review annotations and reusable checks on the next pull request to `develop`.
+
+### Branch and release guidance · 2026-12-20
+
+- [x] Align `AGENTS.md` and `docs/development/documentation.md` on merging guides with the implementation through `develop` and `main`. Use Git tags for past releases. Document image selection in `docs/development/README.md`.
+- **Validation** — The structural and impact checks passed. In a temporary Compose project, `docker compose config --images` resolved the default `latest`, the `dev` alias and the full commit tag from the publication script.
+- **Next action** — Verify the guides against the milestone release commit before tagging.

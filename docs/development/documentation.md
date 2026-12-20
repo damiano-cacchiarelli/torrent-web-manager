@@ -2,6 +2,16 @@
 
 [Development guide](README.md) · [Contributing](../../CONTRIBUTING.md) · [Planning](../planning/README.md)
 
+## Branches and releases
+
+Maintain a single set of guides that matches the code on the current branch.
+
+1. On a feature branch, update affected guides in the same pull request as the implementation.
+2. Merge both into `develop` so its guides describe the integrated behavior for the milestone.
+3. When the milestone is ready, merge `develop` into `main` with its documentation. Verify the guides against the release commit before [tagging it](releases.md#cut-a-version).
+
+For a specific stable or beta release, read the documentation at its Git tag. Each tag preserves the guides alongside the code it identifies.
+
 ## Who does what
 
 1. **Author or agent, before implementation.** Identify the affected workflows and readers. Check the current guides against the code, tests and acceptance criteria. For a tracked change, record the affected pages in the step.
