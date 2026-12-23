@@ -1,1 +1,2 @@
 Disposable preview verification for S27 and S28. First revision. Do not merge.
+Second revision. Verify that the alias advances and the first index is retired.
