@@ -398,29 +398,29 @@
       "id": "S29",
       "title": "GitHub Projects board",
       "path": "steps/S29-project-board.md",
-      "status": "blocked",
+      "status": "done",
       "depends_on": ["S26"],
       "feature_ids": [],
       "use_case_ids": [],
       "decision_ids": [],
       "owner": "Codex",
       "started_on": "2026-12-20",
-      "completed_on": null,
-      "blocking_reason": "GitHub denied project creation. An owner login with project write access is required."
+      "completed_on": "2026-12-23",
+      "blocking_reason": null
     },
     {
       "id": "S30",
       "title": "Permanent branch protection",
       "path": "steps/S30-branch-protection.md",
-      "status": "blocked",
+      "status": "done",
       "depends_on": ["S26"],
       "feature_ids": [],
       "use_case_ids": [],
       "decision_ids": [],
       "owner": "Codex",
       "started_on": "2026-12-20",
-      "completed_on": null,
-      "blocking_reason": "GitHub denied ruleset creation. Repository Administration write access is required."
+      "completed_on": "2026-12-23",
+      "blocking_reason": null
     },
     {
       "id": "S31",
