@@ -37,6 +37,10 @@ On Linux, CI uses `python -m playwright install --with-deps chromium` to install
 
 CI also builds a Linux container with a legacy YAML version and checks ping, embedded version and task storage. The image runs as UID 10001. In restrictive checkouts ensure copied application files and the mounted YAML are readable by that UID. Keep credentials in the environment. See the [release guide](releases.md) for publication.
 
+## Functional review
+
+Use an [isolated preview](preview-environments.md) to check a proposed revision before integration. Record the observed results against the issue criteria. During stabilization, run the [regression checklist](releases.md#regression-checklist) against each pinned beta.
+
 ## Optional Windows walkthrough
 
 Install Chrome and desktop qBittorrent, then run this command from the activated environment in PowerShell.

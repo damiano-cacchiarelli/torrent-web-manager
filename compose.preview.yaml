@@ -1,0 +1,21 @@
+# Standalone test project. See docs/development/preview-environments.md.
+name: twm-preview
+services:
+  preview:
+    image: ${TWM_PREVIEW_IMAGE:?Set TWM_PREVIEW_IMAGE to the exact image to test}
+    ports:
+      - "127.0.0.1:${TWM_PREVIEW_PORT:-8001}:8000"
+    env_file: ./.preview/manager.env
+    environment:
+      TWM_CONFIG: /config/config.yaml
+      TWM_TASK_DB: /data/media-tasks.sqlite3
+    volumes:
+      - type: bind
+        source: ./.preview/config.yaml
+        target: /config/config.yaml
+        read_only: true
+        bind:
+          create_host_path: false
+      - preview-tasks:/data
+volumes:
+  preview-tasks:
