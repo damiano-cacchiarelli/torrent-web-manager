@@ -12,8 +12,9 @@ spec.loader.exec_module(setup)
 
 
 def board_state(names, items=0):
+    view = {"layout": "BOARD_LAYOUT", "verticalGroupByFields": {"nodes": [{"id": "status"}]}}
     return {"field": {"id": "status", "options": [{"name": n, "id": n.lower()} for n in names]},
-            "items": {"totalCount": items}, "views": {"nodes": [] if not items else [{"layout": "BOARD_LAYOUT"}]}}
+            "items": {"totalCount": items}, "views": {"nodes": [view] if items else []}}
 
 
 class SetupTests(unittest.TestCase):
@@ -24,7 +25,7 @@ class SetupTests(unittest.TestCase):
         self.project = {"id": "project", "title": setup.TITLE, "url": "project-url", "closed": False}
         self.enterContext(patch.object(setup, "load_repository", return_value=self.repo))
         self.state = self.enterContext(patch.object(setup, "project_state"))
-        self.mutate = self.enterContext(patch.object(setup, "mutate"))
+        self.mutate = self.enterContext(patch.object(setup, "mutate", autospec=True))
 
     def test_create_board_and_backlog(self):
         self.state.side_effect = [board_state(["Todo", "In Progress", "Done"]), board_state(setup.STATES, 1)]
@@ -36,6 +37,7 @@ class SetupTests(unittest.TestCase):
             "createProjectV2", "updateProjectV2Field", "createProjectV2View",
             "addProjectV2ItemById", "updateProjectV2ItemFieldValue"])
         self.assertEqual(calls[0].kwargs["repositoryId"], "repository")
+        self.assertEqual(calls[2].kwargs["name"], "Milestone")
         self.assertEqual([v["name"] for v in calls[1].kwargs["singleSelectOptions"]],
                          ["Backlog", "Ready", "In Progress", "In Review", "In Testing", "Done"])
         self.assertEqual(calls[-1].kwargs["value"], {"singleSelectOptionId": "backlog"})
@@ -52,6 +54,15 @@ class SetupTests(unittest.TestCase):
         self.repo["projectsV2"] = {"totalCount": 1, "nodes": [self.project]}
         self.state.return_value = board_state(["Custom"], 1)
         with self.assertRaises(RuntimeError):
+            setup.board()
+        self.mutate.assert_not_called()
+
+    def test_board_grouped_by_another_field_requires_review(self):
+        self.repo["projectsV2"] = {"totalCount": 1, "nodes": [self.project]}
+        state = board_state(setup.STATES, 1)
+        state["views"]["nodes"][0]["verticalGroupByFields"]["nodes"] = [{"id": "priority"}]
+        self.state.return_value = state
+        with self.assertRaisesRegex(RuntimeError, "grouped by Status"):
             setup.board()
         self.mutate.assert_not_called()
 

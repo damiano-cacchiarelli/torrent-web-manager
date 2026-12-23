@@ -31,7 +31,7 @@ For substantial UI work, review an interactive mockup on desktop and phone in bo
 
 Use the [planning guide](../planning/README.md) for tracked technical steps. GitHub tracks delivery of issues and PRs. The [tracker](../planning/tracker.json) records implementation evidence and dependencies. A completed step can still await PR integration.
 
-Use the [GitHub Projects board](github.md#milestone-board) to move each issue through these states. Until the board is configured, record the same transitions on the issue. Selecting an issue for delivery requires the maintainer's agreement. Use the [tracker](../planning/README.md#select-and-resume-work) to identify approved implementation steps between sessions.
+Use the [Milestone board](https://github.com/users/damiano-cacchiarelli/projects/1/views/2) to move each issue through these states. Follow the [setup guide](github.md#milestone-board) to add missing issues. Selecting an issue for delivery requires the maintainer's agreement. Use the [tracker](../planning/README.md#select-and-resume-work) to identify approved implementation steps between sessions.
 
 | State | Entry condition |
 | --- | --- |

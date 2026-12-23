@@ -24,7 +24,7 @@ def graphql(query, **variables):
     return api("graphql", {"query": query, "variables": variables})["data"]
 
 
-def mutate(name, fields, **values):
+def mutate(name, fields, /, **values):
     input_type = name[0].upper() + name[1:] + "Input"
     query = f"mutation($input:{input_type}!){{{name}(input:$input){{{fields}}}}}"
     return graphql(query, input=values)[name]
@@ -60,7 +60,10 @@ def project_state(project_id):
         query($id:ID!) {
           node(id:$id) { ... on ProjectV2 {
             items(first:1) { totalCount }
-            views(first:100) { nodes { name layout } }
+            views(first:100) { nodes {
+              name layout
+              verticalGroupByFields(first:1) { nodes { ... on ProjectV2SingleSelectField { id } } }
+            } }
             """ + STATUS + """
           } }
         }""", id=project_id)["node"]
@@ -85,8 +88,10 @@ def board():
     state = project_state(pid)
     options = {v["name"]: v["id"] for v in state["field"]["options"]}
     if list(options) != list(STATES) or not any(
-            v["layout"] == "BOARD_LAYOUT" for v in state["views"]["nodes"]):
-        raise RuntimeError("Could not verify board layout and columns.")
+            v["layout"] == "BOARD_LAYOUT"
+            and any(group.get("id") == field["id"] for group in v["verticalGroupByFields"]["nodes"])
+            for v in state["views"]["nodes"]):
+        raise RuntimeError("Could not verify a board grouped by Status with the expected columns.")
     for issue in repo["issues"]["nodes"]:
         # GitHub returns the existing item when the issue is already on the board.
         result = mutate("addProjectV2ItemById", """

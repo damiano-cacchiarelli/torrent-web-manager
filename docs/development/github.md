@@ -6,13 +6,15 @@ The [setup script](../../.github/scripts/setup_github.py) targets `damiano-cacch
 
 ## Milestone board
 
+Open the [Milestone board](https://github.com/users/damiano-cacchiarelli/projects/1/views/2) in **Torrent Web Manager**. The project also has a default table view.
+
 Use an account that can create personal projects, link the repository and edit the project. A GitHub CLI OAuth login needs the `project` scope. If needed, use `gh auth refresh -h github.com -s project` with that login. A restricted integration cannot grant itself access.
 
 ```sh
 python .github/scripts/setup_github.py board
 ```
 
-Open the printed URL. The command creates a linked **Torrent Web Manager** project if missing, configures the Status field and adds a board view when none exists. It adds open issues and assigns **Backlog** to cards without a status. Repeating the command preserves assigned statuses. It stops before replacing columns on an already populated project or choosing between ambiguous matches.
+Open the printed project URL and select **Milestone**. The command creates a linked **Torrent Web Manager** project if missing, configures the Status field and adds a board view when none exists. It verifies that a board uses Status for its columns before adding open issues. It assigns **Backlog** to cards without a status. Repeating the command preserves assigned statuses. It stops before replacing columns on an already populated project or choosing between ambiguous matches.
 
 Verify the link in the repository's **Projects** tab. Confirm that the board is grouped by Status with **Backlog**, **Ready**, **In Progress**, **In Review**, **In Testing** and **Done**, in that order. Check that the open issues appear once each. Follow the [entry criteria](development-workflow.md#2-make-each-issue-testable) to move cards manually. Add new issues when triaging or repeat the command. Keep milestones, priorities and approvals under maintainer control.
 
@@ -24,7 +26,7 @@ The login needs repository administration write access. Verify that the GitHub A
 python .github/scripts/setup_github.py branches
 ```
 
-The command creates one active ruleset for `main` and `develop` and reads the effective rules for each branch. It leaves existing rulesets intact. Review any reported mismatch under **Settings → Rules → Rulesets**.
+The command creates the [shared ruleset](https://github.com/damiano-cacchiarelli/torrent-web-manager/rules/30360377) if missing and reads the effective rules for `main` and `develop`. It leaves existing rulesets intact. Review any reported mismatch under **Settings → Rules → Rulesets**. To verify the active rules independently, run `gh api repos/damiano-cacchiarelli/torrent-web-manager/rules/branches/main` and repeat for `develop`.
 
 - Prevent deletion, force pushes and direct pushes. Require a PR, resolved review discussions and the GitHub Actions check `checks / test`.
 - With a single maintainer, require zero additional approving reviews so the author can merge their own PR after functional acceptance. Review this count when additional reviewers join.
