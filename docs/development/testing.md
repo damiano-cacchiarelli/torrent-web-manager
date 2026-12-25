@@ -41,6 +41,8 @@ CI also builds a Linux container with a legacy YAML version and checks ping, emb
 
 The [offline viewer check](../../tests/browser_logs.py) starts with a disposable JSONL archive. It verifies the desktop and phone menu, keyboard interaction, combined filters, paging, related events, failed reads, recovery and translated search. The remaining offline walkthrough runs with both switches disabled and checks that the viewer returns 404.
 
+The layout checks compare the positions and heights of the search input and buttons on desktop. At 320, 390 and 640 px they also verify that the three standard severity counts share a row below the total.
+
 [Archive tests](../../tests/test_log_archive.py) exercise rotation, restart, retention, filtering, queue saturation, permission errors, disk full and redaction. To repeat the three-day investigation with a built preview image, use a fresh Docker volume. The [fixture](../../tests/container_logging.py) runs the manager on container loopback, substitutes the client and UTC clock, and lowers the file limit to 1 KiB to force rotation. The second container must find eight distinct add IDs, one confirmed presence, two pending and five other outcomes. Check console output for accidental exposure of the synthetic marker `SECRET`.
 
 ```sh

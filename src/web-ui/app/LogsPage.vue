@@ -136,7 +136,7 @@ onUnmounted(cancel);
       <span v-if="refreshed">{{ t("dashboard.lastRefresh") }} · {{ refreshed }} UTC</span>
     </div>
     <section class="transfer-list" aria-labelledby="events-label">
-      <div class="bar row">
+      <div class="bar row search-bar">
         <label class="field search">{{ t("logs.search") }}
           <input v-model.trim="filters.text" type="search" maxlength="128" autocomplete="off">
         </label>
@@ -216,7 +216,9 @@ onUnmounted(cancel);
 .health strong { color: var(--app-success); }
 .health .bad { color: var(--app-error); }
 #log-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: 1rem; }
+.search-bar { align-items: flex-end; }
 .search { flex: 1 1 14rem; }
+.search input { min-height: 2.75rem; }
 .event {
   display: grid;
   grid-template-columns: 10rem 6rem 1fr minmax(6rem, 15%) 1rem;
@@ -253,6 +255,15 @@ time, code { font-size: .8125rem; font-variant-numeric: tabular-nums; overflow-w
 .meta { padding-top: 0; overflow-wrap: anywhere; }
 #logs-notice { margin-inline: 1rem; }
 button:active { box-shadow: inset 0 0 0 1px currentColor; }
+@media (max-width: 30rem) {
+  .search { flex-basis: 100%; }
+}
+@media (max-width: 40rem) {
+  #events-label { display: grid; grid-template-columns: repeat(3, auto); column-gap: .375rem; }
+  #events-label b { grid-column: 1 / -1; }
+  #events-label .level { padding-inline: .375rem; text-align: center; }
+  #events-label :is(.DEBUG, .CRITICAL) { order: 1; }
+}
 @media (max-width: 47rem) {
   .event { grid-template-columns: 1fr auto 1rem; gap: .5rem; }
   .event strong { grid-area: 2/1/3/3; }

@@ -448,7 +448,7 @@
       "owner": "Codex",
       "started_on": "2026-12-25",
       "completed_on": null,
-      "blocking_reason": "Awaiting functional acceptance of the integrated PR #42 preview and verification on the maintainer's real host-mounted Samba share."
+      "blocking_reason": "Awaiting functional acceptance of the revised PR #42 layout and verification on the maintainer's real host-mounted Samba share."
     }
   ]
 }

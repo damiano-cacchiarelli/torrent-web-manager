@@ -130,6 +130,8 @@ Keep one shared Vue shell and one implementation of appearance handling across t
 
 Follow the [approved prototype](previews/logs.html) and [D-07](decisions/D-07.md). Display health and retention near **Refresh**, counts above the results and UTC timestamps in each expandable row. Keep filters and related events local to the [viewer](../../src/web-ui/app/LogsPage.vue). Retain previous results with a warning after failed reads. Use shared Settings for theme and language. The prototype's outage button is a simulation control.
 
+Align **Filters** and **Reset** with the search input on desktop. Keep the buttons together below the input on narrow phones. At widths up to 40rem, place the total above a single row of **INFO**, **WARNING** and **ERROR** counts. Show **DEBUG** and **CRITICAL** below when present.
+
 ## Review checklist for new screens
 
 - Check the screen alongside the existing dashboard and details in both appearances. Use a contrast ratio of at least `4.5:1` for ordinary text against its rendered background.

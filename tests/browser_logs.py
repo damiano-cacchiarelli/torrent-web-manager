@@ -55,9 +55,20 @@ def check_logs(browser, base):
 
     def verify_layout():
         rows.first.press("Enter")
-        for width in [320, 390, 864, 865, 1024, 1025, 1366]:
+        for width in [320, 390, 640, 641, 864, 865, 1024, 1025, 1366]:
             page.set_viewport_size({"width": width, "height": 850})
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+            search, filters, reset = page.locator(".search-bar input, .search-bar button").evaluate_all(
+                "controls => controls.map(el => [el.offsetTop, el.offsetHeight])"
+            )
+            assert filters == reset, (width, filters, reset)
+            if width > 640:
+                assert search == filters, (width, search, filters)
+            else:
+                total = counts.locator("b").bounding_box()
+                chips = [counts.locator("." + level).bounding_box() for level in ("INFO", "WARNING", "ERROR")]
+                assert len({chip["y"] for chip in chips}) == 1, (width, chips)
+                assert total["y"] + total["height"] <= chips[0]["y"], width
         rows.first.press("Enter")
 
     verify_layout()
