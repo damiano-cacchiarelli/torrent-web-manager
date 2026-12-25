@@ -77,5 +77,6 @@ Open these paths on <http://127.0.0.1:8000/> in order.
 | `/` | **Connected** and a list or an empty result confirm actual qBittorrent access. |
 | `/tasks.html` | Refresh loads the saved list or an empty list without a storage error. |
 | `/settings.html` | [Appearance and language preferences](README.md#settings) are available. |
+| `/logs.html` | With both [log switches](configuration.md#persistent-logs) enabled, the viewer shows archive health and events. Otherwise expect 404. |
 
 If any check fails, follow [troubleshooting](troubleshooting.md).

@@ -16,6 +16,7 @@ import yaml
 from playwright.sync_api import expect, sync_playwright
 
 from live_profile import disposable_client, fixture, free_port, until
+from browser_logs import check_logs
 from browser_recovery import (add_recovery, browser_recovery, location_browser, selection_recovery,
                               task_recovery, transfer_controls)
 from browser_preferences import (check_appearance_and_navigation, check_language, check_mockup_alignment,
@@ -47,11 +48,13 @@ def fixture_server(content):
 
 
 @contextmanager
-def service(root, qbt_port, password, api_port):
+def service(root, qbt_port, password, api_port, *, logs=False):
     path = root / "service.yaml"
     path.write_text(yaml.safe_dump({"instances": [{"name": "Test studio", "type": "QBITTORRENT",
         "host": "http://127.0.0.1", "port": qbt_port, "username": "admin", "password": password, "timeout": 1}]}))
-    env = {**os.environ, "TWM_CONFIG": str(path), "TWM_TASK_DB": str(root / "tasks.db")}
+    env = {**os.environ, "TWM_CONFIG": str(path), "TWM_TASK_DB": str(root / "tasks.db"),
+           "TWM_LOG_DIR": str(root / "logs"), "TWM_LOG_LEVEL": "INFO",
+           "TWM_LOG_FILE_ENABLED": str(logs), "TWM_LOG_VIEWER_ENABLED": str(logs)}
     base = f"http://127.0.0.1:{api_port}"
     process = subprocess.Popen([sys.executable, "-m", "uvicorn", "src.main:app", "--port", str(api_port),
                                 "--no-access-log", "--log-level", "warning"], env=env,
@@ -444,7 +447,11 @@ def check_header_version(page, base):
 
 def run_offline(browser_channel):
     with TemporaryDirectory(prefix="twm-browser-") as directory, sync_playwright() as playwright:
+        with service(Path(directory), free_port(), "offline", free_port(), logs=True) as base:
+            with playwright.chromium.launch(channel=browser_channel) as browser:
+                check_logs(browser, base)
         with service(Path(directory), free_port(), "offline", free_port()) as base:
+            assert requests.get(base + "/logs.html", timeout=2).status_code == 404
             browser = playwright.chromium.launch(channel=browser_channel)
             context = browser.new_context(viewport={"width": 1200, "height": 850})
             recovery_page = context.new_page()

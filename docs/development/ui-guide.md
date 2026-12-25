@@ -53,7 +53,7 @@ Use a `1rem` minimum page gutter with room to expand on wider screens. Keep the 
 
 ## Layout and navigation
 
-The shared navigation contains **Torrents**, **Media tasks**, and **Settings**, in that order. On narrow screens the **Menu** button beside the brand opens the same three destinations. Leave search, filter shortcuts, pagination, and mutations in their respective views. Identify the current destination visually and with `aria-current`. When the menu closes without navigation, return focus to **Menu**. After navigating, move focus into the destination.
+The shared navigation contains **Torrents**, **Media tasks**, optional **Logs**, and **Settings**, in that order. On narrow screens the **Menu** button beside the brand opens the same destinations. Leave search, filter shortcuts, pagination, and mutations in their respective views. Identify the current destination visually and with `aria-current`. When the menu closes without navigation, return focus to **Menu**. After navigating, move focus into the destination.
 
 | Viewport in the approved mockup | Navigation | List and details |
 | --- | --- | --- |
@@ -126,13 +126,15 @@ Apply these placements when integrating the redesign. [Feature list](../product/
 
 Keep one shared Vue shell and one implementation of appearance handling across the browser entry points. Reuse `TorrentDetails` for the inspector and the dedicated page. Keep semantic color roles in the shared stylesheet and reuse shared request and feedback components. The runtime pages use native controls, local CSS, and compiled Vue assets so they can load on an isolated network. [Shared stylesheet](../../src/web-ui/resources/css/index.css) · [S19 integration](../planning/steps/S19-ui-redesign-integration.md)
 
-## Review checklist for new screens
+## Logs
 
-**Pending design review.** Open the [interactive Logs prototype](previews/logs.html) from a checkout. It uses the shared stylesheet and synthetic events. Review the proposed destination before Settings, UTC filters, related events and unavailable state in both languages and themes. Language, theme and outage buttons in the preview header are simulation controls. The application still has three destinations. [S32](../planning/steps/S32-persistent-logging.md)
+Follow the [approved prototype](previews/logs.html) and [D-07](decisions/D-07.md). Display health and retention near **Refresh**, counts above the results and UTC timestamps in each expandable row. Keep filters and related events local to the [viewer](../../src/web-ui/app/LogsPage.vue). Retain previous results with a warning after failed reads. Use shared Settings for theme and language. The prototype's outage button is a simulation control.
+
+## Review checklist for new screens
 
 - Check the screen alongside the existing dashboard and details in both appearances. Use a contrast ratio of at least `4.5:1` for ordinary text against its rendered background.
 - Check widths of `320px`, `390px`, and desktop, along with `864px` and `865px` for navigation and `1024px` and `1025px` for the inspector. Look for wrapped labels, long names and paths, clipped focus rings, and horizontal overflow.
-- Verify the three menu destinations with keyboard and touch. Exercise Escape and focus return, filters and pagination on the list, and the back link from dedicated details.
+- Verify menu destinations with and without Logs enabled, using keyboard and touch. Exercise Escape and focus return, filters and pagination on the list, and the back link from dedicated details.
 - Check **System**, **Light**, and **Dark** in **Settings**. Verify that navigation and reload preserve the choice and that **System** responds to the operating system.
 - Use sample data to exercise loading, empty, error, and success states. For a mutation, check repeat clicks, a failed request, and how confirmed data is restored or refreshed.
 - Record validation in the relevant development step. Update this guide when an approved change becomes a shared interaction or style rule. [Development guide](../planning/README.md#record-implementation)

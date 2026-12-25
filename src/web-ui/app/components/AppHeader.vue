@@ -1,19 +1,22 @@
 <script setup>
-import { nextTick, onMounted, onUnmounted, ref, watchEffect } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watchEffect } from "vue";
 import { api } from "../api.js";
 import "../appearance.js";
 import { t } from "../i18n.js";
 import AppIcon from "./AppIcon.vue";
 
 const props = defineProps({ page: String, torrentsHref: { type: String, default: "/" } });
-const pageTitles = { torrents: "nav.torrents", tasks: "nav.tasks", details: "details.title", settings: "nav.settings" };
+const pageTitles = { torrents: "nav.torrents", tasks: "nav.tasks", details: "details.title",
+  logs: "nav.logs", settings: "nav.settings" };
 watchEffect(() => { document.title = t(pageTitles[props.page]) + " – Torrent Web Manager"; });
 
-const destinations = [
+const showLogs = ref(props.page === "logs");
+const destinations = computed(() => [
   { page: "torrents", icon: "list" },
   { page: "tasks", href: "/tasks.html", icon: "task" },
+  { page: "logs", href: "/logs.html", icon: "logs" },
   { page: "settings", href: "/settings.html", icon: "settings" }
-];
+].filter(item => item.page !== "logs" || showLogs.value));
 const repository = "https://github.com/damiano-cacchiarelli/torrent-web-manager";
 const compactQuery = matchMedia("(max-width: 54rem)");
 const compact = ref(compactQuery.matches);
@@ -45,6 +48,7 @@ async function loadVersion() {
     const result = await api("version", { signal: versionRequest.signal });
     if (typeof result.version === "string" && !versionRequest.signal.aborted) {
       version.value = result.version.trim();
+      showLogs.value = result.log_viewer_enabled === true;
     }
   } catch {
     // Keep the GitHub link available when the version endpoint is offline.

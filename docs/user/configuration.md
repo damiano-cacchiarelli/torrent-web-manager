@@ -32,7 +32,7 @@ Use a private [local .env file](../../.env.example) or set variables in the proc
 | `TWM_LOG_MAX_SIZE_MB` | Default 10 MiB per file. | Passed through `.env`. |
 | `TWM_LOG_RETENTION_DAYS` | Default 30 UTC calendar days including today. | Passed through `.env`. |
 | `TWM_LOG_MAX_TOTAL_MB` | Default 500 MiB across managed files. | Passed through `.env`. |
-| `TWM_LOG_VIEWER_ENABLED` | Default `false`. Set `true` with file logging for the [read APIs](../development/api.md#application-logs). | Passed through `.env`. |
+| `TWM_LOG_VIEWER_ENABLED` | Default `false`. Set `true` with file logging for the [Logs page](README.md#logs) and [read APIs](../development/api.md#application-logs). | Passed through `.env`. |
 | `TWM_CONFIG` | Defaults to `config.yaml` in the working directory. | Set explicitly to `/config/config.yaml`, mounted read-only from the host. |
 | `TWM_TASK_DB` | Defaults to `media-tasks.sqlite3`. Its parent directory must exist and be writable. | Set explicitly to `/data/media-tasks.sqlite3` in the `tasks` volume. |
 | `TWM_IMAGE_TAG` | Unused. | Compose selects an image tag, default `latest`. |

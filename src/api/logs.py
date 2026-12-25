@@ -36,6 +36,8 @@ class Filters(BaseModel):
     outcome: str | None = None
     operation_id: str | None = None
     text: str = ""
+    # The browser can also search the localized versions of fixed messages.
+    text_outcomes: str = Field(default="", max_length=1024)
     offset: int = Field(default=0, ge=0)
     limit: int = Field(default=50, ge=1, le=100)
 
@@ -73,8 +75,11 @@ def scan(directory, filters, summary_only, cancelled):
 
     start = timestamp(filters.start) if filters.start else ""
     end = timestamp(filters.end) if filters.end else "Z"
-    expected = filters.model_dump(exclude_none=True, exclude={"start", "end", "text", "limit", "offset"})
+    expected = filters.model_dump(exclude_none=True,
+                                  exclude={"start", "end", "text", "text_outcomes", "limit", "offset"})
     search = filters.text.casefold()
+    translated = set(filters.text_outcomes.split(","))
+    options = {key: set() for key in ("instance", "component", "operation", "outcome")}
     counts = dict.fromkeys(LEVELS, 0)
     items = []
     total = 0
@@ -89,12 +94,18 @@ def scan(directory, filters, summary_only, cancelled):
                     event = Event.model_validate_json(line)
                 except ValidationError:
                     continue
+                if not summary_only:
+                    for key, values in options.items():
+                        value = getattr(event, key)
+                        if value and len(values) < 256:
+                            values.add(value)
                 if not start <= event.timestamp < end:
                     continue
                 if any(getattr(event, key) != value for key, value in expected.items()):
                     continue
-                if search and search not in " ".join((event.message, event.operation, event.operation_id,
-                                                      event.component, event.instance or "", event.outcome)).casefold():
+                if search and event.outcome not in translated and search not in " ".join((
+                        event.message, event.operation, event.operation_id,
+                        event.component, event.instance or "", event.outcome)).casefold():
                     continue
                 if not summary_only and filters.offset <= total < filters.offset + filters.limit:
                     items.append(event)
@@ -102,11 +113,12 @@ def scan(directory, filters, summary_only, cancelled):
                 counts[event.severity] += 1
     result = dict(total=total, counts=counts)
     if not summary_only:
-        result.update(items=items, offset=filters.offset, limit=filters.limit)
+        result.update(items=items, offset=filters.offset, limit=filters.limit,
+                      options={key: sorted(values) for key, values in options.items()})
     return result
 
 
-async def query(archive, filters, summary_only=False):
+async def query(request, archive, filters, summary_only=False):
     cancelled = threading.Event()
     result = Future()
 
@@ -126,22 +138,30 @@ async def query(archive, filters, summary_only=False):
     except RuntimeError:
         _readers.release()
         raise HTTPException(503, "Log archive busy.") from None
+    future = asyncio.wrap_future(result)
     try:
-        return await asyncio.wait_for(asyncio.wrap_future(result), timeout=30)
+        # Stop scanning when a newer filter request supersedes this one.
+        async with asyncio.timeout(30):
+            while not future.done():
+                await asyncio.wait([future], timeout=0.25)
+                if not future.done() and await request.is_disconnected():
+                    return Response(status_code=204)
+            return future.result()
     except OSError:
         raise HTTPException(503, "Log archive unavailable.") from None
     finally:
         cancelled.set()
+        future.cancel()
 
 
 @router.get("")
-async def logs(archive: Viewer, filters: Annotated[Filters, Query()]):
-    return await query(archive, filters)
+async def logs(request: Request, archive: Viewer, filters: Annotated[Filters, Query()]):
+    return await query(request, archive, filters)
 
 
 @router.get("/summary")
-async def summary(archive: Viewer, filters: Annotated[Filters, Query()]):
-    return await query(archive, filters, True)
+async def summary(request: Request, archive: Viewer, filters: Annotated[Filters, Query()]):
+    return await query(request, archive, filters, True)
 
 
 @router.get("/status")

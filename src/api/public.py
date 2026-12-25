@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
 from src.config import config, configuration_error
 
@@ -11,8 +11,9 @@ def ping():
 
 
 @router.get("/version")
-def version():
-    return config.get_version()
+def version(request: Request):
+    archive = getattr(request.app.state, "archive", None)
+    return {**config.get_version(), "log_viewer_enabled": bool(archive and archive.files.policy.viewer)}
 
 
 @router.get("/instance")

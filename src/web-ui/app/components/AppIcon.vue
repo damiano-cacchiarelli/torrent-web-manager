@@ -6,6 +6,7 @@ const paths = {
   upload: "M12 16V4m-5 5 5-5 5 5M5 18v2h14v-2",
   list: "M4 5h16v14H4z M8 10h8 M8 14h8",
   task: "M4 5h16v14H4z M8 12l3 3 5-6",
+  logs: "M4 4h16v16H4z M8 8h8M8 12h8M8 16h4",
   settings: "M4 6h4m4 0h8M4 12h10m4 0h2M4 18h6m4 0h6M8 4v4m10 2v4m-8 2v4",
   menu: "M4 6h16M4 12h16M4 18h16",
   close: "m6 6 12 12M18 6 6 18",

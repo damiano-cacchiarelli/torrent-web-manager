@@ -23,7 +23,7 @@ flowchart LR
 
 ## Startup and fault isolation
 
-[Configuration](../../src/config.py) resolves environment references when the module loads. [FastAPI](../../src/main.py) registers the [API router](../../src/api/router.py) before mounting the [Vite build](../../src/web-ui/vite.config.js) at the root. Build the four Vue 3 pages before starting the server. If `src/web-ui/dist` is missing at startup, only the API and its documentation are available. Startup initializes console logging. A configuration failure is available through the instance endpoint and leaves the task routes usable.
+[Configuration](../../src/config.py) resolves environment references when the module loads. [FastAPI](../../src/main.py) registers the [API router](../../src/api/router.py) and gated Logs page before mounting the [Vite build](../../src/web-ui/vite.config.js) at the root. Build the five Vue 3 pages before starting the server. If `src/web-ui/dist` is missing at startup, only the API and its documentation are available. Startup initializes console logging. A configuration failure is available through the instance endpoint and leaves the task routes usable.
 
 [Client selection](../../src/services/client_manager.py) creates sessions lazily, one per named instance per worker thread. The UI uses the first configured instance. A list read verifies connectivity. [The adapter](../../src/clients/qbittorrent/qbitttorrent_client.py) maps qBittorrent responses to the [common interface](../../src/clients/base_client.py). All torrent paths refer to the qBittorrent host.
 

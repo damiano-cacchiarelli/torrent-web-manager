@@ -11,6 +11,7 @@ Manage torrents on a qBittorrent instance and keep a persistent list of media ta
 - [Browse and add torrents](docs/user/torrents.md) using filters, magnet links or HTTP(S) URLs.
 - [Stop or remove a torrent](docs/user/torrents.md#stop-or-remove-a-torrent) while keeping downloaded files.
 - Choose English or Italian and a theme in [Settings](docs/user/README.md#settings).
+- Trace requests across restarts in the optional read-only [Logs viewer](docs/user/README.md#logs).
 - Preview a file or folder rename, [recheck a torrent or reuse existing data](docs/user/torrents.md#reuse-existing-data) on the qBittorrent host.
 - [Manage media tasks](docs/user/media-tasks.md) with descriptions and magnet links, even when qBittorrent is offline.
 

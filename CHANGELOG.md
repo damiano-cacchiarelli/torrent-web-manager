@@ -4,7 +4,7 @@ This record covers the releases in the history of this branch. See [release proc
 
 ## Unreleased
 
-- Added operation IDs for add requests, [optional rotating JSONL archives](docs/user/configuration.md#persistent-logs) and read-only log APIs. File logging and API access default to off. No database migration is required.
+- Added operation IDs for add requests, [optional rotating JSONL archives](docs/user/configuration.md#persistent-logs) and a read-only [Logs page](docs/user/README.md#logs) with related events and filters. File logging, the viewer and its APIs default to off. No database migration is required.
 
 - Added [temporary PR images and isolated testing instructions](docs/development/preview-environments.md) for trusted changes targeting `develop`. Preview cleanup preserves development and release tags.
 

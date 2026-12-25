@@ -23,6 +23,8 @@ For extra detail set `TWM_LOG_LEVEL=DEBUG` in `.env` and run `docker compose up 
 
 ## Trace an add request
 
+If **Logs** is missing from the menu, check that `/api/version` reports `log_viewer_enabled` as true. Recreate the service after enabling both switches and reload the page. In [Logs](README.md#logs), choose **Filters**, set **Operation** to `add_torrent` and **Outcome** to `received`. Expand one event and choose **Related events**.
+
 Enable [persistent logs](configuration.md#persistent-logs) before reproducing a problem. Look for `operation=add_torrent` and group events by `operation_id`. With the optional [read API](../development/api.md#application-logs), count `received` events for the original UTC day and instance. Then query each ID without the date filter to include later observations.
 
 - `validated` means the link passed validation. A known duplicate stops before forwarding. `forwarding` records a call attempt. A returned add response produces `response`.

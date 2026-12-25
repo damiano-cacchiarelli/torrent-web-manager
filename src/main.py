@@ -5,11 +5,12 @@ from pathlib import Path
 
 import qbittorrentapi as qbt
 from fastapi import FastAPI
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from requests.exceptions import Timeout
 from sqlalchemy.exc import SQLAlchemyError
 
+from src.api.logs import Viewer
 from src.api.router import api_router
 from src.config import config, configuration_error
 from src.console_logging import configure_console_logging
@@ -132,4 +133,8 @@ async def unsupported_client(request, exc):
 app.include_router(api_router)
 ui_directory = Path(__file__).parent / "web-ui" / "dist"
 if ui_directory.is_dir():
+    @app.api_route("/logs.html", methods=["GET", "HEAD"], include_in_schema=False)
+    async def logs_page(archive: Viewer):
+        return FileResponse(ui_directory / "logs.html", headers={"Cache-Control": "no-store"})
+
     app.mount("/", StaticFiles(directory=ui_directory, html=True), name="ui")

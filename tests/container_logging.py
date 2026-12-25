@@ -52,6 +52,11 @@ with patch("src.services.log_events.utc_now", return_value=day if seed else day 
                 break
             time.sleep(0.05)
         assert server.started
+        assert requests.get(base + "version", timeout=5).json()["log_viewer_enabled"]
+        viewer = requests.get("http://127.0.0.1:8000/logs.html", timeout=5)
+        viewer.raise_for_status()
+        assert "/assets/logs-" in viewer.text
+        assert viewer.headers["Cache-Control"] == "no-store"
         if seed:
             for digit, code in zip("abcdef01", [200, 200, 409, 504, 502, 200, 409, 422], strict=True):
                 digest = digit * 40 if digit != "1" else "invalid"

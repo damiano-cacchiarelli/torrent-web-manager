@@ -50,6 +50,8 @@ class ArchiveTests(unittest.TestCase):
         for files, viewer in (("false", "true"), ("true", "false"), ("yes", "true")):
             with patch.dict(os.environ, TWM_LOG_FILE_ENABLED=files, TWM_LOG_VIEWER_ENABLED=viewer,
                             TWM_LOG_DIR=str(self.logs)), TestClient(app) as api:
+                self.assertFalse(api.get("/api/version").json()["log_viewer_enabled"])
+                self.assertEqual(api.get("/logs.html").status_code, 404)
                 for path in ("", "/summary", "/status", "?limit=0"):
                     self.assertEqual(api.get("/api/logs" + path).status_code, 404)
                 self.assertEqual(api.get("/api/ping").json(), {"pong": True})
@@ -155,6 +157,7 @@ class ArchiveTests(unittest.TestCase):
 
     def test_read_only_and_unavailable(self):
         with patch("src.main.Policy.load", return_value=self.policy), TestClient(app) as api:
+            self.assertTrue(api.get("/api/version").json()["log_viewer_enabled"])
             self.assertEqual(api.get("/api/logs", params={"path": "../config.yaml"}).status_code, 422)
             self.assertEqual(api.get("/api/logs", params={"limit": 101}).status_code, 422)
             self.assertEqual(api.post("/api/logs").status_code, 405)
@@ -205,6 +208,10 @@ class ArchiveTests(unittest.TestCase):
             self.assertEqual(len(set(ids)), 8)
             self.assertEqual([row["operation_id"] for row in rows if row["outcome"] == "received"], ids[::-1])
             self.assertEqual(rows[0]["outcome"], "confirmed_presence")
+            self.assertIn("Studio", page["options"]["instance"])
+            self.assertIn("received", page["options"]["outcome"])
+            translated = dict(params, text="richiesta di aggiunta", text_outcomes="received")
+            self.assertEqual(api.get("/api/logs", params=translated).json()["total"], 8)
             for index, outcome in enumerate(["confirmed_presence", "accepted_pending", "rejected", "timeout",
                                              "unknown", "accepted_pending", "duplicate", "invalid"]):
                 selected = api.get("/api/logs", params={"operation_id": ids[index]}).json()["items"]

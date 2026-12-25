@@ -9,7 +9,7 @@ All paths below start with `/api`. Inspect the running service at `/docs`, `/red
 | Method and path | HTTP 200 result |
 | --- | --- |
 | GET /ping | `{"pong":true}` |
-| GET /version | `app_name` and `version` |
+| GET /version | `app_name`, `version` and boolean `log_viewer_enabled` for shared navigation. |
 | GET /instance | `name`, `status` (configured or unconfigured) and nullable diagnostic `detail`. No client connection is attempted. |
 
 ## Torrents
@@ -47,7 +47,7 @@ Set both [logging switches](../user/configuration.md#persistent-logs) to true fo
 
 | GET path | Result |
 | --- | --- |
-| /logs | Newest records first in archive order. Returns `items`, `offset`, `limit`, matching `total` and severity `counts`. |
+| /logs | Newest records first in archive order. Returns `items`, `offset`, `limit`, matching `total`, severity `counts` and filter `options` (up to 256 values per field from the files scanned). |
 | /logs/summary | Matching `total` and severity `counts` before pagination. |
 | /logs/status | Writer `health` (ok or degraded), process `dropped` and `queued` counts, last known `bytes_used`, `max_bytes` per file, `max_total_bytes` and `retention_days`. |
 
@@ -56,6 +56,8 @@ Combine exact `instance`, `severity`, `component`, `operation`, `outcome` and `o
 ```sh
 curl -fsS 'http://127.0.0.1:8000/api/logs?instance=Studio&operation=add_torrent&start=2026-12-21T00:00:00Z&end=2026-12-22T00:00:00Z'
 ```
+
+The [viewer](../../src/web-ui/app/LogsPage.vue) may supply `text_outcomes`, a comma-separated list of outcome codes whose localized messages match the search. These also satisfy the text condition when `text` is present. All other filters still apply.
 
 Each [event](../../src/services/log_events.py) includes UTC `timestamp`, severity, component, operation, operation ID, outcome and message. Instance, `duration_ms`, manager `http_status` and gap count `dropped` can be null. There is no filename parameter or raw download.
 
