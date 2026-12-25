@@ -13,27 +13,80 @@ from sqlalchemy.exc import SQLAlchemyError
 from src.api.router import api_router
 from src.config import config, configuration_error
 from src.console_logging import configure_console_logging
-from src.services.client_manager import log_client_failure
+from src.services.log_archive import Archive, Policy
+from src.services.log_events import Observations, begin_request, current, make_event, report
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("src")
 storage_logger = logging.getLogger("src.services.task_storage")
 
 
 @asynccontextmanager
 async def lifespan(app):
     configure_console_logging()
-    instance = config.instances[0].name if config.instances else None
-    logger.info("Service started instance=%r", instance)
-    if configuration_error:
-        logger.error("Configuration unavailable. %s", configuration_error)
-    yield
+    app.state.observations = Observations()
+    policy = Policy.load()
+    archive = app.state.archive = Archive(policy) if policy else None
+    if archive:
+        archive.thread.start()
+        logger.addHandler(archive)
+    try:
+        instance = config.instances[0].name if config.instances else None
+        report(make_event("service", "startup", "started", instance=instance))
+        if configuration_error:
+            report(make_event("service", "configuration", "configuration_error", level=logging.ERROR))
+        else:
+            report(make_event("service", "configuration", "configured", instance=instance))
+        yield
+    finally:
+        report(make_event("service", "shutdown", "stopped"))
+        if archive:
+            logger.removeHandler(archive)
+            archive.stop()
+            app.state.archive = None
 
 
 app = FastAPI(title="Torrent Web Manager", lifespan=lifespan)
+app.state.observations = Observations()
 
 
 def operation_name(request):
-    return getattr(request.scope.get("route"), "name", "unknown")
+    route = request.scope.get("route")
+    return route.name if getattr(route, "path", "").startswith("/api/") else "unknown"
+
+
+@app.middleware("http")
+async def diagnostics(request, call_next):
+    path = request.scope["path"]
+    if not path.startswith("/api/"):
+        return await call_next(request)
+    op = begin_request(request)
+    token = current.set(op)
+    adding = path == "/api/torrents/add" and request.method == "POST"
+    try:
+        if adding:
+            op.emit("torrents", "add_torrent", "received")
+        try:
+            response = await call_next(request)
+        except Exception:
+            # A traceback can contain links, SQL parameters or upstream credentials.
+            op.outcome = "unknown"
+            response = JSONResponse({"detail": "Internal service error."}, status_code=500)
+        code = response.status_code
+        name = operation_name(request)
+        if adding:
+            response.headers["X-Operation-ID"] = op.id
+        if code >= 400 or request.method not in {"GET", "HEAD"}:
+            component = "tasks" if path.startswith("/api/tasks") else (
+                "torrents" if path.startswith("/api/torrents") else "api")
+            fallback = {404: "not_found", 409: "rejected", 422: "invalid", 503: "unavailable"}
+            outcome = op.outcome or fallback.get(code, "failed" if code >= 400 else "success")
+            level = logging.ERROR if code >= 500 else logging.WARNING if code >= 400 else logging.INFO
+            op.emit(component, name, outcome, code, level)
+            if adding and outcome in {"accepted_pending", "unknown", "timeout", "unavailable"}:
+                request.app.state.observations.remember(op)
+        return response
+    finally:
+        current.reset(token)
 
 
 @app.exception_handler(qbt.APIError)
@@ -53,12 +106,14 @@ async def client_failure(request, exc):
     else:
         code, outcome = 503, "unavailable"
         message = "Cannot reach qBittorrent. Check its Web UI address and availability."
-    log_client_failure(operation_name(request), request.query_params.get("client_name"), outcome, exc)
+    current.get().outcome = outcome
+    request.app.state.observations.disconnect(current.get().instance)
     return JSONResponse({"detail": message}, status_code=code)
 
 
 @app.exception_handler(SQLAlchemyError)
 async def storage_failure(request, exc):
+    current.get().outcome = "storage_error"
     original = getattr(exc, "orig", None)
     sqlite_error = getattr(original, "sqlite_errorname", None) if isinstance(original, sqlite3.Error) else None
     storage_logger.error("Task storage unavailable operation=%s error=%s sqlite_error=%s",
@@ -69,7 +124,7 @@ async def storage_failure(request, exc):
 
 @app.exception_handler(NotImplementedError)
 async def unsupported_client(request, exc):
-    log_client_failure(operation_name(request), request.query_params.get("client_name"), "unsupported", exc)
+    current.get().outcome = "unsupported"
     return JSONResponse({"detail": "This qBittorrent Web API version does not support the operation."},
                         status_code=502)
 

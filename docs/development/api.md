@@ -37,6 +37,28 @@ Two other location responses also use HTTP 200 and carry a `detail` message.
 - `pending / location_pending` — Poll the details. Once the move ends at the target, if no check has started, the browser submits that confirmed path as both fields to start the check.
 - `uncertain / check_unconfirmed` — The move succeeded but check submission is uncertain. Inspect the client before retrying.
 
+### Add correlation
+
+POST /torrents/add returns a server-generated `X-Operation-ID` response header, including on invalid input. The JSON contract stays unchanged. [Interpreting the recorded stages](../user/troubleshooting.md#trace-an-add-request).
+
+## Application logs
+
+Set both [logging switches](../user/configuration.md#persistent-logs) to true for read access. All three routes otherwise return 404. Any caller who can reach the manager can read these records when enabled. The successful responses specify `Cache-Control: no-store`.
+
+| GET path | Result |
+| --- | --- |
+| /logs | Newest records first in archive order. Returns `items`, `offset`, `limit`, matching `total` and severity `counts`. |
+| /logs/summary | Matching `total` and severity `counts` before pagination. |
+| /logs/status | Writer `health` (ok or degraded), process `dropped` and `queued` counts, last known `bytes_used`, `max_bytes` per file, `max_total_bytes` and `retention_days`. |
+
+Combine exact `instance`, `severity`, `component`, `operation`, `outcome` and `operation_id` filters. Supply timestamps with offsets for inclusive `start` and exclusive `end`. The `text` filter searches message, operation, ID, component, instance and outcome without case sensitivity. Use `offset` from zero and `limit` from 1 to 100 (default 50). Separate reads can shift as the archive changes. Invalid filters return 422. Busy, unavailable or timed-out scans return 503.
+
+```sh
+curl -fsS 'http://127.0.0.1:8000/api/logs?instance=Studio&operation=add_torrent&start=2026-12-21T00:00:00Z&end=2026-12-22T00:00:00Z'
+```
+
+Each [event](../../src/services/log_events.py) includes UTC `timestamp`, severity, component, operation, operation ID, outcome and message. Instance, `duration_ms`, manager `http_status` and gap count `dropped` can be null. There is no filename parameter or raw download.
+
 ## Media tasks
 
 Tasks have a UUID `id`, a title of 1–300 characters, a category (Files, Movies, TV Series or Music), a description up to 4,000 characters, an ordered array of magnet links and a boolean `completed`.

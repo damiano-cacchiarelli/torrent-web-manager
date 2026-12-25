@@ -20,3 +20,12 @@
 Run `docker compose logs -f manager` or watch the local Uvicorn terminal. Application entries include UTC time, severity, component and event. A qBittorrent failure can identify the operation and configured instance. Access logs omit query strings. [Redact personal data](../../SECURITY.md) before sharing any output.
 
 For extra detail set `TWM_LOG_LEVEL=DEBUG` in `.env` and run `docker compose up -d manager` or restart the local server. Return to `INFO` after diagnosis. The other supported levels are `WARNING`, `ERROR` and `CRITICAL`. An invalid level falls back to `INFO`. Uvicorn keeps its own log level.
+
+## Trace an add request
+
+Enable [persistent logs](configuration.md#persistent-logs) before reproducing a problem. Look for `operation=add_torrent` and group events by `operation_id`. With the optional [read API](../development/api.md#application-logs), count `received` events for the original UTC day and instance. Then query each ID without the date filter to include later observations.
+
+- `validated` means the link passed validation. A known duplicate stops before forwarding. `forwarding` records a call attempt. A returned add response produces `response`.
+- `accepted_pending` acknowledges submission. Only `confirmed_presence` establishes a match in a later list. The match establishes presence without proving which request created it.
+- After `timeout`, `unavailable` or `unknown`, use **Check again** or refresh the torrent list. This only reads state. Correlation requires a known hash and the same running process within one hour. Unknown URL hashes, restarts or the 1,024-entry limit can leave outcomes unresolved.
+- If storage degrades, check the console, mount, free space and permissions. Writes retry automatically. A full queue or failed write can lose events. Look for `gap` and its dropped count after recovery. An abrupt shutdown can also lose queued events without a marker. Missing entries cannot establish that an operation never occurred.

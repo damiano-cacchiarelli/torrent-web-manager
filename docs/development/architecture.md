@@ -27,6 +27,12 @@ flowchart LR
 
 [Client selection](../../src/services/client_manager.py) creates sessions lazily, one per named instance per worker thread. The UI uses the first configured instance. A list read verifies connectivity. [The adapter](../../src/clients/qbittorrent/qbitttorrent_client.py) maps qBittorrent responses to the [common interface](../../src/clients/base_client.py). All torrent paths refer to the qBittorrent host.
 
+## Application diagnostics
+
+[Request diagnostics](../../src/main.py) carry a server-generated ID into synchronous handlers. The [event model](../../src/services/log_events.py) limits output to predefined fields and messages. The next matching list read can establish presence for an accepted or uncertain add. The process keeps at most 1,024 pending correlations, using only hashes and operation metadata. Reads ignore correlations older than an hour. Restart clears them. See [D-05](decisions/D-05.md).
+
+The [archive writer](../../src/services/log_archive.py) consumes a bounded queue on a daemon thread. It retries storage errors after two seconds, reports losses and waits at most one second for shutdown. Files belong to a single writer. [Read APIs](api.md#application-logs) use two separate scan slots and a 30-second deadline. Scans traverse files and 64 KiB blocks in reverse, skipping malformed or unfinished records. A blocked OS read can retain a slot after timeout. Status uses in-memory counters so it remains accessible during a share stall.
+
 ## Browser state
 
 The [dashboard](../../src/web-ui/app/Dashboard.vue) stores filters in URL parameters and keeps the last successful list after read errors. The inspector and standalone page share [one detail component](../../src/web-ui/app/components/TorrentDetails.vue). It polls sequentially and saves pending checks by instance and hash in tab session storage when available. Leaving the view interrupts observation. A missed active phase can leave the outcome unknown. See [operation tracking](decisions/D-05.md).

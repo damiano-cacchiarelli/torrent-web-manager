@@ -28,6 +28,8 @@ Keep the default loopback binding unless all clients are trusted. To update or r
 
 ## Local Python
 
+For either installation, [persistent logs](configuration.md#persistent-logs) are optional. The Compose project keeps them in a separate volume. For local Python, set `TWM_LOG_DIR` to a writable test directory before enabling file logging.
+
 Install Python 3.14 and [Node.js](../../src/web-ui/package.json) 22.12 or later within the 22.x line, or Node.js 24 and later. From a source checkout, create an isolated environment and install the pinned runtime dependencies. The following commands create missing configuration files without replacing existing ones.
 
 **Linux and macOS**

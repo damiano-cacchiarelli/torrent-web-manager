@@ -57,6 +57,7 @@ The tracker stores the dependency graph and live statuses. The sequence below su
 | [S29](steps/S29-project-board.md) | GitHub Projects board | Track issues through the six milestone states. |
 | [S30](steps/S30-branch-protection.md) | Permanent branch protection | Require pull requests, resolved discussions and CI on both permanent branches. |
 | [S31](steps/S31-image-retention.md) | Container image retention | Define retention and verify the limits of automated deletion. |
+| [S32](steps/S32-persistent-logging.md) | Persistent logs | Reconstruct add operations across restarts and review the proposed viewer. |
 
 The original sequence allowed S10 to start after S03. Dashboard work followed S04. S09 used the check workflow from S07 and the path handling established during S08. Consult the tracker for current dependencies.
 
@@ -68,7 +69,7 @@ This table mirrors explicit feature and use case assignments in the tracker. Dep
 | --- | --- | --- | --- | --- |
 | F-01 / UC-01 connection | A-02, A-03 | S02 | S01, S03, S04, S12, S15, S16, S19 | — |
 | F-02 / UC-02 dashboard | A-01, A-03 | S05 | S03, S04, S12, S16, S18, S19, S20, S23 | — |
-| F-03 / UC-03 addition | A-01, A-03 | S06 | S01, S03, S04, S12, S16, S18, S19, S20 | S23 |
+| F-03 / UC-03 addition | A-01, A-03 | S06 | S01, S03, S04, S12, S16, S18, S19, S20, S32 | S23 |
 | F-04 / UC-04 renaming | A-01, A-03 | S08 | S01, S03, S04, S12, S16, S19, S20 | — |
 | F-05 / UC-05 reseeding | A-01, A-03 | S09 | S01, S03, S04, S12, S16, S19, S20, S22 | — |
 | F-06 / UC-06 recheck | A-01, A-03 | S07 | S01, S03, S04, S12, S16, S18, S19, S20 | — |

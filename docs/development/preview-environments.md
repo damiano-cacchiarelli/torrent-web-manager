@@ -24,6 +24,8 @@ cp -n config.yaml.example .preview/config.yaml
 
 Set the host, port and username in `.preview/config.yaml` and replace `EXAMPLE_QBIT_SECRET` in `.preview/manager.env`. Ensure container UID 10001 can read the YAML. For offline UI and media task checks, use only `instances: []` in the YAML. In that case the torrent connection will be unconfigured.
 
+The preview also has a dedicated `preview-logs` volume. To test [persistent diagnostics](../user/configuration.md#persistent-logs), enable the switches only in `.preview/manager.env`. Keep `/logs` mounted and recreate the preview service under the same project name to verify history. Final volume cleanup removes both preview tasks and logs.
+
 ## Pull a PR image
 
 Once the [controller](../../.github/scripts/preview.py) is on `develop`, the [container workflow](../../.github/workflows/container.yml) builds same-repository PRs into `develop` from owners, members and collaborators, including drafts. Opening, reopening or pushing a revision triggers checks. Forks and Dependabot do not publish. Ordinary branch pushes alone do not create a preview.

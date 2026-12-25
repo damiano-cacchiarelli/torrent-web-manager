@@ -128,6 +128,8 @@ Keep one shared Vue shell and one implementation of appearance handling across t
 
 ## Review checklist for new screens
 
+**Pending design review.** Open the [interactive Logs prototype](previews/logs.html) from a checkout. It uses the shared stylesheet and synthetic events. Review the proposed destination before Settings, UTC filters, related events and unavailable state in both languages and themes. Language, theme and outage buttons in the preview header are simulation controls. The application still has three destinations. [S32](../planning/steps/S32-persistent-logging.md)
+
 - Check the screen alongside the existing dashboard and details in both appearances. Use a contrast ratio of at least `4.5:1` for ordinary text against its rendered background.
 - Check widths of `320px`, `390px`, and desktop, along with `864px` and `865px` for navigation and `1024px` and `1025px` for the inspector. Look for wrapped labels, long names and paths, clipped focus rings, and horizontal overflow.
 - Verify the three menu destinations with keyboard and touch. Exercise Escape and focus return, filters and pagination on the list, and the back link from dedicated details.

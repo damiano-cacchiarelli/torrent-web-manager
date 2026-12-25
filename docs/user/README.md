@@ -5,7 +5,7 @@
 1. [Install and verify](getting-started.md) with Docker Compose or Python.
 2. [Configure the connection](configuration.md) and choose where to store tasks.
 3. [Work with torrents](torrents.md) or [manage media tasks](media-tasks.md).
-4. [Diagnose problems](troubleshooting.md) and [back up or restore tasks](backup-restore.md).
+4. [Diagnose problems](troubleshooting.md), [retain logs](configuration.md#persistent-logs) and [back up or restore tasks](backup-restore.md).
 
 The dashboard uses the first configured qBittorrent instance. The manager stores tasks separately. Anyone who can reach the manager shares access to both. Review [security guidance](../../SECURITY.md) before allowing remote access.
 
