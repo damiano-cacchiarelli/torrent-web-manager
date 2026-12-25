@@ -69,10 +69,14 @@ with patch("src.services.log_events.utc_now", return_value=day if seed else day 
             assert client.add_torrent.call_count == 6
         else:
             params = dict(start="2026-12-21T00:00:00Z", end="2026-12-22T00:00:00Z",
-                          instance="Studio", operation="add_torrent")
+                          instance="Studio", operation="add_torrent", limit=100)
             result = requests.get(base + "logs", params=params, timeout=5)
             result.raise_for_status()
-            rows = result.json()["items"]
+            page = result.json()
+            assert page["total"] == len(page["items"])
+            if os.getenv("TWM_LOG_LEVEL") == "DEBUG":
+                assert page["counts"]["DEBUG"] > 0
+            rows = [row for row in page["items"] if row["severity"] != "DEBUG"]
             ids = [row["operation_id"] for row in rows if row["outcome"] == "received"]
             assert len(ids) == len(set(ids)) == 8
             latest = [next(row["outcome"] for row in rows if row["operation_id"] == key) for key in reversed(ids)]

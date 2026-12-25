@@ -16,6 +16,7 @@ from requests.exceptions import ReadTimeout
 
 from src.api.logs import Filters, newest, scan
 from src.clients.base_client import Torrent
+from src.clients.qbittorrent.qbitttorrent_client import QBittorrentClient
 from src.config import Settings, config
 from src.console_logging import _console
 from src.main import app
@@ -221,6 +222,97 @@ class ArchiveTests(unittest.TestCase):
                     self.assertNotIn("forwarding", [row["outcome"] for row in selected])
             combined = dict(params, component="torrents", severity="INFO", text="ACCEPTED", outcome="accepted_pending")
             self.assertEqual(api.get("/api/logs/summary", params=combined).json()["total"], 3)
+        self.check_secrets()
+
+    def test_info_omits_call_details_and_metrics(self):
+        upstream = self.enterContext(patch("qbittorrentapi.Client")).return_value
+        upstream.torrents_info.return_value = []
+        upstream.torrents_add.return_value = dict(success_count=1, pending_count=0, failure_count=0)
+        adapter = QBittorrentClient("localhost", "test", "SECRET")
+        with patch.dict(os.environ, TWM_LOG_LEVEL="INFO"), patch("src.main.Policy.load", return_value=self.policy), \
+                patch("src.api.torrents.get_client", return_value=adapter), TestClient(app) as api:
+            response = api.post("/api/torrents/add", params=Q, json={"magnet": "magnet:?xt=urn:btih:" + "0" * 40})
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(api.get("/api/torrents", params=Q).status_code, 200)
+        events = scan(self.logs, Filters(), False, threading.Event())["items"][::-1]
+        self.assertEqual([event.outcome for event in events if event.operation == "add_torrent"],
+                         ["received", "validated", "forwarding", "response", "accepted_pending"])
+        self.assertTrue(all(event.severity != "DEBUG" for event in events))
+        for marker in ("client_method", "metrics", "success_count", "Archive retention"):
+            self.assertNotIn(marker, self.console.getvalue() + "".join(e.model_dump_json() for e in events))
+        self.check_secrets()
+
+    def test_debug_add_and_confirmation(self):
+        instances = Settings.model_validate({"instances": [
+            dict(name="Studio", type="QBITTORRENT", host="localhost", username="test", password="SECRET")
+        ]}).instances
+        self.enterContext(patch.object(config, "instances", instances))
+        self.enterContext(patch.dict(os.environ, TWM_LOG_LEVEL="DEBUG"))
+        self.enterContext(patch("src.main.Policy.load", return_value=self.policy))
+        upstream = self.enterContext(patch("qbittorrentapi.Client")).return_value
+        adapter = QBittorrentClient("localhost", "test", "SECRET")
+        self.enterContext(patch("src.api.torrents.get_client", return_value=adapter))
+        digest = "0" * 40
+        body = {"magnet": "magnet:?xt=urn:btih:" + digest + "&dn=SECRET"}
+        row = Mock(hash=digest, progress=1, state="stoppedUP", category="SECRET", save_path="SECRET")
+        row.name = "SECRET"
+        row.get.side_effect = lambda key, default: default
+        counts = dict(success_count=0, pending_count=1, failure_count=0)
+        upstream.torrents_add.side_effect = [dict(counts, private="SECRET"), "Ok.",
+                                             qbittorrentapi.APIConnectionError("SECRET")]
+        upstream.torrents_info.side_effect = [[], [], [row], [row], [], []]
+        with TestClient(app) as api:
+            response = api.post("/api/torrents/add", params=Q, json=body)
+            self.assertEqual(response.status_code, 200)
+            operation_id = response.headers["X-Operation-ID"]
+            for _ in range(2):
+                self.assertEqual(api.get("/api/torrents", params=Q).status_code, 200)
+            self.assertEqual(api.post("/api/torrents/add", params=Q, json=body).status_code, 409)
+            pending = api.post("/api/torrents/add", params=Q, json=body)
+            pending_id = pending.headers["X-Operation-ID"]
+            app.state.observations.pending[pending_id].started -= 3601
+            self.assertEqual(api.get("/api/torrents", params=Q).status_code, 200)
+            failed = api.post("/api/torrents/add", params=Q, json={"magnet": "https://example.test/SECRET"})
+            self.assertEqual(failed.status_code, 503)
+            self.assertEqual(upstream.torrents_add.call_count, 3)
+            self.assertEqual(upstream.torrents_info.call_count, 6)
+        events = scan(self.logs, Filters(severity="DEBUG"), False, threading.Event())["items"][::-1]
+        self.assertTrue(all(event.duration_ms >= 0 for event in events))
+        add = [event for event in events if event.operation_id == operation_id]
+        self.assertTrue(all(event.operation == "add_torrent" for event in add))
+        self.assertEqual([event.outcome for event in add], [
+            "client_returned", "duplicate_absent", "client_returned", "add_counts",
+            "observation_miss", "observation_match"])
+        self.assertEqual(add[0].metrics, {"torrent_count": 0})
+        self.assertEqual(add[2].client_method, "torrents_add")
+        self.assertEqual(add[3].metrics, counts)
+        self.assertEqual([event.metrics for event in add[4:]], [{"attempt": 1}, {"attempt": 2}])
+        self.assertEqual([event.metrics["torrent_count"] for event in events
+                          if event.operation == "list_torrents"], [0, 1, 0])
+        outcomes = {event.outcome: event for event in events}
+        self.assertEqual(outcomes["observation_expired"].operation_id, pending_id)
+        self.assertEqual(outcomes["client_failed"].client_method, "torrents_add")
+        self.assertIn("add_no_counts", outcomes)
+        self.assertIn("duplicate_found", outcomes)
+        self.assertIn("duplicate_skipped", outcomes)
+        self.assertIn("pending_count=1", self.console.getvalue())
+        self.check_secrets()
+
+    def test_debug_archive_does_not_log_its_own_reads_or_writes(self):
+        with patch.dict(os.environ, TWM_LOG_LEVEL="DEBUG"), patch("src.main.Policy.load", return_value=self.policy), \
+                TestClient(app) as api:
+            deadline = time.monotonic() + 3
+            while api.get("/api/logs/summary").json()["total"] < 2:
+                self.assertLess(time.monotonic(), deadline)
+                time.sleep(0.01)
+            self.assertEqual(api.get("/api/logs?text=SECRET").json()["total"], 0)
+            self.assertEqual(api.get("/api/logs").json()["total"], 2)
+        self.assertEqual(scan(self.logs, Filters(), False, threading.Event())["total"], 3)
+        output = self.console.getvalue()
+        self.assertIn("Archive file opened reason=initial", output)
+        self.assertIn("Archive retention expired=0 over_budget=0", output)
+        self.assertRegex(output, r"operation=logs outcome=completed duration_ms=\d+ matches=0")
+        self.assertIn("operation=summary outcome=completed", output)
         self.check_secrets()
 
     def check_secrets(self):

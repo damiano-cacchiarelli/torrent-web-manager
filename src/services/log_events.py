@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from threading import Lock
 from time import monotonic
-from typing import Literal, get_args
+from typing import Annotated, Literal, get_args
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -19,6 +19,17 @@ MESSAGES = {
     "configured": "Configuration loaded",
     "configuration_error": "Configuration unavailable",
     "initializing": "Initializing qBittorrent client",
+    "client_returned": "qBittorrent call returned",
+    "client_failed": "qBittorrent call failed",
+    "duplicate_found": "Duplicate check found a match",
+    "duplicate_absent": "Duplicate check found no match",
+    "duplicate_skipped": "Duplicate check skipped (no hash)",
+    "add_counts": "qBittorrent add counts",
+    "add_no_counts": "No valid add counts in response",
+    "observation_miss": "Torrent absent from subsequent list",
+    "observation_match": "Torrent matched in subsequent list",
+    "observation_expired": "Confirmation window expired",
+    "observation_evicted": "Confirmation tracking capacity reached",
     "connected": "Torrent list read succeeded",
     "received": "Add request received",
     "validated": "Link validated",
@@ -49,6 +60,12 @@ MESSAGES = {
 
 LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
 INSTANCE = r"[\w .()-]{1,100}"
+ClientMethod = Literal["torrents_info", "torrents_properties", "torrents_files", "torrents_add",
+                       "torrents_rename_file", "torrents_rename_folder", "torrents_rename",
+                       "torrents_recheck", "torrents_stop", "torrents_delete", "torrents_set_location",
+                       "getDirectoryContent"]
+Metric = Literal["torrent_count", "success_count", "pending_count", "failure_count", "attempt"]
+Count = Annotated[int, Field(ge=0)]
 
 
 class Event(BaseModel):
@@ -68,6 +85,8 @@ class Event(BaseModel):
     duration_ms: int | None = None
     http_status: int | None = None
     dropped: int | None = None
+    client_method: ClientMethod | None = Field(default=None, exclude_if=lambda value: value is None)
+    metrics: dict[Metric, Count] | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode="after")
     def known_message(self):
@@ -95,10 +114,13 @@ def make_event(component, operation, outcome, *, level=logging.INFO, operation_i
 
 def report(event):
     logger = logging.getLogger("src." + event.component)
+    details = f" client_method={event.client_method}" if event.client_method else ""
+    if event.metrics:
+        details += "".join(f" {key}={value}" for key, value in event.metrics.items())
     logger.log(getattr(logging, event.severity),
-               "%s operation=%s operation_id=%s instance=%r outcome=%s duration_ms=%s http_status=%s",
+               "%s operation=%s operation_id=%s instance=%r outcome=%s duration_ms=%s http_status=%s%s",
                event.message, event.operation, event.operation_id, event.instance, event.outcome,
-               event.duration_ms, event.http_status, extra={"event": event})
+               event.duration_ms, event.http_status, details, extra={"event": event})
 
 
 @dataclass
@@ -108,6 +130,15 @@ class Operation:
     started: float = field(default_factory=monotonic)
     outcome: str | None = None
     expected_hash: str | None = None
+    name: str = "unknown"
+    attempts: int = 0
+
+    def debug(self, component, outcome, *, method=None, started=None, **metrics):
+        if logging.getLogger("src." + component).isEnabledFor(logging.DEBUG):
+            elapsed = monotonic() - (self.started if started is None else started)
+            report(make_event(component, self.name, outcome, level=logging.DEBUG, operation_id=self.id,
+                              instance=self.instance, duration_ms=round(elapsed * 1000),
+                              client_method=method, metrics=metrics or None))
 
     def emit(self, component, name, outcome, status=None, level=logging.INFO):
         report(make_event(component, name, outcome, level=level, operation_id=self.id,
@@ -128,10 +159,13 @@ class Observations:
     def remember(self, op):
         if not op.instance or not op.expected_hash:
             return
+        evicted = None
         with self.lock:
             if len(self.pending) >= 1024:
-                self.pending.pop(next(iter(self.pending)))
+                evicted = self.pending.pop(next(iter(self.pending)))
             self.pending[op.id] = op
+        if evicted:
+            evicted.debug("torrents", "observation_evicted", attempt=evicted.attempts)
 
     def disconnect(self, instance):
         with self.lock:
@@ -148,15 +182,23 @@ class Observations:
             return
         hashes = {value.lower() for torrent in torrents
                   for value in (torrent.hash, torrent.infohash_v1, torrent.infohash_v2) if value}
-        confirmed = []
+        results = []
         with self.lock:
             for op in candidates:
+                if op.id not in self.pending:
+                    continue
                 if monotonic() - op.started > 3600:
-                    self.pending.pop(op.id, None)
-                elif op.expected_hash in hashes and self.pending.pop(op.id, None):
-                    confirmed.append(op)
-        for op in confirmed:
-            op.emit("torrents", "add_torrent", "confirmed_presence")
+                    outcome = "observation_expired"
+                else:
+                    op.attempts += 1
+                    outcome = "observation_match" if op.expected_hash in hashes else "observation_miss"
+                if outcome != "observation_miss":
+                    del self.pending[op.id]
+                results.append((op, outcome, op.attempts))
+        for op, outcome, attempt in results:
+            op.debug("torrents", outcome, attempt=attempt)
+            if outcome == "observation_match":
+                op.emit("torrents", "add_torrent", "confirmed_presence")
 
 
 def begin_request(request):

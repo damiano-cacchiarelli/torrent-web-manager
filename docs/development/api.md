@@ -51,7 +51,9 @@ Set both [logging switches](../user/configuration.md#persistent-logs) to true fo
 | /logs/summary | Matching `total` and severity `counts` before pagination. |
 | /logs/status | Writer `health` (ok or degraded), process `dropped` and `queued` counts, last known `bytes_used`, `max_bytes` per file, `max_total_bytes` and `retention_days`. |
 
-Combine exact `instance`, `severity`, `component`, `operation`, `outcome` and `operation_id` filters. Supply timestamps with offsets for inclusive `start` and exclusive `end`. The `text` filter searches message, operation, ID, component, instance and outcome without case sensitivity. Use `offset` from zero and `limit` from 1 to 100 (default 50). Separate reads can shift as the archive changes. Invalid filters return 422. Busy, unavailable or timed-out scans return 503.
+Combine exact `instance`, `severity`, `component`, `operation`, `outcome` and `operation_id` filters. Supply timestamps with offsets for inclusive `start` and exclusive `end`. The `text` filter searches message, operation, ID, component, instance, outcome and client method without case sensitivity. Use `offset` from zero and `limit` from 1 to 100 (default 50). Separate reads can shift as the archive changes. Invalid filters return 422. Busy, unavailable or timed-out scans return 503.
+
+DEBUG items may include `client_method` and a `metrics` object with nonnegative integer values for `torrent_count`, `success_count`, `pending_count`, `failure_count` or `attempt`. Missing counts indicate unavailable data. For `client_returned` and `client_failed`, `duration_ms` measures the individual wrapper call. Other request events measure elapsed time since the request started, including later checks against the original add ID.
 
 ```sh
 curl -fsS 'http://127.0.0.1:8000/api/logs?instance=Studio&operation=add_torrent&start=2026-12-21T00:00:00Z&end=2026-12-22T00:00:00Z'

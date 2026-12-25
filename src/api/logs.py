@@ -1,8 +1,10 @@
 """Read-only, bounded archive scans isolated from FastAPI's request workers."""
 import asyncio
+import logging
 import threading
 from concurrent.futures import Future
 from datetime import UTC
+from time import monotonic
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
@@ -23,6 +25,7 @@ async def require_viewer(request: Request, response: Response):
 router = APIRouter(tags=["logs"])
 Viewer = Annotated[Archive, Depends(require_viewer)]
 _readers = threading.BoundedSemaphore(2)
+logger = logging.getLogger(__name__)
 
 
 class Filters(BaseModel):
@@ -105,7 +108,7 @@ def scan(directory, filters, summary_only, cancelled):
                     continue
                 if search and event.outcome not in translated and search not in " ".join((
                         event.message, event.operation, event.operation_id,
-                        event.component, event.instance or "", event.outcome)).casefold():
+                        event.component, event.instance or "", event.outcome, event.client_method or "")).casefold():
                     continue
                 if not summary_only and filters.offset <= total < filters.offset + filters.limit:
                     items.append(event)
@@ -119,6 +122,24 @@ def scan(directory, filters, summary_only, cancelled):
 
 
 async def query(request, archive, filters, summary_only=False):
+    started = monotonic()
+    outcome = "failed"
+    total = None
+    try:
+        result = await run_query(request, archive, filters, summary_only)
+        if isinstance(result, Response):
+            outcome = "cancelled"
+        else:
+            outcome = "completed"
+            total = result["total"]
+        return result
+    finally:
+        # Keep scans out of the results they measure. Never log filter values.
+        logger.debug("Archive query operation=%s outcome=%s duration_ms=%d matches=%s",
+                     "summary" if summary_only else "logs", outcome, round((monotonic() - started) * 1000), total)
+
+
+async def run_query(request, archive, filters, summary_only):
     cancelled = threading.Event()
     result = Future()
 

@@ -1,6 +1,10 @@
+import logging
+from time import monotonic
+
 import qbittorrentapi
 
 from src.clients.base_client import BaseTorrentClient, DirectoryEntry, Torrent, TorrentFile
+from src.services.log_events import ClientMethod, current
 
 
 class QBittorrentClient(BaseTorrentClient):
@@ -11,6 +15,25 @@ class QBittorrentClient(BaseTorrentClient):
             RAISE_NOTIMPLEMENTEDERROR_FOR_UNIMPLEMENTED_API_ENDPOINTS=True,
         )
 
+    def _call(self, method: ClientMethod, *args, **kwargs):
+        if method == "getDirectoryContent":
+            call = self.client._post
+            args = ("app", method, *args)
+        else:
+            call = getattr(self.client, method)
+        op = current.get(None)
+        if not op or not logging.getLogger("src.client").isEnabledFor(logging.DEBUG):
+            return call(*args, **kwargs)
+        started = monotonic()
+        try:
+            result = call(*args, **kwargs)
+        except Exception:
+            op.debug("client", "client_failed", method=method, started=started)
+            raise
+        metrics = {"torrent_count": len(result)} if method == "torrents_info" else {}
+        op.debug("client", "client_returned", method=method, started=started, **metrics)
+        return result
+
     @staticmethod
     def _torrent(data):
         return Torrent(hash=data.hash, name=data.name, progress=data.progress,
@@ -19,61 +42,61 @@ class QBittorrentClient(BaseTorrentClient):
                        infohash_v1=data.get("infohash_v1", ""), infohash_v2=data.get("infohash_v2", ""))
 
     def list_torrents(self):
-        return [self._torrent(data) for data in self.client.torrents_info()]
+        return [self._torrent(data) for data in self._call("torrents_info")]
 
     def get_torrent(self, torrent_hash, *, include_files=True):
-        results = self.client.torrents_info(torrent_hashes=torrent_hash)
+        results = self._call("torrents_info", torrent_hashes=torrent_hash)
         data = next((row for row in results if row.hash.lower() == torrent_hash.lower()), None)
         if data is None:
             return None
         torrent = self._torrent(data)
         if include_files:
             torrent.files = self.get_files(torrent_hash)
-            properties = self.client.torrents_properties(torrent_hash)
+            properties = self._call("torrents_properties", torrent_hash)
             torrent.pieces_have = properties.get("pieces_have")
             torrent.pieces_num = properties.get("pieces_num")
         return torrent
 
     def add_torrent(self, magnet_or_url, category=None, save_path=None):
-        return self.client.torrents_add(urls=magnet_or_url, category=category, save_path=save_path)
+        return self._call("torrents_add", urls=magnet_or_url, category=category, save_path=save_path)
 
     def get_files(self, torrent_hash):
         return [TorrentFile(index=f.index, name=f.name, size=f.size, progress=f.progress)
-                for f in self.client.torrents_files(torrent_hash)]
+                for f in self._call("torrents_files", torrent_hash)]
 
     def rename_file(self, torrent_hash, file_index, new_name):
         file = next((f for f in self.get_files(torrent_hash) if f.index == file_index), None)
         if file is None:
             raise qbittorrentapi.HTTP404Error()
-        self.client.torrents_rename_file(torrent_hash=torrent_hash, old_path=file.name, new_path=new_name)
+        self._call("torrents_rename_file", torrent_hash=torrent_hash, old_path=file.name, new_path=new_name)
 
     def rename_path(self, torrent_hash, old_path, new_path):
-        self.client.torrents_rename_file(torrent_hash=torrent_hash, old_path=old_path, new_path=new_path)
+        self._call("torrents_rename_file", torrent_hash=torrent_hash, old_path=old_path, new_path=new_path)
 
     def rename_folder(self, torrent_hash, old_path, new_path):
-        self.client.torrents_rename_folder(torrent_hash=torrent_hash, old_path=old_path, new_path=new_path)
+        self._call("torrents_rename_folder", torrent_hash=torrent_hash, old_path=old_path, new_path=new_path)
 
     def rename_torrent(self, torrent_hash, new_name):
-        self.client.torrents_rename(torrent_hash=torrent_hash, new_torrent_name=new_name)
+        self._call("torrents_rename", torrent_hash=torrent_hash, new_torrent_name=new_name)
 
     def recheck(self, torrent_hash):
-        self.client.torrents_recheck(torrent_hashes=torrent_hash)
+        self._call("torrents_recheck", torrent_hashes=torrent_hash)
 
     def stop(self, torrent_hash):
-        self.client.torrents_stop(torrent_hashes=torrent_hash)
+        self._call("torrents_stop", torrent_hashes=torrent_hash)
 
     def remove(self, torrent_hash):
-        self.client.torrents_delete(torrent_hashes=torrent_hash, delete_files=False)
+        self._call("torrents_delete", torrent_hashes=torrent_hash, delete_files=False)
 
     def set_location(self, torrent_hash, path):
-        self.client.torrents_set_location(location=path, torrent_hashes=torrent_hash)
+        self._call("torrents_set_location", location=path, torrent_hashes=torrent_hash)
 
     def _directory_content(self, path, mode, *, metadata=False):
         data = {"dirPath": path.as_posix(), "mode": mode}
         if metadata:
             data["withMetadata"] = "true"
         # The pinned wrapper's public method does not accept mode.
-        response = self.client._post("app", "getDirectoryContent", data=data, version_introduced="2.11")
+        response = self._call("getDirectoryContent", data=data, version_introduced="2.11")
         try:
             entries = response.json()
         except ValueError as exc:

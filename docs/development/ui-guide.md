@@ -132,6 +132,8 @@ Follow the [approved prototype](previews/logs.html) and [D-07](decisions/D-07.md
 
 Align **Filters** and **Reset** with the search input on desktop. Keep the buttons together below the input on narrow phones. At widths up to 40rem, place the total above a single row of **INFO**, **WARNING** and **ERROR** counts. Show **DEBUG** and **CRITICAL** below when present.
 
+Expanded DEBUG rows show the client method and localized counters when present. Keep zero counts visible and allow the details to wrap on phones.
+
 ## Review checklist for new screens
 
 - Check the screen alongside the existing dashboard and details in both appearances. Use a contrast ratio of at least `4.5:1` for ordinary text against its rendered background.

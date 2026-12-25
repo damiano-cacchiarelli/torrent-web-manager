@@ -96,6 +96,22 @@ def check_logs(browser, base):
     expect(counts).to_contain_text("5 eventi")
     page.get_by_role("button", name="Filtri").click()
     verify_layout()
+
+    def debug_page(route):
+        response = route.fetch()
+        data = response.json()
+        data["items"][0].update(severity="DEBUG", outcome="client_returned", client_method="torrents_info",
+                                metrics={"torrent_count": 0})
+        route.fulfill(response=response, json=data)
+
+    page.route("**/api/logs?*", debug_page)
+    page.set_viewport_size({"width": 320, "height": 850})
+    page.get_by_role("searchbox").fill("")
+    expect(rows.first).to_contain_text("Chiamata a qBittorrent completata")
+    rows.first.press("Enter")
+    expect(page.get_by_text("torrents_info", exact=True)).to_be_visible()
+    expect(page.get_by_text("Torrent restituiti · 0")).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.close()
     assert not errors, errors
     print("Issue #37: archive, filters, keyboard, navigation, languages, themes and recovery verified", flush=True)

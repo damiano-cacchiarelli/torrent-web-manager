@@ -39,6 +39,8 @@ CI also builds a Linux container with a legacy YAML version and checks ping, emb
 
 ## Persistent logging
 
+Compare INFO and DEBUG with the same synthetic links. Inspect the call method, duration, zero and nonzero counts, duplicate results, missing counts on older responses, failed calls, numbered observations and expiration. Verify that search text stays private and repeated successful archive reads add no events. The offline browser check also injects a DEBUG result to verify localized zero counts at 320 px. Run both container phases with `-e TWM_LOG_LEVEL=DEBUG` to include diagnostic records and check the same eight business outcomes after recreation.
+
 The [offline viewer check](../../tests/browser_logs.py) starts with a disposable JSONL archive. It verifies the desktop and phone menu, keyboard interaction, combined filters, paging, related events, failed reads, recovery and translated search. The remaining offline walkthrough runs with both switches disabled and checks that the viewer returns 404.
 
 The layout checks compare the positions and heights of the search input and buttons on desktop. At 320, 390 and 640 px they also verify that the three standard severity counts share a row below the total.

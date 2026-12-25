@@ -44,6 +44,8 @@ After changes, restart the Python process or run `docker compose up -d --force-r
 
 ## Persistent logs
 
+The default `TWM_LOG_LEVEL=INFO` records add stages. Set `TWM_LOG_LEVEL=DEBUG` temporarily to [diagnose individual calls and confirmation checks](troubleshooting.md#inspect-logs). Dashboard polling and pending requests can fill the archive faster at this level. Return to `INFO` and recreate the service after testing.
+
 Set `TWM_LOG_FILE_ENABLED=true` to retain application events across container recreation. Keep `INFO` or `DEBUG` to capture complete add sequences. Only the value `true` (case insensitive) enables either switch. Use positive integers for size and retention. Invalid numbers produce a warning and revert to defaults. Use one process per directory. Choose non-sensitive instance names, preferably letters, digits, spaces, dots, underscores or hyphens.
 
 For local Docker storage use the supplied named volume. For SMB/CIFS, mount the share on the **host** using its own credentials. Verify the mount before starting the manager. Replace only `- logs:/logs` in the manager volumes with this entry.

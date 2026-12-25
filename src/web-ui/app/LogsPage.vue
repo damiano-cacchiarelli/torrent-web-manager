@@ -182,7 +182,9 @@ onUnmounted(cancel);
           </summary>
           <div class="row meta">
             <code>{{ event.component }} / {{ event.operation }} / {{ event.outcome }}</code>
+            <code v-if="event.client_method">{{ event.client_method }}</code>
             <span v-if="event.duration_ms != null">{{ event.duration_ms }} ms</span>
+            <span v-for="(count, key) in event.metrics" :key="key">{{ t("logs.metric." + key, { count }) }}</span>
             <span v-if="event.http_status">HTTP {{ event.http_status }}</span>
             <span v-if="event.dropped">{{ t("logs.dropped", { count: event.dropped }) }}</span>
             <code>{{ t("logs.id") }} {{ event.operation_id }}</code>

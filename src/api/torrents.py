@@ -6,14 +6,19 @@ from pathlib import PurePosixPath, PureWindowsPath
 from typing import Annotated, Literal
 
 import qbittorrentapi
-from fastapi import APIRouter, HTTPException, Path, Request
+from fastapi import APIRouter, Depends, HTTPException, Path, Request
 from pydantic import BaseModel, Field
 
 from src.services.client_manager import get_client
 from src.services.log_events import current
 from src.services.torrent_links import torrent_link_hash
 
-router = APIRouter(tags=["torrents"])
+
+async def identify_operation(request: Request):
+    current.get().name = request.scope["route"].name
+
+
+router = APIRouter(tags=["torrents"], dependencies=[Depends(identify_operation)])
 TorrentHash = Annotated[str, Path(pattern=r"^(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})$")]
 ACCEPTED = {"status": "ok", "outcome": "accepted"}
 
@@ -55,28 +60,34 @@ def add_torrent(client_name: str, magnet: str | None = None, category: str | Non
     op = current.get()
     op.emit("torrents", "add_torrent", "validated")
     client = get_client(client_name)
-    if expected_hash and client.get_torrent(expected_hash, include_files=False):
+    duplicate = expected_hash and client.get_torrent(expected_hash, include_files=False)
+    if duplicate:
+        op.debug("torrents", "duplicate_found")
         op.outcome = "duplicate"
         raise HTTPException(409, "This torrent is already on the instance.")
+    op.debug("torrents", "duplicate_absent" if expected_hash else "duplicate_skipped")
     op.expected_hash = expected_hash
     op.emit("torrents", "add_torrent", "forwarding")
     result = client.add_torrent(link, category)
     op.emit("client", "add_torrent", "response")
     # Web API 2.14 returns counts and qBittorrent's torrent IDs for completed adds.
-    if isinstance(result, Mapping):
-        counts = [result.get(key) for key in ("success_count", "pending_count", "failure_count")]
-        if all(type(count) is int and count >= 0 for count in counts):
-            added, pending, rejected = counts
-            if added or pending:
-                ids = result.get("added_torrent_ids")
-                if isinstance(ids, list) and len(ids) == 1 and isinstance(ids[0], str):
-                    if re.fullmatch(r"(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})", ids[0]):
-                        expected_hash = ids[0].lower()
-                op.expected_hash = expected_hash
-                op.outcome = "accepted_pending"
-                return {**ACCEPTED, "hash": expected_hash}
-            if rejected:
-                result = "Fails."
+    keys = ("success_count", "pending_count", "failure_count")
+    counts = [result.get(key) for key in keys] if isinstance(result, Mapping) else None
+    if counts and all(type(count) is int and count >= 0 for count in counts):
+        added, pending, rejected = counts
+        op.debug("client", "add_counts", success_count=added, pending_count=pending, failure_count=rejected)
+        if added or pending:
+            ids = result.get("added_torrent_ids")
+            if isinstance(ids, list) and len(ids) == 1 and isinstance(ids[0], str):
+                if re.fullmatch(r"(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})", ids[0]):
+                    expected_hash = ids[0].lower()
+            op.expected_hash = expected_hash
+            op.outcome = "accepted_pending"
+            return {**ACCEPTED, "hash": expected_hash}
+        if rejected:
+            result = "Fails."
+    else:
+        op.debug("client", "add_no_counts")
     if result == "Fails.":
         op.outcome = "rejected"
         raise HTTPException(409, "qBittorrent rejected this link.")

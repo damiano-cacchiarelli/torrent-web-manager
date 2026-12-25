@@ -104,16 +104,19 @@ class Files:
     def select(self, day, length):
         files = self.inventory()
         sequence = 0
+        reason = "day" if self.active else "initial"
         limit = min(self.policy.max_size, self.policy.max_total)
         for stamp, number, path, size in reversed(files):
             if stamp == day:
                 sequence = number
+                reason = "size"
                 if size + length <= limit:
                     with open_regular(path, "rb") as stream:
                         if size:
                             stream.seek(-1, os.SEEK_END)
                         if not size or stream.read(1) == b"\n":
                             return day, path, size
+                        reason = "partial"
                 break
         # Never reuse a partial tail or a filename occupied by a link.
         while True:
@@ -121,6 +124,8 @@ class Files:
             path = self.policy.directory / f"twm-{day}-{sequence:03}.jsonl"
             try:
                 with open_regular(path, "xb"):
+                    # Console only. A structured event here could itself trigger rotation.
+                    logger.debug("Archive file opened reason=%s sequence=%d", reason, sequence)
                     return day, path, 0
             except FileExistsError:
                 continue
@@ -128,12 +133,20 @@ class Files:
     def prune(self, day, active, incoming):
         files = managed(self.policy.directory)
         self.total = sum(size for _, _, _, size in files)
+        expired = over_budget = 0
         for stamp, _, path, size in files:
             if path == active:
                 continue
-            if (day - stamp).days >= self.policy.days or self.total + incoming > self.policy.max_total:
-                path.unlink()
-                self.total -= size
+            if (day - stamp).days >= self.policy.days:
+                expired += 1
+            elif self.total + incoming > self.policy.max_total:
+                over_budget += 1
+            else:
+                continue
+            path.unlink()
+            self.total -= size
+        logger.debug("Archive retention expired=%d over_budget=%d remaining_bytes=%d",
+                     expired, over_budget, self.total)
 
     def append(self, event):
         data = (event.model_dump_json() + "\n").encode()

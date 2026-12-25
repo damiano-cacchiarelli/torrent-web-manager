@@ -33,6 +33,8 @@ flowchart LR
 
 The [archive writer](../../src/services/log_archive.py) consumes a bounded queue on a daemon thread. It retries storage errors after two seconds, reports losses and waits at most one second for shutdown. Files belong to a single writer. [Read APIs](api.md#application-logs) use two separate scan slots and a 30-second deadline. Scans traverse files and 64 KiB blocks in reverse, skipping malformed or unfinished records. A blocked OS read can retain a slot after timeout. Status uses in-memory counters so it remains accessible during a share stall.
 
+At DEBUG the [qBittorrent adapter](../../src/clients/qbittorrent/qbitttorrent_client.py) times individual wrapper calls with a monotonic clock. Only predefined method names and numeric metrics enter events. List reads drive confirmation attempts and expiration without extra network calls. Archive maintenance and search timings use ordinary console records without an event payload so the writer ignores them.
+
 ## Browser state
 
 The [dashboard](../../src/web-ui/app/Dashboard.vue) stores filters in URL parameters and keeps the last successful list after read errors. The inspector and standalone page share [one detail component](../../src/web-ui/app/components/TorrentDetails.vue). It polls sequentially and saves pending checks by instance and hash in tab session storage when available. Leaving the view interrupts observation. A missed active phase can leave the outcome unknown. See [operation tracking](decisions/D-05.md).
