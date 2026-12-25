@@ -440,7 +440,7 @@
       "id": "S32",
       "title": "Persistent application logs and viewer",
       "path": "steps/S32-persistent-logging.md",
-      "status": "in_progress",
+      "status": "blocked",
       "depends_on": ["S15", "S06"],
       "feature_ids": ["F-03"],
       "use_case_ids": ["UC-03"],
@@ -448,7 +448,7 @@
       "owner": "Codex",
       "started_on": "2026-12-25",
       "completed_on": null,
-      "blocking_reason": null
+      "blocking_reason": "Awaiting maintainer review of the Logs prototype before Vue integration. Real Samba acceptance needs the maintainer's environment."
     }
   ]
 }

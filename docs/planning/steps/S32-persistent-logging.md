@@ -10,18 +10,31 @@ Reconstruct [F-03](../../product/features.md#f-03-torrent-addition) / [UC-03](..
 
 ## Implementation tasks
 
-- [ ] Define safe events, optional persistence, rotation, retention and recovery.
-- [ ] Instrument operations and verify eight synthetic submissions across three days.
-- [ ] Add read-only queries and check filtering, paging, redaction and disabled access.
+- [x] Define safe events, optional persistence, rotation, retention and recovery.
+- [x] Instrument operations and verify eight synthetic submissions across three days.
+- [x] Add read-only queries and check filtering, paging, redaction and disabled access.
+- [x] Verify container recreation with an isolated volume and build an interactive prototype.
 - [ ] Review a bilingual interactive prototype and record maintainer approval on #37.
 - [ ] Integrate the approved viewer and test navigation and accessibility.
-- [ ] Verify container recreation and a real Samba share including disconnect and performance.
+- [ ] Verify a real Samba share including disconnect and performance.
 - [ ] Check the [definition of done](../../development/documentation.md#definition-of-done).
+
+## Validation and completion criteria
+
+Follow the [logging tests](../../development/testing.md#persistent-logging) and the [screen checklist](../../development/ui-guide.md#review-checklist-for-new-screens). Completion requires the issue criteria, including a real mounted share and an approved, integrated viewer in the [isolated preview](../../development/preview-environments.md). No functional acceptance has been recorded.
 
 ## Implementation record
 
-- **Documentation impact** — Product coverage, deployment settings, security, troubleshooting, architecture, API, interface, tests and changelog.
+- **Changed files** — `src/services/log_events.py` and `log_archive.py` define events, in-memory observation and the background writer. `src/main.py`, `src/console_logging.py`, `src/services/client_manager.py` and `src/api/torrents.py` instrument the existing service. `src/api/logs.py` and `router.py` expose optional reads. Dockerfile, both Compose files and `.env.example` isolate the archive. The [interactive prototype](../../development/previews/logs.html) is separate from application navigation.
+- **Documentation impact** — Updated product coverage, deployment settings, security, backup scope, troubleshooting, architecture, D-05, API, preview, interface, tests and changelog. Production UI and translations remain unchanged.
+- **Decisions** — Both switches default off. Use one writer, a 1,024-event queue and bounded independent readers. Preserve response bodies. [D-05](../../development/decisions/D-05.md) covers the correlation header and later list observations. Hashes stay in process memory for matching. A restart ends outstanding correlations. A full queue or hard stop can leave gaps.
+- **Validation** — Python 3.14.2 dependency check and 60 unit tests passed, including `tests/test_console_logging.py` and `tests/test_log_archive.py`. Vite build, both Compose configuration checks and the full Docker build passed. The offline browser walkthrough passed using installed Chrome because the Playwright Chromium binary was absent. Documentation link and impact checks against origin/develop passed without outstanding exceptions.
+- **Investigation** — Ran `tests/container_logging.py` in two disposable containers as 10001:10001 with one shared log volume, a controlled client and simulated UTC dates. Eight received IDs, six add calls and two list reads yielded one observed presence, two pending, one rejection, one timeout, one unknown, one duplicate and one invalid link after three days. No synthetic secret appeared in console or archive. Both test volumes were removed after the API-only and full-image runs. This does not establish the cause of the original report.
+- **Failure and performance evidence** — A full 64 KiB Docker tmpfs produced degraded status while ping and task creation succeeded. Freeing space restored healthy status, with one lost event and a gap marker. Write denial, stalls and saturation used test doubles. A single local scan of ten files with 300,000 repeated synthetic events (82.4 MiB) took 1.76 s for instance and operation filters, counts and 50 results at offset 200,000. Real SMB latency and recovery are unverified.
+- **Prototype review** — Automated Chrome checks passed for English and Italian, light and dark modes, widths 320, 390, 864, 865, 1024, 1025 and 1366 px, menu Escape and focus, expansion, combined filters, reset, related IDs, paging and simulated outage. Open the HTML from a checkout to load the shared CSS. Expand the first event and choose **Related events** to trace the timeout.
+- **Next action** — Await maintainer feedback on the proposed design. Keep all work local. Obtain design approval and authorization to record it on #37 before integrating the Vue page. Repeat the affected checks and arrange real Samba verification. Push, PR, functional acceptance, merge and publication remain pending.
 
 ### Work history
 
 - 2026-12-25 — Maintainer selected #37. Started from develop at `d018699`. Viewer design approval pending.
+- 2026-12-25 — Local implementation and prototype at `6b63c3b7caa27081769228a6f59252f85494589e`. Maintainer requested prototype review before integration and local work only.
