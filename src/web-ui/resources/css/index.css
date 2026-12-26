@@ -868,11 +868,26 @@ button.task-check:hover .task-check-mark { border-color: var(--app-accent); back
     .field :is(input, select, textarea) { font-size: 1rem; }
 }
 
+.list-summary { display: contents; }
+
+@media (width > 40rem) {
+    .phone-exit { display: none; }
+}
+
 @media (max-width: 40rem) {
+    .dashboard-heading { gap: 0.5rem; }
+    .dashboard-heading > div { display: contents; }
+    .dashboard-heading h1 { flex: 1; min-width: 0; }
+    .dashboard-heading .dashboard-meta { order: 1; flex-basis: 100%; margin: 0; }
+    .dashboard-heading #open-add { order: 2; }
+    .transfer-list .list-heading { flex-wrap: nowrap; }
+    .list-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.5rem; }
+    .phone-icon { flex: 0 0 2.75rem; padding-inline: 0; }
+
     .torrent-table, .torrent-table tbody { display: block; }
 
-    /* The column labels remain available to assistive technology. */
-    .torrent-table thead {
+    /* Keep column and icon labels available to assistive technology. */
+    .torrent-table thead, .phone-icon > span {
         position: absolute;
         width: 1px;
         height: 1px;

@@ -223,7 +223,7 @@ onUnmounted(() => {
 <template>
   <AppHeader page="torrents" />
   <main class="app-width app-content">
-    <div class="page-heading">
+    <div class="page-heading dashboard-heading">
       <div>
         <h1>{{ t("nav.torrents") }}</h1>
         <div class="dashboard-meta">
@@ -234,11 +234,11 @@ onUnmounted(() => {
         </div>
       </div>
       <div class="action-row">
-        <button class="app-button" id="refresh-list" type="button" :disabled="refreshing" @click="refresh()">
-          <AppIcon name="refresh" />{{ t("common.refresh") }}
+        <button class="app-button phone-icon" id="refresh-list" type="button" :disabled="refreshing" @click="refresh()">
+          <AppIcon name="refresh" /><span>{{ t("common.refresh") }}</span>
         </button>
-        <button v-if="configuredInstance" class="app-button" id="bulk-operations" type="button" @click="bulk.history()">
-          <AppIcon name="clock" />{{ t("bulk.operations") }}
+        <button v-if="configuredInstance" class="app-button phone-icon" id="bulk-operations" type="button" @click="bulk.history()">
+          <AppIcon name="clock" /><span>{{ t("bulk.operations") }}</span>
         </button>
         <AddTorrent :instance="configuredInstance" :refresh="refresh" :torrent-href="detailsHref" />
       </div>
@@ -254,11 +254,15 @@ onUnmounted(() => {
     <div class="workbench" :data-inspector-open="selected ? '' : undefined">
       <section class="transfer-list" :aria-label="t('dashboard.list')">
         <header class="list-heading">
-          <h2 ref="listHeading" tabindex="-1">{{ t("dashboard.list") }}</h2>
-          <p v-if="lastRefresh" data-torrent-count class="result-count" role="status">{{ count }}</p>
-          <button v-if="torrents?.length" ref="selectButton" id="bulk-select" type="button" class="app-button"
+          <div class="list-summary">
+            <h2 ref="listHeading" tabindex="-1">{{ t("dashboard.list") }}</h2>
+            <p v-if="lastRefresh" data-torrent-count class="result-count" role="status">{{ count }}</p>
+          </div>
+          <button v-if="torrents?.length" ref="selectButton" id="bulk-select" type="button" class="app-button phone-icon"
                   @click="switchSelection">
-            <AppIcon v-if="!selecting" name="task" />{{ t(selecting ? "bulk.exit" : "bulk.select") }}
+            <AppIcon v-if="selecting" name="close" class="phone-exit" />
+            <AppIcon v-else name="task" />
+            <span>{{ t(selecting ? "bulk.exit" : "bulk.select") }}</span>
           </button>
         </header>
         <StatusMessage class="list-message" v-bind="transferFeedback" />

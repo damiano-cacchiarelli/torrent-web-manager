@@ -12,6 +12,8 @@ Select a name to open the inspector. On a phone, use **Torrents** to return to t
 
 ## Work with several torrents
 
+On phones, tap the checkmark beside **Torrent list** to select torrents and the **×** to exit selection. Beside **Torrents**, the circular arrow refreshes the list and the clock opens **Operations**.
+
 1. Choose **Select** or hold a row for half a second on a touch screen. Tap rows to toggle them. Use Space on a checkbox or Shift-click for a range on this page.
 2. Choose **Select page** for the current page or **Select all matching results** for every match at that moment. Both add to your selection. New arrivals stay unselected. A successful refresh drops missing torrents.
 3. Check the hidden count. **View selected** shows every selected name and path, including torrents outside the current page or filter. The toolbar sits above the table on desktop and at the bottom on phones.

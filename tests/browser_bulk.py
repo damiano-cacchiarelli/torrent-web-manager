@@ -6,6 +6,21 @@ from browser_preferences import mock_torrents
 from live_profile import fixture, until
 
 
+def phone_actions(page, labels):
+    title = page.locator(".dashboard-heading h1").bounding_box()
+    heading = page.locator(".list-summary h2").bounding_box()
+    for selector, label in zip(["#refresh-list", "#bulk-operations", "#bulk-select"], labels):
+        button = page.locator(selector)
+        expect(button).to_have_accessible_name(label)
+        expect(button.locator("svg")).to_be_visible()
+        box = button.bounding_box()
+        assert box["width"] == box["height"] == 44
+        anchor = heading if selector == "#bulk-select" else title
+        assert box["x"] >= anchor["x"] + anchor["width"]
+        assert box["y"] <= anchor["y"] + anchor["height"] / 2 <= box["y"] + box["height"]
+    assert page.locator("#open-add").bounding_box()["y"] >= title["y"] + title["height"]
+
+
 def selection(page, base):
     rows = mock_torrents(page)
     def preview(route):
@@ -19,6 +34,7 @@ def selection(page, base):
     page.goto(base)
     table = page.locator("#torrent-table")
     expect(table.locator("tbody tr")).to_have_count(20)
+    phone_actions(page, ["Refresh", "Operations", "Select"])
     touch = page.context.new_cdp_session(page)
 
     def gesture(kind, y=50):
@@ -77,6 +93,10 @@ def selection(page, base):
     expect(checked).to_have_count(49)
     for width in [320, 390, 640, 641, 864, 865, 1024, 1025, 1440]:
         page.set_viewport_size({"width": width, "height": 850})
+        if width <= 640:
+            phone_actions(page, ["Refresh", "Operations", "Exit selection"])
+        else:
+            assert page.locator("#bulk-select span").bounding_box()["width"] > 1
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.keyboard.press("Escape")
     expect(page.locator(".workbench-inspector")).to_be_visible()
@@ -87,6 +107,8 @@ def selection(page, base):
     page.set_viewport_size({"width": 320, "height": 740})
     page.reload()
     expect(page.locator("html")).to_have_attribute("data-mode", "dark")
+    expect(page.locator("#bulk-select")).to_be_visible()
+    phone_actions(page, ["Aggiorna", "Operazioni", "Seleziona"])
     page.click("#bulk-select")
     page.click("#select-page")
     expect(page.locator("#bulk-move")).to_have_text("Sposta e verifica")
