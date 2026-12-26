@@ -45,7 +45,7 @@ The [offline viewer check](../../tests/browser_logs.py) starts with a disposable
 
 The layout checks compare the positions and heights of the search input and buttons on desktop. At 320, 390 and 640 px they also verify that the three standard severity counts share a row below the total.
 
-The browser check compares Raw lines with the current API page, tests navigation, related IDs, empty results and individual JSON copying, and checks that toggling and copying issue no archive requests. Clipboard writes are simulated so the test leaves the system clipboard untouched. Test automatic copying and manual selection on the actual deployment, including plain HTTP on a phone.
+The browser check compares two Raw pages of 50 and four records with a single API response for all 54 events. It tests copying both pages, navigation, related IDs, empty results and individual JSON copying, and checks that toggling and copying issue no archive requests. Clipboard writes are simulated so the test leaves the system clipboard untouched. Test automatic copying and manual selection on the actual deployment, including plain HTTP on a phone.
 
 [Archive tests](../../tests/test_log_archive.py) exercise rotation, restart, retention, filtering, queue saturation, permission errors, disk full and redaction. To repeat the three-day investigation with a built preview image, use a fresh Docker volume. The [fixture](../../tests/container_logging.py) runs the manager on container loopback, substitutes the client and UTC clock, and lowers the file limit to 1 KiB to force rotation. The second container must find eight distinct add IDs, one confirmed presence, two pending and five other outcomes. Check console output for accidental exposure of the synthetic marker `SECRET`.
 

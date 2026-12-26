@@ -18,6 +18,7 @@ Reconstruct [F-03](../../product/features.md#f-03-torrent-addition) / [UC-03](..
 - [x] Integrate the approved viewer and test navigation and accessibility.
 - [x] Expand DEBUG diagnostics and verify INFO behavior, redaction and read-only searches.
 - [x] Show the current page in Raw mode and support copying a page or one event.
+- [x] Increase both views to 50 events per page and verify copying a partial final page.
 - [ ] Verify a real Samba share including disconnect and performance.
 - [ ] Check the [definition of done](../../development/documentation.md#definition-of-done).
 
@@ -41,6 +42,7 @@ Follow the [logging tests](../../development/testing.md#persistent-logging) and 
 - **DEBUG evidence** — All 63 Python tests, dependency check, Vite build and offline Chrome walkthrough passed, including the 320 px Italian zero-count check. The mock adapter checks cover failed calls, duplicate handling, confirmation and expiry. A local Docker build and both `tests/container_logging.py` phases at DEBUG returned 56 matching add events for the eight synthetic submissions after recreation, preserving the original outcomes. The console and archive checks found no secret marker. Removed the disposable volume.
 - **Raw view** — `src/web-ui/app/LogsPage.vue`, `components/LogCopy.vue`, `components/AppIcon.vue` and both dictionaries add a Raw toggle, read-only JSONL and clipboard feedback. The page and individual event actions serialize existing API records locally. No archive download, new endpoint or configuration change. Updated the user walkthrough, UI, translation and test guides, and changelog.
 - **Raw checks** — Vite build, dependency check, 63 Python tests, offline Chrome walkthrough and documentation checks passed. `tests/browser_logs.py` compares the current page to the API, verifies single-event and related records, checks pagination and empty results, and simulates clipboard success, HTTP fallback and denied access. Tested English/light and Italian/dark including 320 px. Device clipboard behavior still needs confirmation.
+- **Page size** — Changed the shared limit in `src/web-ui/app/LogsPage.vue` from 8 to 50. The existing API supports this limit. Updated the user, UI and testing guides and changelog. Vite build, 63 Python tests and the Logs browser check passed. `tests/browser_logs.py` verified 50 rows on desktop and phone, compared both pages against all 54 API records in order, and checked simulated clipboard writes for 50 and 4 events.
 - **Next action** — Keep [PR #42](https://github.com/damiano-cacchiarelli/torrent-web-manager/pull/42) in draft. Verify the current preview image revision, enable both switches and follow the [Logs walkthrough](../../user/README.md#logs). Recheck the search controls on desktop and the count row on a phone. [Trace an add](../../user/troubleshooting.md#trace-an-add-request) at DEBUG and [copy a page and an event](../../user/README.md#copy-log-events), then restore INFO. Record the maintainer's functional decision and real Samba results before marking the change ready. Merge and release remain pending.
 
 ### Work history
@@ -52,3 +54,4 @@ Follow the [logging tests](../../development/testing.md#persistent-logging) and 
 - 2026-12-25 — Reproduced both layout reports on the integrated viewer and corrected them on the PR branch. Awaiting a new functional review.
 - 2026-12-25 — The maintainer requested more detailed DEBUG events. Expanded diagnostics on the same draft PR and repeated the affected checks.
 - 2026-12-26 — The maintainer requested Raw display and copying. Extended the approved Logs page on the same draft PR. Functional review remains open.
+- 2026-12-26 — The maintainer requested 50 events per page. Recheck both views and copying with more than 50 events in the isolated preview.

@@ -132,6 +132,8 @@ Follow the [approved prototype](previews/logs.html) and [D-07](decisions/D-07.md
 
 Align **Filters** and **Reset** with the search input on desktop. Keep the buttons together below the input on narrow phones. At widths up to 40rem, place the total above a single row of **INFO**, **WARNING** and **ERROR** counts. Show **DEBUG** and **CRITICAL** below when present.
 
+Show 50 events per page in both the list and Raw view. Keep the total and severity counts scoped to all matching pages.
+
 Expanded DEBUG rows show the client method and localized counters when present. Keep zero counts visible and allow the details to wrap on phones.
 
 Keep the **Raw** toggle beside **Refresh**. Preserve filters, page and expanded rows when switching views. Render the current API records as read-only JSONL with soft wrapping. Offer **Copy page** for those records and **Copy JSON** in individual details. Announce success or select the text for manual copying when clipboard access fails. See [Copy log events](../user/README.md#copy-log-events).

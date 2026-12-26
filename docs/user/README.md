@@ -14,14 +14,14 @@ The dashboard uses the first configured qBittorrent instance. The manager stores
 Enable both [persistent logging and the viewer](configuration.md#persistent-logs) and restart the manager. **Logs** appears before **Settings** in the sidebar and phone menu. Anyone with access to the manager can then read the archive.
 
 1. Check archive health, space used, retention and any lost events. Choose **Refresh** to request current data. A failed refresh keeps previous results visible with a warning.
-2. Search messages or identifiers. Under **Filters**, combine a UTC range with level, instance, component, operation and outcome. The start is inclusive and the end exclusive. Counts include every matching page.
+2. Search messages or identifiers. Under **Filters**, combine a UTC range with level, instance, component, operation and outcome. The start is inclusive and the end exclusive. The list shows up to 50 events per page, newest first. Counts include every matching page.
 3. Expand an event for its operation ID, duration and HTTP status when available. Choose **Related events** to replace the current filters with that exact ID across the archive. **Reset** clears all filters. [Trace an add request](troubleshooting.md#trace-an-add-request).
 
 ### Copy log events
 
 Expand an event and choose **Copy JSON** for one record. To copy several records, apply filters or choose **Related events**, then select **Raw** beside **Refresh**. Each line contains one JSON object with the original English message and the fields returned by the viewer API. Long lines wrap on screen.
 
-**Copy page** copies the displayed page only, up to eight events in newest-first order. Use **Next** for additional pages. Select **Raw** again to return to the list with the same filters and page. If automatic copying is unavailable, use your device's Copy action on the selected text. Check instance names and operation IDs before sharing.
+**Copy page** copies only the events on the current page, up to 50. Use **Next** for additional pages. Select **Raw** again to return to the list with the same filters and page. If automatic copying is unavailable, use your device's Copy action on the selected text. Check instance names and operation IDs before sharing.
 
 ## Settings
 

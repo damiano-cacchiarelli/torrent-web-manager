@@ -10,7 +10,7 @@ import en from "./locales/en.json";
 
 const fields = ["severity", "instance", "component", "operation", "outcome"];
 const messageKeys = Object.keys(en).filter(key => key.startsWith("logs.message."));
-const limit = 8;
+const limit = 50;
 const filters = ref({});
 const expanded = ref(false);
 const raw = ref(false);

@@ -4,7 +4,7 @@ This record covers the releases in the history of this branch. See [release proc
 
 ## Unreleased
 
-- Added a [Raw view and copy controls](docs/user/README.md#copy-log-events) for individual JSON events and the current filtered page in JSONL.
+- Added a [Raw view and copy controls](docs/user/README.md#copy-log-events) for individual JSON events and the current filtered page in JSONL. Both the list and Raw view show up to 50 events per page.
 
 - Expanded [DEBUG logging](docs/user/troubleshooting.md#inspect-logs) with qBittorrent call times, torrent and add counts, duplicate checks and confirmation attempts. Archive maintenance and search timings appear in the console.
 

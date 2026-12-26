@@ -12,11 +12,12 @@ def check_logs(browser, base):
     page = browser.new_page(viewport={"width": 1366, "height": 850}, color_scheme="light")
     page.set_default_timeout(7000)
     page.on("pageerror", lambda error: errors.append(str(error)))
-    for _ in range(5):
+    # Two startup events and two per rejected add fill one page and part of the next.
+    for _ in range(26):
         response = requests.post(base + "/api/torrents/add", params={"client_name": "Test studio"},
                                  json={"magnet": "invalid-private-example"}, timeout=2)
         assert response.status_code == 422
-    until(lambda: requests.get(base + "/api/logs/summary", timeout=2).json()["total"] == 12)
+    until(lambda: requests.get(base + "/api/logs/summary", timeout=2).json()["total"] == 54)
 
     page.goto(base + "/settings.html")
     nav = page.locator(".app-nav")
@@ -25,8 +26,8 @@ def check_logs(browser, base):
     expect(nav.locator("[aria-current]")).to_have_text("Logs")
     counts = page.locator("#events-label")
     rows = page.locator("summary")
-    expect(counts).to_contain_text("12 events")
-    expect(rows).to_have_count(8)
+    expect(counts).to_contain_text("54 events")
+    expect(rows).to_have_count(50)
     expect(page.locator("body")).not_to_contain_text("invalid-private-example")
     # Capture clipboard writes in the disposable page without replacing the user's clipboard.
     page.evaluate("""() => Object.defineProperty(navigator, 'clipboard', { configurable: true,
@@ -40,8 +41,8 @@ def check_logs(browser, base):
     field = page.get_by_label("Current page in JSONL")
     expect(field).not_to_be_editable()
     first_page = field.input_value()
-    expected = requests.get(base + "/api/logs?limit=8", timeout=2).json()["items"]
-    assert [json.loads(line) for line in first_page.splitlines()] == expected
+    expected = requests.get(base + "/api/logs?limit=100", timeout=2).json()["items"]
+    assert [json.loads(line) for line in first_page.splitlines()] == expected[:50]
     assert "invalid-private-example" not in first_page
     page.get_by_role("button", name="Copy page").press("Enter")
     expect(page.get_by_text("Copied to clipboard.")).to_be_visible()
@@ -51,13 +52,17 @@ def check_logs(browser, base):
     page.get_by_role("button", name="Next").press("Enter")
     expect(rows).to_have_count(4)
     expect(counts).to_be_focused()
-    assert len(field.input_value().splitlines()) == 4
+    second_page = field.input_value()
+    assert [json.loads(line) for line in second_page.splitlines()] == expected[50:]
+    expect(page.get_by_role("button", name="Next")).to_be_disabled()
     assert field.evaluate("el => el.scrollTop") == 0
     expect(page.get_by_text("Copied to clipboard.")).to_be_hidden()
+    page.get_by_role("button", name="Copy page").click()
+    assert page.evaluate("window.copied") == second_page
     raw.click()
     expect(raw).to_have_attribute("aria-pressed", "false")
     page.get_by_role("button", name="Previous").click()
-    expect(rows).to_have_count(8)
+    expect(rows).to_have_count(50)
     rows.first.press("Enter")
     page.get_by_role("button", name="Copy JSON").click()
     assert json.loads(page.evaluate("window.copied")) == expected[0]
@@ -75,12 +80,14 @@ def check_logs(browser, base):
         page.get_by_role("combobox", name=label, exact=True).select_option(value)
     page.get_by_label("From (UTC)").fill("2000-01-01T00:00")
     page.get_by_label("Until (UTC)").fill("2099-01-01T00:00")
-    expect(counts).to_contain_text("5 events")
-    expect(counts).to_contain_text("WARNING 5")
+    expect(counts).to_contain_text("26 events")
+    expect(counts).to_contain_text("WARNING 26")
+    expect(rows).to_have_count(26)
+    expect(page.get_by_role("button", name="Next")).to_be_disabled()
     page.get_by_label("Until (UTC)").fill("1999-01-01T00:00")
     expect(page.locator("#logs-notice")).to_contain_text("later")
     page.get_by_role("button", name="Reset").click()
-    expect(counts).to_contain_text("12 events")
+    expect(counts).to_contain_text("54 events")
     page.get_by_role("searchbox").fill("no matching entry")
     expect(page.get_by_text("No matching events.")).to_be_visible()
     raw.click()
@@ -88,7 +95,7 @@ def check_logs(browser, base):
     expect(page.get_by_role("button", name="Copy page")).to_have_count(0)
     raw.click()
     page.get_by_role("button", name="Reset").click()
-    expect(rows).to_have_count(8)
+    expect(rows).to_have_count(50)
 
     def verify_layout():
         rows.first.press("Enter")
@@ -112,7 +119,7 @@ def check_logs(browser, base):
     page.route("**/api/logs?*", lambda route: route.fulfill(status=503, json={"detail": "Unavailable"}))
     page.get_by_role("button", name="Refresh").click()
     expect(page.locator("#logs-notice")).to_contain_text("previous results")
-    expect(rows).to_have_count(8)
+    expect(rows).to_have_count(50)
     page.unroute("**/api/logs?*")
     page.get_by_role("button", name="Refresh").click()
     expect(page.locator("#logs-notice")).to_be_hidden()
@@ -128,9 +135,10 @@ def check_logs(browser, base):
     nav.get_by_text("Registro eventi").click()
     expect(page.locator("h1")).to_have_text("Registro eventi")
     expect(page.locator("html")).to_have_attribute("data-mode", "dark")
-    expect(counts).to_contain_text("12 eventi")
+    expect(counts).to_contain_text("54 eventi")
+    expect(rows).to_have_count(50)
     page.get_by_role("searchbox").fill("dati non validi")
-    expect(counts).to_contain_text("5 eventi")
+    expect(counts).to_contain_text("26 eventi")
     page.get_by_role("button", name="Filtri").click()
     verify_layout()
 
@@ -151,6 +159,7 @@ def check_logs(browser, base):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     raw.click()
     mobile = page.get_by_label("Pagina corrente in JSONL")
+    assert len(mobile.input_value().splitlines()) == 50
     assert json.loads(mobile.input_value().splitlines()[0])["metrics"] == {"torrent_count": 0}
     page.evaluate("""() => {
         Object.defineProperty(navigator, "clipboard", {value: undefined, configurable: true})
