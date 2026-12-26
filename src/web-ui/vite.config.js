@@ -10,7 +10,7 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
-      input: ["index.html", "tasks.html", "torrent-details.html", "settings.html"].map(
+      input: ["index.html", "tasks.html", "torrent-details.html", "logs.html", "settings.html"].map(
         page => resolve(import.meta.dirname, page),
       ),
     },

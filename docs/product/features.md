@@ -16,6 +16,8 @@ In torrent details, users can stop a transfer or confirm removal from qBittorren
 
 Users can submit a magnet link or URL and see the outcome of the add request. [UC-03 Add a torrent](use-cases.md#uc-03-add-a-torrent)
 
+Operators can [trace submitted requests](../user/troubleshooting.md#trace-an-add-request) and distinguish client acceptance from observed presence. Optional files preserve recorded stages across restarts.
+
 ## F-04 Assisted renaming
 
 Users can preview the current and proposed name of a torrent file or folder, edit the proposed name, and confirm the change. [UC-04 Rename a file or folder](use-cases.md#uc-04-rename-a-file-or-folder)

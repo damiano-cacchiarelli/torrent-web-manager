@@ -75,6 +75,7 @@ If the result is uncertain, the user can check the list again without resending 
 
 - A valid magnet link and a valid torrent URL each add the corresponding torrent to qBittorrent.
 - A rejected request displays an error.
+- With diagnostics enabled at INFO, an operator can trace each received add by ID without seeing the submitted link. Only a matching list observation confirms presence.
 
 ## UC-04 Rename a file or folder
 

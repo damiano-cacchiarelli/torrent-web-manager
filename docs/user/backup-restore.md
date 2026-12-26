@@ -8,6 +8,8 @@ Stop every writer before copying the database. The steps below assume a clean sh
 
 ## Local Python
 
+The [optional log archive](configuration.md#persistent-logs) has independent retention. If you need a snapshot, stop the writer and copy the log directory separately. Restoring tasks leaves operation history unchanged.
+
 Stop Uvicorn. Copy the file selected by `TWM_TASK_DB` (default `media-tasks.sqlite3` in the working directory) to a new backup name. To restore, preserve the current file first, then copy the chosen backup to the configured path. Confirm the service can write both the file and its parent. Restart and check **Media tasks**.
 
 ## Docker Compose

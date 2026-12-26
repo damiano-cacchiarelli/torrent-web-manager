@@ -23,9 +23,17 @@ flowchart LR
 
 ## Startup and fault isolation
 
-[Configuration](../../src/config.py) resolves environment references when the module loads. [FastAPI](../../src/main.py) registers the [API router](../../src/api/router.py) before mounting the [Vite build](../../src/web-ui/vite.config.js) at the root. Build the four Vue 3 pages before starting the server. If `src/web-ui/dist` is missing at startup, only the API and its documentation are available. Startup initializes console logging. A configuration failure is available through the instance endpoint and leaves the task routes usable.
+[Configuration](../../src/config.py) resolves environment references when the module loads. [FastAPI](../../src/main.py) registers the [API router](../../src/api/router.py) and gated Logs page before mounting the [Vite build](../../src/web-ui/vite.config.js) at the root. Build the five Vue 3 pages before starting the server. If `src/web-ui/dist` is missing at startup, only the API and its documentation are available. Startup initializes console logging. A configuration failure is available through the instance endpoint and leaves the task routes usable.
 
 [Client selection](../../src/services/client_manager.py) creates sessions lazily, one per named instance per worker thread. The UI uses the first configured instance. A list read verifies connectivity. [The adapter](../../src/clients/qbittorrent/qbitttorrent_client.py) maps qBittorrent responses to the [common interface](../../src/clients/base_client.py). All torrent paths refer to the qBittorrent host.
+
+## Application diagnostics
+
+[Request diagnostics](../../src/main.py) carry a server-generated ID into synchronous handlers. The [event model](../../src/services/log_events.py) limits output to predefined fields and messages. The next matching list read can establish presence for an accepted or uncertain add. The process keeps at most 1,024 pending correlations, using only hashes and operation metadata. Reads ignore correlations older than an hour. Restart clears them. See [D-05](decisions/D-05.md).
+
+The [archive writer](../../src/services/log_archive.py) consumes a bounded queue on a daemon thread. It retries storage errors after two seconds, reports losses and waits at most one second for shutdown. Files belong to a single writer. [Read APIs](api.md#application-logs) use two separate scan slots and a 30-second deadline. Scans traverse files and 64 KiB blocks in reverse, skipping malformed or unfinished records. A blocked OS read can retain a slot after timeout. Status uses in-memory counters so it remains accessible during a share stall.
+
+At DEBUG the [qBittorrent adapter](../../src/clients/qbittorrent/qbitttorrent_client.py) times individual wrapper calls with a monotonic clock. Only predefined method names and numeric metrics enter events. List reads drive confirmation attempts and expiration without extra network calls. Archive maintenance and search timings use ordinary console records without an event payload so the writer ignores them.
 
 ## Browser state
 

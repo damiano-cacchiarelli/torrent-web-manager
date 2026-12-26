@@ -16,5 +16,7 @@ services:
         bind:
           create_host_path: false
       - tasks:/data
+      - logs:/logs
 volumes:
   tasks:
+  logs:

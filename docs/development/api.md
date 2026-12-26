@@ -9,7 +9,7 @@ All paths below start with `/api`. Inspect the running service at `/docs`, `/red
 | Method and path | HTTP 200 result |
 | --- | --- |
 | GET /ping | `{"pong":true}` |
-| GET /version | `app_name` and `version` |
+| GET /version | `app_name`, `version` and boolean `log_viewer_enabled` for shared navigation. |
 | GET /instance | `name`, `status` (configured or unconfigured) and nullable diagnostic `detail`. No client connection is attempted. |
 
 ## Torrents
@@ -36,6 +36,32 @@ Two other location responses also use HTTP 200 and carry a `detail` message.
 
 - `pending / location_pending` — Poll the details. Once the move ends at the target, if no check has started, the browser submits that confirmed path as both fields to start the check.
 - `uncertain / check_unconfirmed` — The move succeeded but check submission is uncertain. Inspect the client before retrying.
+
+### Add correlation
+
+POST /torrents/add returns a server-generated `X-Operation-ID` response header, including on invalid input. The JSON contract stays unchanged. [Interpreting the recorded stages](../user/troubleshooting.md#trace-an-add-request).
+
+## Application logs
+
+Set both [logging switches](../user/configuration.md#persistent-logs) to true for read access. All three routes otherwise return 404. Any caller who can reach the manager can read these records when enabled. The successful responses specify `Cache-Control: no-store`.
+
+| GET path | Result |
+| --- | --- |
+| /logs | Newest records first in archive order. Returns `items`, `offset`, `limit`, matching `total`, severity `counts` and filter `options` (up to 256 values per field from the files scanned). |
+| /logs/summary | Matching `total` and severity `counts` before pagination. |
+| /logs/status | Writer `health` (ok or degraded), process `dropped` and `queued` counts, last known `bytes_used`, `max_bytes` per file, `max_total_bytes` and `retention_days`. |
+
+Combine exact `instance`, `severity`, `component`, `operation`, `outcome` and `operation_id` filters. Supply timestamps with offsets for inclusive `start` and exclusive `end`. The `text` filter searches message, operation, ID, component, instance, outcome and client method without case sensitivity. Use `offset` from zero and `limit` from 1 to 100 (default 50). Separate reads can shift as the archive changes. Invalid filters return 422. Busy, unavailable or timed-out scans return 503.
+
+DEBUG items may include `client_method` and a `metrics` object with nonnegative integer values for `torrent_count`, `success_count`, `pending_count`, `failure_count` or `attempt`. Missing counts indicate unavailable data. For `client_returned` and `client_failed`, `duration_ms` measures the individual wrapper call. Other request events measure elapsed time since the request started, including later checks against the original add ID.
+
+```sh
+curl -fsS 'http://127.0.0.1:8000/api/logs?instance=Studio&operation=add_torrent&start=2026-12-21T00:00:00Z&end=2026-12-22T00:00:00Z'
+```
+
+The [viewer](../../src/web-ui/app/LogsPage.vue) may supply `text_outcomes`, a comma-separated list of outcome codes whose localized messages match the search. These also satisfy the text condition when `text` is present. All other filters still apply.
+
+Each [event](../../src/services/log_events.py) includes UTC `timestamp`, severity, component, operation, operation ID, outcome and message. Instance, `duration_ms`, manager `http_status` and gap count `dropped` can be null. There is no filename parameter or raw download.
 
 ## Media tasks
 

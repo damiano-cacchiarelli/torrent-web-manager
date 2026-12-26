@@ -37,6 +37,27 @@ On Linux, CI uses `python -m playwright install --with-deps chromium` to install
 
 CI also builds a Linux container with a legacy YAML version and checks ping, embedded version and task storage. The image runs as UID 10001. In restrictive checkouts ensure copied application files and the mounted YAML are readable by that UID. Keep credentials in the environment. See the [release guide](releases.md) for publication.
 
+## Persistent logging
+
+Compare INFO and DEBUG with the same synthetic links. Inspect the call method, duration, zero and nonzero counts, duplicate results, missing counts on older responses, failed calls, numbered observations and expiration. Verify that search text stays private and repeated successful archive reads add no events. The offline browser check also injects a DEBUG result to verify localized zero counts at 320 px. Run both container phases with `-e TWM_LOG_LEVEL=DEBUG` to include diagnostic records and check the same eight business outcomes after recreation.
+
+The [offline viewer check](../../tests/browser_logs.py) starts with a disposable JSONL archive. It verifies the desktop and phone menu, keyboard interaction, combined filters, paging, related events, failed reads, recovery and translated search. The remaining offline walkthrough runs with both switches disabled and checks that the viewer returns 404.
+
+The layout checks compare the positions and heights of the search input and buttons on desktop. At 320, 390 and 640 px they also verify that the three standard severity counts share a row below the total.
+
+The browser check compares two Raw pages of 50 and four records with a single API response for all 54 events. It tests copying both pages, navigation, related IDs, empty results and individual JSON copying, and checks that toggling and copying issue no archive requests. Clipboard writes are simulated so the test leaves the system clipboard untouched. Test automatic copying and manual selection on the actual deployment, including plain HTTP on a phone.
+
+[Archive tests](../../tests/test_log_archive.py) exercise rotation, restart, retention, filtering, queue saturation, permission errors, disk full and redaction. To repeat the three-day investigation with a built preview image, use a fresh Docker volume. The [fixture](../../tests/container_logging.py) runs the manager on container loopback, substitutes the client and UTC clock, and lowers the file limit to 1 KiB to force rotation. The second container must find eight distinct add IDs, one confirmed presence, two pending and five other outcomes. Check console output for accidental exposure of the synthetic marker `SECRET`.
+
+```sh
+volume=$(docker volume create)
+docker run --rm -i --network none -v "$volume:/logs" "$TWM_PREVIEW_IMAGE" python - seed < tests/container_logging.py
+docker run --rm -i --network none -v "$volume:/logs" "$TWM_PREVIEW_IMAGE" python - check < tests/container_logging.py
+docker volume rm "$volume"
+```
+
+For real SMB acceptance use a dedicated host-mounted share, disposable data and the [preview procedure](preview-environments.md). Record the number of files, bytes and timings for a filtered page and summary before and after a disconnect. Verify that torrents remain responsive, inspect writer health and dropped counts, restore storage, and confirm a new event and any gap marker. Repeat with write access denied and a test quota exhausted. Never interrupt a production mount.
+
 ## Functional review
 
 Use an [isolated preview](preview-environments.md) to check a proposed revision before integration. Record the observed results against the issue criteria. During stabilization, run the [regression checklist](releases.md#regression-checklist) against each pinned beta.

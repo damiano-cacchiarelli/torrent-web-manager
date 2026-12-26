@@ -8,6 +8,12 @@ Use HTTPS for the qBittorrent Web UI across untrusted networks. Only submit link
 
 Keep `.env`, local configuration and database backups private. Rotate credentials if exposed. Treat task descriptions, magnet links, hostnames, file paths and screenshots as potentially sensitive.
 
+## Application diagnostics
+
+The [optional log API](docs/development/api.md#application-logs) shares the manager's access boundary. Anyone with network access to the manager can search all retained events when both logging switches are enabled. Leave the viewer disabled unless every such user may read instance labels, activity times, operation IDs and failures. Give only the manager and trusted operators access to the dedicated directory. Keep share credentials on the host. Use non-sensitive instance names.
+
+The manager records predefined messages and omits submitted links and payloads. Reverse proxies and other infrastructure have separate logging policies. Prefer JSON submissions and review external logs independently.
+
 ## Report a vulnerability
 
 If GitHub offers **Report a vulnerability** in this repository's Security tab, use that private channel. Otherwise contact the maintainer privately or request a private contact channel without disclosing details publicly. Include affected versions, impact and safe reproduction steps using synthetic data. Avoid posting secrets, private torrent data or sensitive reports in public issues or pull requests.

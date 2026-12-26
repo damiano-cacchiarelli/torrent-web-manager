@@ -6,13 +6,19 @@ from pathlib import PurePosixPath, PureWindowsPath
 from typing import Annotated, Literal
 
 import qbittorrentapi
-from fastapi import APIRouter, HTTPException, Path
+from fastapi import APIRouter, Depends, HTTPException, Path, Request
 from pydantic import BaseModel, Field
 
-from src.services.client_manager import get_client, log_client_failure
+from src.services.client_manager import get_client
+from src.services.log_events import current
 from src.services.torrent_links import torrent_link_hash
 
-router = APIRouter(tags=["torrents"])
+
+async def identify_operation(request: Request):
+    current.get().name = request.scope["route"].name
+
+
+router = APIRouter(tags=["torrents"], dependencies=[Depends(identify_operation)])
 TorrentHash = Annotated[str, Path(pattern=r"^(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})$")]
 ACCEPTED = {"status": "ok", "outcome": "accepted"}
 
@@ -25,8 +31,10 @@ def lookup(client, torrent_hash, *, files=False):
 
 
 @router.get("")
-def list_torrents(client_name: str):
-    return get_client(client_name).list_torrents()
+def list_torrents(client_name: str, request: Request):
+    torrents = get_client(client_name).list_torrents()
+    request.app.state.observations.observe(client_name, torrents)
+    return torrents
 
 
 @router.get("/{torrent_hash}")
@@ -49,29 +57,44 @@ def add_torrent(client_name: str, magnet: str | None = None, category: str | Non
         expected_hash = torrent_link_hash(link)
     except ValueError:
         raise HTTPException(422, "Enter a valid magnet link or HTTP(S) torrent URL.") from None
+    op = current.get()
+    op.emit("torrents", "add_torrent", "validated")
     client = get_client(client_name)
-    if expected_hash and client.get_torrent(expected_hash, include_files=False):
+    duplicate = expected_hash and client.get_torrent(expected_hash, include_files=False)
+    if duplicate:
+        op.debug("torrents", "duplicate_found")
+        op.outcome = "duplicate"
         raise HTTPException(409, "This torrent is already on the instance.")
+    op.debug("torrents", "duplicate_absent" if expected_hash else "duplicate_skipped")
+    op.expected_hash = expected_hash
+    op.emit("torrents", "add_torrent", "forwarding")
     result = client.add_torrent(link, category)
+    op.emit("client", "add_torrent", "response")
     # Web API 2.14 returns counts and qBittorrent's torrent IDs for completed adds.
-    if isinstance(result, Mapping):
-        counts = [result.get(key) for key in ("success_count", "pending_count", "failure_count")]
-        if all(type(count) is int and count >= 0 for count in counts):
-            added, pending, rejected = counts
-            if added or pending:
-                ids = result.get("added_torrent_ids")
-                if isinstance(ids, list) and len(ids) == 1 and isinstance(ids[0], str):
-                    if re.fullmatch(r"(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})", ids[0]):
-                        expected_hash = ids[0].lower()
-                return {**ACCEPTED, "hash": expected_hash}
-            if rejected:
-                result = "Fails."
+    keys = ("success_count", "pending_count", "failure_count")
+    counts = [result.get(key) for key in keys] if isinstance(result, Mapping) else None
+    if counts and all(type(count) is int and count >= 0 for count in counts):
+        added, pending, rejected = counts
+        op.debug("client", "add_counts", success_count=added, pending_count=pending, failure_count=rejected)
+        if added or pending:
+            ids = result.get("added_torrent_ids")
+            if isinstance(ids, list) and len(ids) == 1 and isinstance(ids[0], str):
+                if re.fullmatch(r"(?:[a-fA-F0-9]{40}|[a-fA-F0-9]{64})", ids[0]):
+                    expected_hash = ids[0].lower()
+            op.expected_hash = expected_hash
+            op.outcome = "accepted_pending"
+            return {**ACCEPTED, "hash": expected_hash}
+        if rejected:
+            result = "Fails."
+    else:
+        op.debug("client", "add_no_counts")
     if result == "Fails.":
-        log_client_failure("add_torrent", client_name, "rejected")
+        op.outcome = "rejected"
         raise HTTPException(409, "qBittorrent rejected this link.")
     if result != "Ok.":
-        log_client_failure("add_torrent", client_name, "unrecognized_response")
+        op.outcome = "unknown"
         raise HTTPException(502, "Unrecognized add response. Refresh the list before retrying.")
+    op.outcome = "accepted_pending"
     return {**ACCEPTED, "hash": expected_hash}
 
 
@@ -81,6 +104,7 @@ def request_check(client, torrent):
     if torrent.state == "moving":
         raise HTTPException(409, "Wait for qBittorrent to finish moving this torrent.")
     client.recheck(torrent.hash)
+    current.get().outcome = "accepted"
     return ACCEPTED
 
 
@@ -96,7 +120,9 @@ def confirm_transfer(client, torrent_hash, *, expected_group):
             time.sleep(0.25)
         torrent = client.get_torrent(torrent_hash, include_files=False)
         if (torrent.state_group if torrent else None) == expected_group:
+            current.get().outcome = "confirmed"
             return {"status": "ok", "outcome": "confirmed"}
+    current.get().outcome = "pending"
     return {"status": "pending", "outcome": "pending"}
 
 
@@ -105,6 +131,7 @@ def stop_torrent(torrent_hash: TorrentHash, client_name: str):
     client = get_client(client_name)
     torrent = lookup(client, torrent_hash)
     if torrent.state_group == "Stopped":
+        current.get().outcome = "confirmed"
         return {"status": "ok", "outcome": "confirmed"}
     client.stop(torrent.hash)
     return confirm_transfer(client, torrent.hash, expected_group="Stopped")
@@ -157,6 +184,7 @@ def rename(torrent_hash: TorrentHash, client_name: str, change: RenameRequest):
         client.rename_path(torrent_hash, old, new)
     else:
         client.rename_folder(torrent_hash, old, new)
+    current.get().outcome = "accepted"
     return {**ACCEPTED, "path": new}
 
 
@@ -219,16 +247,18 @@ def change_location(torrent_hash: TorrentHash, client_name: str, change: Locatio
                 break
             time.sleep(0.25)
         else:
+            current.get().outcome = "location_pending"
             return {"status": "pending", "outcome": "location_pending", "path": str(path),
                     "detail": "Waiting for qBittorrent to confirm the new location."}
     # An accepted move can start a check in qBittorrent itself.
     if torrent.state_group != "Checking" and torrent.state != "queuedForChecking":
         try:
             request_check(client, torrent)
-        except qbittorrentapi.APIError as exc:
+        except qbittorrentapi.APIError:
             if not changing:
                 raise
-            log_client_failure("recheck_torrent", client_name, "check_unconfirmed", exc)
+            current.get().outcome = "check_unconfirmed"
             return {"status": "uncertain", "outcome": "check_unconfirmed", "path": torrent.save_path,
                     "detail": "Location confirmed. Recheck submission could not be confirmed. Review the current state before retrying."}
+    current.get().outcome = "accepted"
     return {**ACCEPTED, "path": torrent.save_path}

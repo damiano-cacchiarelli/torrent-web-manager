@@ -1,5 +1,6 @@
 import logging
 import os
+import re
 import time
 
 
@@ -8,7 +9,13 @@ class _AccessLogFilter(logging.Filter):
         # Uvicorn includes the raw query string in the request target.
         if isinstance(record.args, tuple) and len(record.args) == 5:
             address, method, target, version, status = record.args
-            record.args = (address, method, target.partition("?")[0], version, status)
+            path = target.partition("?")[0]
+            if method == "GET" and status == 200 and (
+                    path == "/api/torrents" or re.fullmatch(r"/api/torrents/[a-fA-F0-9]{40,64}", path)):
+                return False
+            if not re.fullmatch(r"/api/(?:torrents(?:/add)?|tasks|logs(?:/summary|/status)?|ping|version|instance)", path):
+                path = "/api/..." if path.startswith("/api/") else "/..."
+            record.args = (address, method, path, version, status)
         return True
 
 

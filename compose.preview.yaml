@@ -17,5 +17,7 @@ services:
         bind:
           create_host_path: false
       - preview-tasks:/data
+      - preview-logs:/logs
 volumes:
   preview-tasks:
+  preview-logs:

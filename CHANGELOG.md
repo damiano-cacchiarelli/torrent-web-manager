@@ -4,6 +4,12 @@ This record covers the releases in the history of this branch. See [release proc
 
 ## Unreleased
 
+- Added a [Raw view and copy controls](docs/user/README.md#copy-log-events) for individual JSON events and the current filtered page in JSONL. Both the list and Raw view show up to 50 events per page.
+
+- Expanded [DEBUG logging](docs/user/troubleshooting.md#inspect-logs) with qBittorrent call times, torrent and add counts, duplicate checks and confirmation attempts. Archive maintenance and search timings appear in the console.
+
+- Added operation IDs for add requests, [optional rotating JSONL archives](docs/user/configuration.md#persistent-logs) and a read-only [Logs page](docs/user/README.md#logs) with related events and filters. File logging, the viewer and its APIs default to off. No database migration is required.
+
 - Added [temporary PR images and isolated testing instructions](docs/development/preview-environments.md) for trusted changes targeting `develop`. Preview cleanup preserves development and release tags.
 
 ## [0.2.0](https://github.com/damiano-cacchiarelli/torrent-web-manager/tree/v0.2.0)
