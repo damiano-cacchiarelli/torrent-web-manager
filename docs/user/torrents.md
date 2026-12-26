@@ -10,6 +10,27 @@ Choose 20, 50 or 100 results per page. **Clear filters** restores the whole list
 
 Select a name to open the inspector. On a phone, use **Torrents** to return to the same page and filters. On desktop, **Open page** opens the same details in a dedicated view.
 
+## Work with several torrents
+
+1. Choose **Select** or hold a row for half a second on a touch screen. Tap rows to toggle them. Use Space on a checkbox or Shift-click for a range on this page.
+2. Choose **Select page** for the current page or **Select all matching results** for every match at that moment. Both add to your selection. New arrivals stay unselected. A successful refresh drops missing torrents.
+3. Check the hidden count. **View selected** shows every selected name and path, including torrents outside the current page or filter. The toolbar sits above the table on desktop and at the bottom on phones.
+4. Choose an action below. To leave without submitting, press Escape outside a dialog, exit selection or deselect the last row. Reloading, leaving the dashboard or changing instances clears the selection.
+
+| Action | What happens |
+| --- | --- |
+| **Stop** | Starts immediately. The manager reports already stopped torrents separately and checks the resulting states. |
+| **Remove** | Review the full list and eligible count. **Cancel** has initial focus. Confirm to remove only eligible torrents from qBittorrent. Downloaded files stay on disk. |
+| **Move and recheck** | Enter or browse to one absolute directory on the client host. Choose **Preview**. Compare sources and destination, check exclusions and possible switches to manual management, then confirm. A torrent already there only needs a check. |
+
+The manager skips busy, missing or changed torrents. Separate incomplete-download paths and detectable file conflicts can prevent a move. A listing may omit inaccessible files. Check the target in qBittorrent if in doubt. Each confirmed move requires a recheck. The manager follows any check already started by qBittorrent.
+
+### Follow a group
+
+Open **Operations** on the dashboard to revisit recent groups, including after closing the browser. Choose a group to review its counts, item results and diagnostic IDs. A finished group can include skipped, failed or uncertain items. A brief check may finish between observations, leaving a confirmed location with no confirmed check result.
+
+The manager handles one group per instance at a time. If the connection fails, restore access to the same client. Dispatch pauses until the manager can read it again. **Cancel queue** stops unsent items. qBittorrent may finish submitted work, including the check required after a move. **Retry failed items** revalidates failures and retries only the check for a confirmed move with a rejected check. Inspect uncertain results in qBittorrent before starting any new operation.
+
 ## Add a torrent
 
 Choose **Add torrent**, paste a magnet link or HTTP(S) torrent URL and choose **Add**. qBittorrent fetches the URL from its own network. An accepted request can precede metadata retrieval. Use **Open torrent** when the new item is available. If the result is uncertain, choose **Check again** to refresh the list without resending the link. Clear filters and check for the torrent before using **Resubmit**. Correct rejected input in the form.

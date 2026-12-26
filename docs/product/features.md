@@ -12,6 +12,8 @@ Users can see each torrent's name, status, category, and progress. They can sear
 
 In torrent details, users can stop a transfer or confirm removal from qBittorrent while keeping the downloaded files.
 
+Users can also [select across pages and filters](../user/torrents.md#work-with-several-torrents), review hidden targets and stop, remove or move and recheck the selected torrents. The manager keeps group progress available after the browser closes.
+
 ## F-03 Torrent addition
 
 Users can submit a magnet link or URL and see the outcome of the add request. [UC-03 Add a torrent](use-cases.md#uc-03-add-a-torrent)
@@ -25,6 +27,8 @@ Users can preview the current and proposed name of a torrent file or folder, edi
 ## F-05 Assisted reseeding
 
 Users can tell qBittorrent where to find existing torrent data and check whether the data is complete and ready to seed. [UC-05 Reuse existing data for seeding](use-cases.md#uc-05-reuse-existing-data-for-seeding)
+
+For a group, users preview a common destination, per-torrent sources, potential management changes and exclusions before confirming.
 
 ## F-06 Forced recheck
 
@@ -48,5 +52,5 @@ Users can create, view, edit, complete, and delete tasks in the `Files`, `Movies
 ## Potential extensions
 
 - Manage several qBittorrent instances from one dashboard, show each torrent's source instance, and let users choose a destination when adding a torrent.
-- Link media tasks to torrents, support bulk actions, and track share ratios and seeding times.
+- Link media tasks to torrents and track share ratios and seeding times.
 - Add Transmission and Deluge integrations, metadata, automation, and RSS support.

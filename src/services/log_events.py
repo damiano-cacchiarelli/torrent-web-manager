@@ -77,7 +77,8 @@ class Event(BaseModel):
                        "list_torrents", "get_torrent", "add_torrent", "recheck_torrent", "stop_torrent",
                        "remove_torrent", "rename", "location_contents", "change_location", "list_tasks",
                        "create_task", "set_completion", "edit_task", "delete_task", "ping", "version",
-                       "active_instance", "logs", "summary", "status"]
+                       "active_instance", "logs", "summary", "status", "bulk_preview", "bulk_submit",
+                       "bulk_cancel", "bulk_retry", "bulk_status", "bulk_history", "bulk_item"]
     operation_id: str = Field(pattern=r"^[a-f0-9]{32}$")
     instance: str | None = Field(pattern="^" + INSTANCE + "$")
     outcome: str

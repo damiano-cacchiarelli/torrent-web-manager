@@ -7,11 +7,25 @@ from src.clients.base_client import BaseTorrentClient, DirectoryEntry, Torrent, 
 from src.services.log_events import ClientMethod, current
 
 
+class BulkSession(qbittorrentapi.Client):
+    def _request(self, *args, **kwargs):
+        # The pinned wrapper retries even with _retries=0. Translate ambiguous errors
+        # before its request manager can replay a write. Keep explicit auth handling.
+        try:
+            return super()._request(*args, **kwargs)
+        except qbittorrentapi.HTTP4XXError:
+            raise
+        except Exception as exc:
+            raise qbittorrentapi.APIConnectionError("Unconfirmed client response.") from exc
+
+
 class QBittorrentClient(BaseTorrentClient):
-    def __init__(self, host: str, username: str, password: str, timeout=30):
-        self.client = qbittorrentapi.Client(
+    def __init__(self, host: str, username: str, password: str, timeout=30, *, bulk=False):
+        session = BulkSession if bulk else qbittorrentapi.Client
+        self.client = session(
             host=host, username=username, password=password,
-            REQUESTS_ARGS={"timeout": timeout}, FORCE_SCHEME_FROM_HOST=True,
+            REQUESTS_ARGS={"timeout": timeout, **({"allow_redirects": False} if bulk else {})},
+            HTTPADAPTER_ARGS={"max_retries": 0} if bulk else None, FORCE_SCHEME_FROM_HOST=True,
             RAISE_NOTIMPLEMENTEDERROR_FOR_UNIMPLEMENTED_API_ENDPOINTS=True,
         )
 

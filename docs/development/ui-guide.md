@@ -75,6 +75,12 @@ Use a semantic table with **Name**, **Status**, and **Progress** columns. At wid
 
 When the inspector is visible, mark its selected row with `--app-hover`, an inset blue bar, and `aria-current` on the link. Keep the focus outline visible independently of selection. Pair a native progress bar with a percentage and an accessible label. Pair each row's status icon with a short activity label. Give a completed stopped torrent a check mark and an incomplete stopped download a stop square. Use the data returned by the active torrent client and the normalized state groups from S03. [API contracts S03](../planning/steps/S03-api-contracts.md)
 
+### Multiple selection
+
+Follow the [approved preview](previews/bulk-actions.html) and [S33 decision](https://github.com/damiano-cacchiarelli/torrent-web-manager/issues/38#issuecomment-8094521814). Keep **Select** beside the list heading and **Operations** with dashboard actions. During selection, hide the inspector and replace name links with labelled checkboxes. Keep selected hashes independent of the visible page. Show total and hidden counts. Review the full set in **View selected** and removal confirmation. Focus **Cancel** first on removal.
+
+Keep scope controls below search. Place actions above the table on desktop and at the bottom through 54rem. Reserve the bar height so the last controls remain reachable. Cancel a touch hold on movement, scrolling or pointer cancellation and capture the resulting click after selection starts. Use the shared folder browser for the common destination. Show exclusions before confirmation, then display group counts, diagnostic IDs and per-item outcomes in **Operations**.
+
 ### Torrent details and files
 
 Use the same component for the inspector and the dedicated page. Give the name a tinted header and wrap long titles. Place the status icon, the more specific status label, and the percentage above a full-width progress bar in the selected state's color. Show the category and save path below, with the path in a shaded block that can wrap. Keep **Open page** in the inspector header and place **Recheck**, file and folder renaming, and reseeding with the selected torrent and its related data. Under **Files**, show a count and rows with the file name and a right-aligned percentage. [Shared detail component](../../src/web-ui/app/components/TorrentDetails.vue) · [Dedicated detail page](../../src/web-ui/torrent-details.html)

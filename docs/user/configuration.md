@@ -35,6 +35,7 @@ Use a private [local .env file](../../.env.example) or set variables in the proc
 | `TWM_LOG_VIEWER_ENABLED` | Default `false`. Set `true` with file logging for the [Logs page](README.md#logs) and [read APIs](../development/api.md#application-logs). | Passed through `.env`. |
 | `TWM_CONFIG` | Defaults to `config.yaml` in the working directory. | Set explicitly to `/config/config.yaml`, mounted read-only from the host. |
 | `TWM_TASK_DB` | Defaults to `media-tasks.sqlite3`. Its parent directory must exist and be writable. | Set explicitly to `/data/media-tasks.sqlite3` in the `tasks` volume. |
+| Bulk queue | The manager appends `.bulk.sqlite3` to the task file path. This separate file holds group and per-torrent progress. | `/data/media-tasks.sqlite3.bulk.sqlite3` shares the project volume. Keep one manager process per queue. |
 | `TWM_IMAGE_TAG` | Unused. | Compose selects an image tag, default `latest`. |
 | `TWM_BIND_ADDRESS` | Use the Uvicorn `--host` option. | Host address for port 8000, default `127.0.0.1`. |
 

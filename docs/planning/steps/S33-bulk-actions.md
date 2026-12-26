@@ -11,10 +11,11 @@ Extend [S05](S05-dashboard.md), [S09](S09-reseeding.md), [S22](S22-save-location
 ## Implementation tasks
 
 - [x] Review the [interactive preview](../../development/previews/bulk-actions.html) and record [design approval](https://github.com/damiano-cacchiarelli/torrent-web-manager/issues/38#issuecomment-8094521814).
-- [ ] Persist groups and items. Verify dispatch, readback, duplicate prevention, cancellation, connection loss, restart and retry.
-- [ ] Integrate selection, review, confirmations, folder browsing and operation progress in both languages.
-- [ ] Exercise the issue scenarios with synthetic data and a disposable qBittorrent profile.
-- [ ] Check the [definition of done](../../development/documentation.md#definition-of-done) and record documentation impact.
+- [x] Persist groups and items. Verify dispatch, readback, duplicate prevention, cancellation, connection loss, restart and retry.
+- [x] Integrate selection, review, confirmations, folder browsing and operation progress in both languages.
+- [x] Exercise the issue scenarios with synthetic data and a disposable qBittorrent profile.
+- [x] Check the [definition of done](../../development/documentation.md#definition-of-done) and record documentation impact.
+- [ ] Record functional acceptance of the integrated feature.
 
 ## Validation and completion criteria
 
@@ -25,6 +26,14 @@ Repeat the issue checklist against the running application. Include single-torre
 - **Design** — Open the preview locally. Select the first five rows and preview /data/library for two eligible torrents and three exclusions. Refresh adds an unselected arrival. The preview simulates one group in memory.
 - **Validation** — Local Playwright checks in Chrome passed at 320, 390, 640, 641, 864, 865, 1024, 1025 and 1440 px. Reviewed both languages and themes. Checked touch scrolling, cancellation, long press, tap, Shift-click, Space, Escape, hidden targets, removal focus and simulated queue recovery. Capturing the release click prevented a long press from selecting the entire page.
 
+- **Changed files** — `src/api/bulk.py` and `router.py` expose previews, commands and history. `src/main.py`, `src/services/bulk.py` and `bulk_storage.py` run and recover a serial queue. The client manager, qBittorrent adapter and log events isolate transport behavior and operation IDs. `Dashboard.vue`, `bulk-selection.js`, `components/BulkActions.vue`, both dictionaries and `index.css` integrate the controls.
+- **Decisions** — [D-04](../../development/decisions/D-04.md) and [D-05](../../development/decisions/D-05.md) cover movement and durable observation. Use one worker and one active item per instance. Appending `.bulk.sqlite3` to the task path keeps task restores independent of queue recovery. A stopped service resumes from committed phase claims.
+- **Verification** — Python dependency check and 75 unit tests passed, including 12 in `tests/test_bulk.py`. Vite production build and [offline and live browser checks](../../development/testing.md#bulk-operations) passed in Chrome. The offline selection fixture had 125 rows. The live qBittorrent 5.1.2 profile stopped two active torrents, reported one already stopped, moved two and rechecked the group including one at the target. Closing the page preserved progress. Cancelling removal preserved the group. Confirming with two hidden rows kept all three files byte-for-byte identical. The second group recovered its original item IDs and both destinations across a manager process restart. Brief checks that escaped observation remained unconfirmed.
+- **Isolation correction** — An early worker shared the task engine during archive tests. Verified and removed three sets of ten generated tasks and the two empty queue tables from the local database. SQLite integrity passed. Queue storage now has its own file and engine. Archive tests point at a temporary task path.
+- **Documentation impact** — Updated requirements, coverage, use cases, dashboard instructions, UI, API, architecture, decisions, configuration, backup, security, testing and Unreleased. Structural checks and both impact reviews passed without outstanding exceptions.
+- **Next action** — Review the tested revision in an [isolated preview](../../development/preview-environments.md). Check touch behavior on a physical phone and a slow move on the maintainer's storage. Functional acceptance, merge and release remain separate decisions.
+
 ### Work history
 
 - 2026-12-26 — Started from develop at `24ad325`. The maintainer selected #38 and approved the design before application implementation.
+- 2026-12-26 — Recorded the approved preview and requirement coverage in `9802bcb`. Integrated the feature on `feature/38-bulk-actions` and verified the workflows locally.

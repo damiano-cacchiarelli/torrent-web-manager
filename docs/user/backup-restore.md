@@ -6,6 +6,12 @@ The SQLite file includes task descriptions and saved magnet links. Store backups
 
 Stop every writer before copying the database. The steps below assume a clean shutdown of the default SQLite database. If you see journal or WAL files from an interrupted write, keep the files together and recover the database before copying it.
 
+## Bulk operation history
+
+The [queue database](configuration.md) is separate from the task database. It contains torrent names, hashes, client endpoints and paths, including records from previews. Protect the file and any copies. Keep it in place across normal restarts. Restoring the task file alone leaves the queue unchanged.
+
+Wait for all groups to finish before taking a queue snapshot. Stop the manager before copying or replacing the file. **An older snapshot with unfinished operations can dispatch old work when the service starts.** Preserve the current queue and reconcile with qBittorrent before any queue recovery. Never attach a production queue to a test instance. Removing the Compose task volume also deletes this history.
+
 ## Local Python
 
 The [optional log archive](configuration.md#persistent-logs) has independent retention. If you need a snapshot, stop the writer and copy the log directory separately. Restoring tasks leaves operation history unchanged.

@@ -37,6 +37,14 @@ On Linux, CI uses `python -m playwright install --with-deps chromium` to install
 
 CI also builds a Linux container with a legacy YAML version and checks ping, embedded version and task storage. The image runs as UID 10001. In restrictive checkouts ensure copied application files and the mounted YAML are readable by that UID. Keep credentials in the environment. See the [release guide](releases.md) for publication.
 
+## Bulk operations
+
+Run [queue tests](../../tests/test_bulk.py) with the unit suite. They cover SQLite reopen, preflight conflicts, cancellation, a rejected check, ambiguous writes, client-initiated checks and deliberate retry. [Browser coverage](../../tests/browser_bulk.py) runs in the offline and live walkthroughs.
+
+1. With 125 synthetic rows, scroll and cancel a touch. Hold once to select, toggle by touch and return to normal navigation. Check Space, Shift-click, Escape, the inspector, page and result scopes, a new arrival and a disappeared hash. Verify the hidden count and Cancel focus in English and Italian.
+2. With the disposable client, stop two active transfers and one stopped torrent. Move two to the third torrent's directory, close the page, reopen **Operations** on a phone and verify all paths. A check missed between polls must remain unconfirmed. Cancel removal, then remove the group through a filter hiding two rows. Compare file bytes.
+3. The live test stops the manager after the first move of a second group. It verifies both destinations and the original item IDs after restarting with the same queue and client. For manual testing, also interrupt a slow cross-volume move. Check the client state and item ID before any retry. Verify a single move, a single recheck or an observed automatic check, cancellation of unsent work and no repeat of uncertain writes.
+
 ## Persistent logging
 
 Compare INFO and DEBUG with the same synthetic links. Inspect the call method, duration, zero and nonzero counts, duplicate results, missing counts on older responses, failed calls, numbered observations and expiration. Verify that search text stays private and repeated successful archive reads add no events. The offline browser check also injects a DEBUG result to verify localized zero counts at 320 px. Run both container phases with `-e TWM_LOG_LEVEL=DEBUG` to include diagnostic records and check the same eight business outcomes after recreation.

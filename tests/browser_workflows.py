@@ -17,6 +17,7 @@ from playwright.sync_api import expect, sync_playwright
 
 from live_profile import disposable_client, fixture, free_port, until
 from browser_logs import check_logs
+from browser_bulk import live_bulk, restart_bulk, selection
 from browser_recovery import (add_recovery, browser_recovery, location_browser, selection_recovery,
                               task_recovery, transfer_controls)
 from browser_preferences import (check_appearance_and_navigation, check_language, check_mockup_alignment,
@@ -384,6 +385,7 @@ def run(client_path, browser_channel):
             live_torrents(page, base, root, client)
             live_transfer_controls(page, base, root, client)
             location_cases(base, root, client)
+            live_bulk(browser, base, root, client)
             saved_tasks(page, base)
             recovery_page = browser.new_page()
             browser_recovery(recovery_page, base)
@@ -393,6 +395,7 @@ def run(client_path, browser_channel):
             selection_recovery(selection_page, base)
             selection_page.close()
             task_recovery(page, base)
+        restart_bulk(service, root, client, qport, password, port)
         # Restart the service with the same database and an unreachable client.
         with service(root, free_port(), password, port) as base:
             page.goto(base)
@@ -471,6 +474,10 @@ def run_offline(browser_channel):
                 status_page = touch_context.new_page()
                 status_page.on("pageerror", lambda error: errors.append(str(error)))
                 check_torrent_statuses(status_page, base)
+            with browser.new_context(has_touch=True) as bulk_context:
+                bulk_page = bulk_context.new_page()
+                bulk_page.on("pageerror", lambda error: errors.append(str(error)))
+                selection(bulk_page, base)
             check_header_version(version_page, base)
             browser_recovery(recovery_page, base)
             selection_recovery(selection_page, base)
