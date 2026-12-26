@@ -2,6 +2,8 @@
 defineProps({ name: { type: String, required: true } });
 
 const paths = {
+  code: "m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16",
+  copy: "M9 9h11v12H9zM15 6V3H4v12h2",
   download: "M12 3v12m-5-5 5 5 5-5M5 18v2h14v-2",
   upload: "M12 16V4m-5 5 5-5 5 5M5 18v2h14v-2",
   list: "M4 5h16v14H4z M8 10h8 M8 14h8",

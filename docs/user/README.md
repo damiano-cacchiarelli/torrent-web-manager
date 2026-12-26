@@ -17,6 +17,12 @@ Enable both [persistent logging and the viewer](configuration.md#persistent-logs
 2. Search messages or identifiers. Under **Filters**, combine a UTC range with level, instance, component, operation and outcome. The start is inclusive and the end exclusive. Counts include every matching page.
 3. Expand an event for its operation ID, duration and HTTP status when available. Choose **Related events** to replace the current filters with that exact ID across the archive. **Reset** clears all filters. [Trace an add request](troubleshooting.md#trace-an-add-request).
 
+### Copy log events
+
+Expand an event and choose **Copy JSON** for one record. To copy several records, apply filters or choose **Related events**, then select **Raw** beside **Refresh**. Each line contains one JSON object with the original English message and the fields returned by the viewer API. Long lines wrap on screen.
+
+**Copy page** copies the displayed page only, up to eight events in newest-first order. Use **Next** for additional pages. Select **Raw** again to return to the list with the same filters and page. If automatic copying is unavailable, use your device's Copy action on the selected text. Check instance names and operation IDs before sharing.
+
 ## Settings
 
 Use the desktop sidebar or the **Menu** on a phone to open **Torrents**, **Media tasks** or **Settings**. In **Settings**, choose **System**, **Light** or **Dark** under **Appearance**. Under **Language**, choose English or Italian. The browser applies these preferences immediately and saves them for future visits.

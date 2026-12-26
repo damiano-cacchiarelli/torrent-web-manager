@@ -1,4 +1,6 @@
 """Verify the opt-in viewer with a real disposable JSONL archive."""
+import json
+
 import requests
 from playwright.sync_api import expect
 
@@ -26,15 +28,46 @@ def check_logs(browser, base):
     expect(counts).to_contain_text("12 events")
     expect(rows).to_have_count(8)
     expect(page.locator("body")).not_to_contain_text("invalid-private-example")
+    # Capture clipboard writes in the disposable page without replacing the user's clipboard.
+    page.evaluate("""() => Object.defineProperty(navigator, 'clipboard', { configurable: true,
+        value: {writeText: async text => { window.copied = text }} })""")
+    raw = page.get_by_role("button", name="Raw", exact=True)
+    queries = []
+    page.on("request", lambda request: queries.append(request.url) if "/api/logs" in request.url else None)
+    raw.press("Enter")
+    expect(raw).to_have_attribute("aria-pressed", "true")
+    expect(rows.first).to_be_hidden()
+    field = page.get_by_label("Current page in JSONL")
+    expect(field).not_to_be_editable()
+    first_page = field.input_value()
+    expected = requests.get(base + "/api/logs?limit=8", timeout=2).json()["items"]
+    assert [json.loads(line) for line in first_page.splitlines()] == expected
+    assert "invalid-private-example" not in first_page
+    page.get_by_role("button", name="Copy page").press("Enter")
+    expect(page.get_by_text("Copied to clipboard.")).to_be_visible()
+    assert page.evaluate("window.copied") == first_page
+    assert not queries
+    field.evaluate("el => el.scrollTop = el.scrollHeight")
     page.get_by_role("button", name="Next").press("Enter")
     expect(rows).to_have_count(4)
     expect(counts).to_be_focused()
+    assert len(field.input_value().splitlines()) == 4
+    assert field.evaluate("el => el.scrollTop") == 0
+    expect(page.get_by_text("Copied to clipboard.")).to_be_hidden()
+    raw.click()
+    expect(raw).to_have_attribute("aria-pressed", "false")
     page.get_by_role("button", name="Previous").click()
     expect(rows).to_have_count(8)
     rows.first.press("Enter")
+    page.get_by_role("button", name="Copy JSON").click()
+    assert json.loads(page.evaluate("window.copied")) == expected[0]
     page.get_by_role("button", name="Related events").press("Enter")
     expect(rows).to_have_count(2)
     expect(rows.last).to_contain_text("Add request received")
+    raw.click()
+    related = [json.loads(line) for line in field.input_value().splitlines()]
+    assert len(related) == 2 and all(row["operation_id"] == expected[0]["operation_id"] for row in related)
+    raw.click()
     page.get_by_role("button", name="Reset").click()
     page.get_by_role("button", name="Filters").press("Enter")
     for label, value in [("Level", "WARNING"), ("Instance", "Test studio"), ("Operation", "add_torrent"),
@@ -50,6 +83,10 @@ def check_logs(browser, base):
     expect(counts).to_contain_text("12 events")
     page.get_by_role("searchbox").fill("no matching entry")
     expect(page.get_by_text("No matching events.")).to_be_visible()
+    raw.click()
+    expect(field).to_have_count(0)
+    expect(page.get_by_role("button", name="Copy page")).to_have_count(0)
+    raw.click()
     page.get_by_role("button", name="Reset").click()
     expect(rows).to_have_count(8)
 
@@ -111,6 +148,36 @@ def check_logs(browser, base):
     rows.first.press("Enter")
     expect(page.get_by_text("torrents_info", exact=True)).to_be_visible()
     expect(page.get_by_text("Torrent restituiti · 0")).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    raw.click()
+    mobile = page.get_by_label("Pagina corrente in JSONL")
+    assert json.loads(mobile.input_value().splitlines()[0])["metrics"] == {"torrent_count": 0}
+    page.evaluate("""() => {
+        Object.defineProperty(navigator, "clipboard", {value: undefined, configurable: true})
+        document.execCommand = cmd => {
+            if (cmd !== "copy") return false
+            window.copied = window.getSelection().toString()
+            return true
+        }
+    }""")
+    copy_page = page.get_by_role("button", name="Copia pagina")
+    copy_page.click()
+    expect(page.get_by_text("Copiato negli appunti.")).to_be_visible()
+    assert page.evaluate("window.copied") == mobile.input_value()
+    expect(copy_page).to_be_focused()
+    page.evaluate("""() => Object.defineProperty(navigator, 'clipboard', {
+        value: {writeText: async () => { throw new Error('denied') }} })""")
+    copy_page.click()
+    expect(page.get_by_text("Copia automatica non disponibile.", exact=False)).to_be_visible()
+    expect(mobile).to_be_focused()
+    assert mobile.evaluate("el => el.selectionStart === 0 && el.selectionEnd === el.value.length")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    raw.click()
+    expect(rows.first).to_be_visible()
+    page.get_by_role("button", name="Copia JSON").click()
+    single = page.get_by_label("Evento in JSON", exact=True)
+    expect(single).to_be_focused()
+    assert json.loads(single.input_value())["client_method"] == "torrents_info"
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.close()
     assert not errors, errors

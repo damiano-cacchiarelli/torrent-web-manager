@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { api } from "./api.js";
 import AppHeader from "./components/AppHeader.vue";
 import AppIcon from "./components/AppIcon.vue";
+import LogCopy from "./components/LogCopy.vue";
 import StatusMessage from "./components/StatusMessage.vue";
 import { language, t } from "./i18n.js";
 import en from "./locales/en.json";
@@ -12,6 +13,7 @@ const messageKeys = Object.keys(en).filter(key => key.startsWith("logs.message."
 const limit = 8;
 const filters = ref({});
 const expanded = ref(false);
+const raw = ref(false);
 const result = ref(null);
 const status = ref(null);
 const refreshed = ref("");
@@ -122,10 +124,15 @@ onUnmounted(cancel);
   <main class="app-width app-content">
     <div class="page-heading">
       <h1>{{ t("nav.logs") }}</h1>
-      <button class="app-button app-button-primary" :disabled="loading || !!invalid"
-              @click="load(failure ? 0 : (result?.offset || 0))">
-        <AppIcon name="refresh" />{{ t("common.refresh") }}
-      </button>
+      <div class="row">
+        <button class="app-button" :aria-pressed="raw" @click="raw = !raw">
+          <AppIcon :name="raw ? 'check' : 'code'" />{{ t("logs.raw") }}
+        </button>
+        <button class="app-button app-button-primary" :disabled="loading || !!invalid"
+                @click="load(failure ? 0 : (result?.offset || 0))">
+          <AppIcon name="refresh" />{{ t("common.refresh") }}
+        </button>
+      </div>
     </div>
     <div v-if="status" class="row health" role="status">
       <strong v-if="!failure" :class="{ bad: status.health !== 'ok' }">{{ t(status.health === "ok" ? "logs.online" : "logs.degraded") }}</strong>
@@ -169,11 +176,14 @@ onUnmounted(cancel);
         </template>
       </div>
       <template v-if="result?.items.length">
-        <div class="event head" aria-hidden="true">
+        <div v-if="raw" class="bar row spread">
+          <LogCopy :events="result.items" page />
+        </div>
+        <div v-show="!raw" class="event head" aria-hidden="true">
           <span>UTC</span><span>{{ t("logs.severity") }}</span>
           <span>{{ t("logs.event") }}</span><span>{{ t("logs.instance") }}</span>
         </div>
-        <details v-for="(event, index) in result.items" :key="event.operation_id + event.timestamp + index">
+        <details v-for="(event, index) in result.items" v-show="!raw" :key="event.operation_id + event.timestamp + index">
           <summary class="event">
             <time :datetime="event.timestamp">{{ event.timestamp.slice(0, 19).replace("T", " ") }}</time>
             <span class="level" :class="event.severity">{{ event.severity }}</span>
@@ -191,6 +201,7 @@ onUnmounted(cancel);
             <button v-if="!filters.operation_id" class="app-button" @click="related(event.operation_id)">
               {{ t("logs.related") }}
             </button>
+            <LogCopy :events="[event]" />
           </div>
         </details>
         <nav class="row spread bar" :aria-label="t('logs.pagination')">
@@ -257,6 +268,7 @@ time, code { font-size: .8125rem; font-variant-numeric: tabular-nums; overflow-w
 .meta { padding-top: 0; overflow-wrap: anywhere; }
 #logs-notice { margin-inline: 1rem; }
 button:active { box-shadow: inset 0 0 0 1px currentColor; }
+button[aria-pressed="true"] { background: var(--app-hover); color: var(--app-accent); border-color: currentColor; }
 @media (max-width: 30rem) {
   .search { flex-basis: 100%; }
 }

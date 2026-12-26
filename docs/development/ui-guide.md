@@ -134,6 +134,8 @@ Align **Filters** and **Reset** with the search input on desktop. Keep the butto
 
 Expanded DEBUG rows show the client method and localized counters when present. Keep zero counts visible and allow the details to wrap on phones.
 
+Keep the **Raw** toggle beside **Refresh**. Preserve filters, page and expanded rows when switching views. Render the current API records as read-only JSONL with soft wrapping. Offer **Copy page** for those records and **Copy JSON** in individual details. Announce success or select the text for manual copying when clipboard access fails. See [Copy log events](../user/README.md#copy-log-events).
+
 ## Review checklist for new screens
 
 - Check the screen alongside the existing dashboard and details in both appearances. Use a contrast ratio of at least `4.5:1` for ordinary text against its rendered background.
