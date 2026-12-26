@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="it" data-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bulk actions · Torrent Web Manager</title>
+<link rel="stylesheet" href="../../../src/web-ui/resources/css/index.css">
+<style>
+  :root[data-mode="dark"] {color-scheme:dark}
+  .app-header-content {display:flex; gap:.5rem}
+  .app-header-location, .row-count {font-variant-numeric:tabular-nums}
+  .app-button:active {box-shadow:inset 0 0 0 2px currentColor}
+  .app-button {overflow-wrap:anywhere}
+  .list-heading {align-items:center}
+  .row-count {margin-inline-end:auto}
+  .quiet, .torrent-category {color:var(--app-muted); font-size:.8125rem}
+  .danger {color:var(--app-error)}
+  .good {color:var(--app-success)}
+  .warning {color:var(--app-warning)}
+  .scope, #bar {padding:.6rem 1rem; border-bottom:1px solid var(--app-border)}
+  .scope {justify-content:space-between}
+  #bar {position:sticky; top:0; z-index:1; background:var(--app-hover); justify-content:space-between}
+  #summary {display:grid; line-height:1.35; font-size:.925rem}
+  #bar .app-button:not(.app-button-primary):hover {border-color:currentColor}
+  #exit {min-width:44px; padding:0}
+  .torrent-link, code, .entry {overflow-wrap:anywhere}
+  .torrent-link {cursor:pointer}
+  .torrent-link:has(input):hover .torrent-name {text-decoration:none}
+  #content code {overflow-wrap:anywhere}
+  .torrent-table tbody {user-select:none; -webkit-touch-callout:none}
+  .torrent-link input {flex:none; margin:0 .25rem; width:1.2rem; height:1.2rem; accent-color:var(--app-accent)}
+  tr {scroll-margin-block:8rem}
+  #panel {width:min(36rem, 100% - 1.5rem); padding:0; font-size:.875rem; max-height:90dvh}
+  #panel[open] {display:flex; flex-direction:column}
+  body:has(dialog[open]) {overflow:hidden}
+  #panel h2, #panel footer, #content {padding:1rem 1.25rem}
+  #panel h2 {background:var(--app-header); border-bottom:1px solid var(--app-border)}
+  #panel footer {border-top:1px solid var(--app-border)}
+  #content {overflow:auto; overscroll-behavior:contain}
+  #content p {margin:0 0 .75rem}
+  #content progress {width:100%; margin:.5rem 0}
+  .entry {display:grid; gap:.2rem; padding:.75rem 0; border-top:1px solid var(--app-border)}
+  .entry:last-child {padding-bottom:0}
+  .entry code {color:var(--app-muted)}
+  .notice {background:var(--app-hover); border-radius:.5rem; padding:.75rem}
+  .location-input-row {margin-bottom:1rem}
+  #menu {display:none}
+  @media(max-width:54rem) {
+    #menu {display:flex}
+    .app-sidebar nav {display:none}
+    .app-header-location {flex-basis:100%}
+    .app-header-content .app-button {padding-inline:.65rem}
+    .scope, #bar {padding:.5rem .75rem}
+    #bar {position:fixed; inset:auto 0 0; padding-bottom:calc(.5rem + env(safe-area-inset-bottom));
+      border-top:1px solid var(--app-border); box-shadow:0 -4px 16px #13254418}
+    html {scroll-padding-bottom:var(--bar-height)}
+    .app-content {padding-bottom:calc(2rem + var(--bar-height, 0px))}
+    #bar .app-button, .scope .app-button {padding-inline:.55rem}
+    #bar .action-row {flex:1 1 21rem}
+    #bar .action-row:first-child {justify-content:space-between}
+    #actions button {flex:auto}
+    #panel h2, #panel footer, #content {padding:.875rem}
+  }
+  @media(max-width:31rem) {
+    .scope {justify-content:flex-start}
+    .scope .app-button {flex:auto}
+    #actions .app-icon {display:none}
+    #actions #move {flex:1 1 6rem}
+    #view {font-size:.8125rem}
+  }
+  @media(max-height:28rem) {
+    #bar {position:static}
+    #panel {max-height:98dvh}
+    #panel h2, #panel footer {padding:.4rem .8rem}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="app-sidebar">
+    <div class="app-sidebar-header">
+      <a class="app-brand" href="#main">
+        <span class="app-mark"><svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 18v2h14v-2"/></svg></span>
+        <span>Torrent <small>Web Manager</small></span>
+      </a>
+      <button class="app-menu-button" id="menu" aria-haspopup="dialog">Menu</button>
+    </div>
+    <nav class="app-nav"></nav>
+  </header>
+  <dialog id="drawer" class="app-nav-drawer">
+    <form method="dialog"><button class="app-button" data-text="Chiudi|Close"></button></form>
+    <nav class="app-nav"></nav>
+  </dialog>
+  <div class="app-header"><div class="app-header-content">
+    <div class="app-header-location" data-text="Anteprima · Dati simulati|Preview · Sample data"></div>
+    <button class="app-button" id="lang" data-text="English|Italiano"></button>
+    <button class="app-button" id="theme"></button>
+    <button class="app-button" id="reset" data-text="Ripristina|Reset demo"></button>
+  </div></div>
+  <main class="app-width app-content" id="main">
+    <div class="page-heading">
+      <div>
+        <h1 data-text="Torrent|Torrents"></h1>
+        <div class="dashboard-meta"><span class="instance-line" id="updated"></span></div>
+      </div>
+      <div class="action-row">
+        <button class="app-button" id="refresh"></button>
+        <button class="app-button" id="queue"></button>
+      </div>
+    </div>
+    <div class="quick-views"></div>
+    <div class="workbench">
+      <section class="transfer-list">
+        <header class="list-heading">
+          <h2 tabindex="-1" data-text="Trasferimenti|Transfers"></h2>
+          <span class="row-count quiet" role="status"></span>
+          <button class="app-button" id="select"></button>
+        </header>
+        <div class="list-controls">
+          <div class="filter-search">
+            <label class="field"><span data-text="Cerca per nome|Search by name"></span>
+              <span class="search-field"><input type="search" id="search"></span>
+            </label>
+            <button class="app-button" id="filters" aria-expanded="false" aria-controls="fields"></button>
+          </div>
+          <div class="filter-fields" id="fields" hidden>
+            <label class="field"><span data-text="Categoria|Category"></span><select id="category"></select></label>
+            <label class="field"><span data-text="Stato|Status"></span><select id="status"></select></label>
+            <div class="action-row"><button class="app-button" id="clear" data-text="Azzera filtri|Clear filters"></button></div>
+          </div>
+        </div>
+        <div class="action-row scope" hidden>
+          <button id="page" class="app-button"></button>
+          <button id="all" class="app-button"></button>
+        </div>
+        <div class="action-row" id="bar" hidden>
+          <div class="action-row">
+            <div id="summary" role="status" aria-atomic="true"></div>
+            <button id="view" class="app-button" data-text="Vedi selezione|View selected"></button>
+            <button id="exit" class="app-button"></button>
+          </div>
+          <div class="action-row" id="actions">
+            <button id="move" class="app-button app-button-primary"></button>
+            <button id="stop" class="app-button"></button>
+            <button id="remove" class="app-button danger"></button>
+          </div>
+        </div>
+        <table class="torrent-table" role="table">
+          <thead role="rowgroup"><tr role="row">
+            <th role="columnheader" data-text="Nome|Name"></th>
+            <th role="columnheader" data-text="Stato|Status"></th>
+            <th role="columnheader" data-text="Avanzamento|Progress"></th>
+          </tr></thead>
+          <tbody role="rowgroup"></tbody>
+        </table>
+        <p class="list-message" id="empty" hidden data-text="Nessun risultato.|No results."></p>
+        <div class="list-pagination">
+          <label class="field"><span data-text="Per pagina|Per page"></span>
+            <select id="size"><option>20</option><option>50</option><option>100</option></select>
+          </label>
+          <nav class="action-row">
+            <button class="app-button pager-button" id="prev"></button>
+            <span id="pages"></span>
+            <button class="app-button pager-button" id="next"></button>
+          </nav>
+        </div>
+      </section>
+      <aside class="workbench-inspector"></aside>
+    </div>
+  </main>
+</div>
+<dialog id="panel" aria-labelledby="title">
+  <h2 id="title"></h2>
+  <div id="content"></div>
+  <footer class="action-row"></footer>
+</dialog>
+<script>
+const $ = selector => document.querySelector(selector);
+const root = document.documentElement;
+const panel = $("#panel");
+const t = (it, en) => root.lang === "it" ? it : en;
+const escapeText = text => String(text).replaceAll("&", "&amp;").replaceAll("<", "&lt;")
+  .replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+const paths = {
+  list:"M4 5h16v14H4z M8 10h8 M8 14h8", task:"M4 5h16v14H4z M8 12l3 3 5-6",
+  logs:"M4 4h16v16H4z M8 8h8M8 12h8M8 16h4", settings:"M4 6h4m4 0h8M4 12h10m4 0h2M4 18h6m-8 2v4M8 4v4m10 2v4",
+  refresh:"M20 5v5h-5m5 0A8 8 0 1 0 19 17", search:"M16 10.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0zm-1 4.5 4 4",
+  file:"M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6", folder:"M3 19V5h6l2 3h10v11z",
+  left:"m14 6-6 6 6 6", right:"m10 6 6 6-6 6", close:"m6 6 12 12M18 6 6 18",
+  Downloading:"M12 3v12m-5-5 5 5 5-5M5 18v2h14v-2", Seeding:"M12 16V4m-5 5 5-5 5 5M5 18v2h14v-2",
+  Error:"M12 3 2 21h20zM12 9v4m0 3h.01", Stopped:"M6 6h12v12H6z", Checking:"M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM12 7v5l3 2",
+  move:"M4 12h16M8 8l-4 4 4 4m8-8 4 4-4 4", trash:"M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5",
+  check:"m6 12 4 4 8-8"
+};
+const icon = name => `<svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
+const labels = {
+  Downloading:["In download","Downloading"], Seeding:["In seeding","Seeding"], Error:["Errori","Errors"],
+  Checking:["Verifica","Checking"], Stopped:["Fermo","Stopped"], move:["Sposta e verifica","Move and recheck"],
+  stop:["Ferma","Stop"], remove:["Rimuovi","Remove"]
+};
+const label = key => t(...labels[key]);
+const names = ["Alpine.Lakes.4K.mkv","Coast — Field Recordings.flac","Debian-live-amd64.iso",
+  "City.Lights.1080p.mkv","Open.Street.Maps_Italy.tar","Ocean_currents_2026.nc","Forest.Canopy.4K.mkv",
+  "Blue Hour.flac","Lunar.Atlas_High.Resolution_Mosaics_Northern.Hemisphere.tif"];
+const states = ["Seeding","Stopped","Downloading","Seeding","Checking","Downloading","Stopped","Error","Seeding"];
+const categories = ["Video","Audio","Data"];
+let torrents = Array.from({length:36}, (_, i) => ({
+  id:i+1, name:(i < 9 ? "" : `Vol.${Math.floor(i/9)+1}_`) + names[i%9],
+  category:categories[i%3], state:states[i%9], percent:[100,100,68,100,41,33,100,0,100][i%9],
+  path:i%9 === 1 ? "/data/library" : i%2 ? "/data/incoming" : "/data/downloads"
+}));
+let page = 1, inspector = 1, selecting = false, anchor, visible, matches, refreshed = new Date();
+const selected = new Set();
+const wide = matchMedia("(width > 64rem)");
+const targets = () => torrents.filter(row => selected.has(row.id));
+const hiddenCount = () => selected.size - visible.filter(row => selected.has(row.id)).length;
+const byId = id => torrents.find(row => row.id === id);
+const badge = row => `<span class="torrent-state" data-group="${row.state}">
+  ${icon(row.state === "Stopped" && row.percent === 100 ? "check" : row.state)}
+  <span>${label(row.state)}</span></span>`;
+const meter = row => `<div class="torrent-meter"><progress max="100" value="${row.percent}" data-group="${row.state}"
+  aria-label="${t("Avanzamento","Progress")}"></progress><span>${row.percent}%</span></div>`;
+
+function translate() {
+  document.querySelectorAll("[data-text]").forEach(el => el.textContent = t(...el.dataset.text.split("|")));
+  document.querySelectorAll(".app-nav").forEach(nav => {
+    nav.innerHTML = `<a href="#main" aria-current="page">${icon("list")}${t("Torrent","Torrents")}</a>
+      <a href="ui-redesign.html#attivita">${icon("task")}${t("Attività media","Media tasks")}</a>
+      <a href="logs.html">${icon("logs")}${t("Registro eventi","Logs")}</a>
+      <a href="ui-redesign.html#impostazioni">${icon("settings")}${t("Impostazioni","Settings")}</a>`;
+  });
+  $("#theme").textContent = root.dataset.mode === "light" ? t("Tema scuro","Dark mode") : t("Tema chiaro","Light mode");
+  $("#refresh").innerHTML = icon("refresh") + t("Aggiorna","Refresh");
+  $("#move").innerHTML = icon("move") + label("move");
+  $("#stop").innerHTML = icon("Stopped") + label("stop");
+  $("#remove").innerHTML = icon("trash") + label("remove");
+  for (const [id, glyph, title] of [["exit","close",t("Esci dalla selezione","Exit selection")],
+       ["prev","left",t("Precedente","Previous")],["next","right",t("Successiva","Next")]]) {
+    const button = $("#"+id);
+    button.innerHTML = icon(glyph);
+    button.setAttribute("aria-label", title);
+    button.title = title;
+  }
+  for (const [field, values, all] of [
+    [$("#status"), Object.keys(labels).slice(0,5), t("Tutti gli stati","All statuses")],
+    [$("#category"), categories, t("Tutte le categorie","All categories")]
+  ]) {
+    const value = field.value;
+    field.replaceChildren(new Option(all, ""), ...values.map(key => new Option(labels[key] ? label(key) : key, key)));
+    field.value = value;
+  }
+  render();
+}
+
+function details(row) {
+  return `<div class="detail-heading"><h2>${row.name}</h2></div>
+    <div class="detail-state-row">${badge(row)}<strong>${row.percent}%</strong></div>
+    <progress class="detail-progress" max="100" value="${row.percent}" data-group="${row.state}"
+      aria-label="${t("Avanzamento","Progress")}"></progress>
+    <dl class="torrent-info"><dt>${t("Categoria","Category")}</dt><dd>${row.category}</dd>
+    <dt>${t("Percorso di salvataggio","Save path")}</dt><dd><code>${escapeText(row.path)}</code></dd></dl>`;
+}
+
+function render() {
+  const status = $("#status").value, category = $("#category").value, size = Number($("#size").value);
+  const query = $("#search").value.trim().toLowerCase();
+  matches = torrents.filter(row => (!status || row.state === status) && (!category || row.category === category)
+    && row.name.toLowerCase().includes(query));
+  const pages = Math.max(1, Math.ceil(matches.length / size));
+  page = Math.min(page, pages);
+  visible = matches.slice((page-1)*size, page*size);
+  if (!selecting && !visible.some(row => row.id === inspector)) inspector = visible[0]?.id;
+  const show = wide.matches && !selecting && !!byId(inspector);
+  $(".workbench").toggleAttribute("data-inspector-open", show);
+  $("aside").hidden = !show;
+  if (show) $("aside").innerHTML = details(byId(inspector));
+  $("#updated").textContent = "Studio · " + t("Ultimo aggiornamento ","Last refresh ") + refreshed.toLocaleTimeString(root.lang);
+  const active = document.activeElement;
+  $(".quick-views").innerHTML = ["","Downloading","Seeding","Error"].map(key =>
+    `<button data-key="${key}" data-group="${key}" aria-pressed="${status === key}">
+      <span class="quick-view-label"><span class="status-icon">${icon(key || "list")}</span>
+      ${key ? label(key) : t("Tutti","All torrents")}</span>
+      <strong>${torrents.filter(row => !key || row.state === key).length}</strong></button>`).join("");
+  $(".row-count").textContent = `${matches.length} ${t("di","of")} ${torrents.length}`;
+  $("#filters").textContent = t("Filtri","Filters") + (category || status ? ` (${Number(!!category)+Number(!!status)})` : "");
+  $("#prev").disabled = page === 1;
+  $("#next").disabled = page === pages;
+  $("#pages").textContent = `${page} / ${pages}`;
+  $("#empty").hidden = !!matches.length;
+  $("table").hidden = !matches.length;
+  $("#select").innerHTML = selecting ? t("Esci","Exit") : icon("task") + t("Seleziona","Select");
+  $(".scope").hidden = $("#bar").hidden = !selecting;
+  $("#page").textContent = t("Seleziona pagina","Select page") + ` (${visible.length})`;
+  $("#all").textContent = t("Seleziona tutti i risultati","Select all matching results") + ` (${matches.length})`;
+  $("#page").disabled = $("#all").disabled = !matches.length;
+  $("#summary").innerHTML = `<strong>${selected.size} ${t("selezionati","selected")}</strong>
+    <span class="quiet">${hiddenCount()} ${t("nascosti","hidden")}</span>`;
+  document.querySelectorAll("#actions button, #view").forEach(b => b.disabled = !selected.size);
+  $("tbody").innerHTML = visible.map(row => {
+    const marked = selecting ? selected.has(row.id) : show && row.id === inspector;
+    const name = `<span class="torrent-label"><span class="torrent-name">${row.name.replace(/[._]/g, "$&<wbr>")}</span>
+      <span class="torrent-category">${row.category}</span></span>`;
+    return `<tr role="row" data-id="${row.id}" ${marked ? "data-selected" : ""}>
+      <td class="torrent-name-cell" role="cell">${selecting
+        ? `<span class="torrent-link"><input type="checkbox" aria-label="${row.name}" ${marked ? "checked" : ""}>${name}</span>`
+        : `<a class="torrent-link" href="?id=${row.id}" ${marked ? 'aria-current="true"' : ""}>
+            <span class="torrent-file-icon">${icon("file")}</span>${name}</a>`}</td>
+      <td class="torrent-status-cell" role="cell">${badge(row)}</td>
+      <td class="torrent-progress-cell" role="cell">${meter(row)}</td></tr>`;
+  }).join("");
+  if (active.dataset.key !== undefined) $(`[data-key="${active.dataset.key}"]`).focus({preventScroll:true});
+  renderQueueButton();
+}
+
+function exitSelection() {
+  selecting = false;
+  anchor = undefined;
+  selected.clear();
+  render();
+  $("#select").focus();
+}
+function selectRows(rows) {
+  rows.forEach(row => selected.add(row.id));
+  anchor = undefined;
+  render();
+}
+function toggle(id, range) {
+  const start = visible.findIndex(row => row.id === anchor);
+  const end = visible.findIndex(row => row.id === id);
+  const rows = range && start >= 0 ? visible.slice(Math.min(start,end), Math.max(start,end)+1) : [byId(id)];
+  const add = !selected.has(id);
+  rows.forEach(row => add ? selected.add(row.id) : selected.delete(row.id));
+  anchor = id;
+  if (!selected.size) return exitSelection();
+  render();
+  $(`[data-id="${id}"] input`).focus({preventScroll:true});
+}
+$("#select").onclick = () => {
+  if (selecting) return exitSelection();
+  selecting = true;
+  render();
+  $("#page").focus();
+  $(".list-heading").scrollIntoView();
+};
+$("#exit").onclick = exitSelection;
+$("#page").onclick = () => selectRows(visible);
+$("#all").onclick = () => selectRows(matches);
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && selecting && !$("dialog[open]")) exitSelection();
+});
+function filter() {
+  page = 1;
+  anchor = undefined;
+  render();
+}
+$(".quick-views").onclick = event => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  $("#status").value = $("#status").value === button.dataset.key ? "" : button.dataset.key;
+  filter();
+};
+$("#search").oninput = $("#category").onchange = $("#status").onchange = $("#size").onchange = filter;
+$("#filters").onclick = () => {
+  $("#fields").hidden = !$("#fields").hidden;
+  $("#filters").setAttribute("aria-expanded", !$("#fields").hidden);
+};
+$("#clear").onclick = () => {
+  $("#category").value = $("#status").value = $("#search").value = "";
+  filter();
+};
+function changePage(delta) {
+  page += delta;
+  anchor = undefined;
+  render();
+  $(".list-heading h2").focus();
+  $(".list-heading").scrollIntoView();
+}
+$("#prev").onclick = () => changePage(-1);
+$("#next").onclick = () => changePage(1);
+let arrival = 36;
+$("#refresh").onclick = () => {
+  torrents.unshift({id:++arrival, name:`Open.Images.${arrival}.zip`, state:"Downloading", category:"Data",
+    percent:7, path:"/data/incoming"});
+  refreshed = new Date();
+  render();
+};
+wide.onchange = render;
+new ResizeObserver(() => root.style.setProperty("--bar-height", getComputedStyle($("#bar")).position === "fixed"
+  ? $("#bar").offsetHeight+"px" : "0px")).observe($("#bar"));
+
+let hold, suppressTap = false;
+function cancelHold() {
+  clearTimeout(hold?.timer);
+  hold = null;
+}
+// Entering selection can put a different control under the finger on release.
+document.addEventListener("click", event => {
+  if (!suppressTap || !event.detail) return;
+  event.preventDefault();
+  event.stopPropagation();
+  suppressTap = false;
+}, true);
+document.addEventListener("pointerdown", event => {
+  cancelHold();
+  suppressTap = false;
+  const row = event.target.closest("tbody tr");
+  if (!row || selecting || event.pointerType !== "touch" || !event.isPrimary) return;
+  const id = Number(row.dataset.id);
+  hold = {x:event.clientX, y:event.clientY, timer:setTimeout(() => {
+    const top = row.getBoundingClientRect().top;
+    suppressTap = selecting = true;
+    toggle(id, false);
+    const marked = document.activeElement.closest("tr");
+    window.scrollBy(0, marked.getBoundingClientRect().top - top);
+    if (marked.getBoundingClientRect().bottom > $("#bar").getBoundingClientRect().top
+        && getComputedStyle($("#bar")).position === "fixed") marked.scrollIntoView({block:"center"});
+    cancelHold();
+  }, 500)};
+});
+document.addEventListener("pointermove", e => {
+  if (hold && Math.hypot(e.clientX-hold.x, e.clientY-hold.y) > 8) cancelHold();
+});
+for (const type of ["scroll","pointercancel","pointerup","blur"]) window.addEventListener(type, cancelHold);
+$("tbody").oncontextmenu = e => { if (hold || suppressTap) e.preventDefault(); };
+$("tbody").onclick = event => {
+  const row = event.target.closest("tr");
+  if (!row) return;
+  const id = Number(row.dataset.id);
+  if (selecting) return toggle(id, event.shiftKey);
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  inspector = id;
+  if (!wide.matches) return openDetails(id);
+  render();
+  $(`[data-id="${id}"] a`).focus({preventScroll:true});
+};
+
+// Dialog actions are local to the preview. No client or network access.
+function modal(title, content, actions) {
+  $("#title").textContent = title;
+  $("#content").innerHTML = content;
+  $("#content").scrollTop = 0;
+  $("#panel footer").replaceChildren(...actions.map(([name, handler, style, disabled]) => {
+    const button = document.createElement("button");
+    button.className = "app-button " + (style ? "app-button-"+style : "");
+    button.textContent = name;
+    button.disabled = !!disabled;
+    button.onclick = handler;
+    return button;
+  }));
+  if (!panel.open) panel.showModal();
+  $("#panel footer button").focus();
+}
+const close = () => panel.close();
+const cancel = () => [t("Annulla","Cancel"), close];
+const dismiss = () => [t("Chiudi","Close"), close];
+const summary = () => `<p>${selected.size} ${t("selezionati","selected")} · ${hiddenCount()} ${t("nascosti","hidden")}</p>`;
+const entry = (row, info) => `<div class="entry"><strong>${row.name}</strong>${info}</div>`;
+const namesList = () => targets().map(row => entry(row, `<code>${escapeText(row.path)}</code>` +
+  (visible.includes(row) ? "" : `<span class="quiet">${t("Nascosto","Hidden")}</span>`))).join("");
+function openDetails(id) {
+  modal(t("Dettagli torrent","Torrent details"), `<div class="workbench-inspector" style="display:block">${details(byId(id))}</div>`, [dismiss()]);
+}
+$("#view").onclick = () => modal(t("Torrent selezionati","Selected torrents"), summary() + namesList(),
+  [[t("Deseleziona tutti","Clear selection"), () => { close(); exitSelection(); }], dismiss()]);
+$("#remove").onclick = () => modal(`${label("remove")} ${selected.size} torrent${t("", selected.size === 1 ? "" : "s")}?`,
+  summary() + `<p class="notice">${t("I file scaricati resteranno sul disco.","Downloaded files will stay on disk.")}</p>`
+  + namesList(), [cancel(), [label("remove") + " (" + selected.size + ")", () => submit("remove"), "danger"]]);
+$("#stop").onclick = () => submit("stop");
+
+const library = "/data/library";
+$("#move").onclick = () => destination(library);
+function destination(value) {
+  modal(label("move"), summary() + `<div class="location-input-row">
+    <label class="field">${t("Destinazione comune","Common destination")}
+    <input id="path" value="${escapeText(value)}" aria-describedby="error"></label>
+    <button class="app-button" id="browse">${icon("folder")}${t("Sfoglia…","Browse…")}</button></div>
+    <p id="error" class="danger" role="alert"></p>${namesList()}`,
+    [cancel(), [t("Anteprima","Preview"), previewMove, "primary"]]);
+  $("#browse").onclick = () => browse($("#path").value);
+  $("#path").focus();
+}
+function browse(previous) {
+  const folders = ["downloads","incoming","library","archive"];
+  modal(t("Cartelle di qBittorrent","qBittorrent folders"), `<p><code>/data</code></p>
+    <div class="location-entries">${folders.map(name => `<button class="app-button location-entry">${icon("folder")}${name}</button>`).join("")}</div>`,
+    [[t("Indietro","Back"), () => destination(previous)]]);
+  document.querySelectorAll(".location-entry").forEach(button => {
+    button.onclick = () => destination("/data/" + button.textContent);
+  });
+}
+function plan(row, path) {
+  if (row.state === "Checking") return "busy";
+  if (row.id === 3 && path !== "/data/incomplete") return "incompatible";
+  if (row.id === 4 && path === library) return "conflict";
+  if (row.path === path) return "check";
+  return row.id % 2 ? "manual" : "move";
+}
+const exclusions = ["busy","incompatible","conflict"];
+function previewMove() {
+  const path = $("#path").value.trim().replace(/\/+$/, "") || ($("#path").value.trim() === "/" ? "/" : "");
+  if (!path.startsWith("/") || path.split("/").includes("..")) {
+    $("#error").textContent = t("Inserisci un percorso assoluto, ad esempio /data/library.","Enter an absolute path such as /data/library.");
+    $("#path").focus();
+    return;
+  }
+  const descriptions = {
+    busy:t("Escluso · Verifica in corso","Excluded · Check in progress"),
+    incompatible:t("Escluso · Cartella separata per i download incompleti","Excluded · Separate incomplete-download folder"),
+    conflict:t("Escluso · File in conflitto","Excluded · File conflict"),
+    check:t("Già a destinazione · Solo verifica","Already there · Recheck only"),
+    manual:t("Sposta e verifica · Possibile passaggio alla gestione manuale","Move and recheck · May switch to manual management"),
+    move:label("move")
+  };
+  const eligible = targets().filter(row => !exclusions.includes(plan(row,path))).length;
+  modal(t("Conferma spostamento e verifica","Confirm move and recheck"),
+    `<p class="notice">${t("Destinazione","Destination")}<br><code>${escapeText(path)}</code></p>
+    <p role="status">${eligible} ${t("ammessi","eligible")} · ${selected.size-eligible} ${t("esclusi","excluded")} · ${hiddenCount()} ${t("nascosti","hidden")}</p>`
+    + targets().map(row => {
+      const action = plan(row,path);
+      return entry(row, `<code>${escapeText(row.path)}</code>
+        <span class="${exclusions.includes(action) ? "danger" : ""}">${descriptions[action]}</span>`);
+    }).join(""), [[t("Indietro","Back"), () => destination(path)], cancel(),
+      [t("Conferma","Confirm") + ` (${eligible})`, () => submit("move",path), "primary", !eligible]]);
+}
+
+// One simulated group at a time. Leave the dialog open or follow it from the dashboard.
+const outcomes = {
+  queued:["In coda","Queued"], sending:["Richiesta inviata","Request sent"], moving:["Spostamento in corso","Moving"],
+  checking:["Destinazione confermata · Verifica in corso","Location confirmed · Checking"],
+  auto:["Verifica avviata da qBittorrent","Check started by qBittorrent"],
+  skipped:["Escluso in anteprima","Excluded in preview"], stopped:["Già fermo","Already stopped"],
+  failed:["Operazione rifiutata","Request rejected"], uncertain:["Spostato · Verifica non confermata","Moved · Check unconfirmed"],
+  cancelled:["Annullato prima dell’invio","Cancelled before dispatch"],
+  stop:["Fermato","Stopped"], remove:["Rimosso · File conservati","Removed · Files kept"],
+  move:["Verifica completata","Recheck complete"]
+};
+let group, serial = 0, timer;
+const pending = item => ["queued","sending","moving","checking","auto"].includes(item.state);
+function renderQueueButton() {
+  const running = group?.items.some(pending);
+  $("#queue").innerHTML = icon("Checking") + t("Operazioni","Operations") +
+    (group ? ` · ${group.items.filter(item => !pending(item)).length}/${group.items.length}` : "");
+  $("#select").disabled = !!running || !torrents.length;
+}
+function submit(action, path) {
+  if (!selected.size || group?.items.some(pending)) return;
+  const items = targets().map(row => {
+    let state = "queued";
+    if (action === "move" && exclusions.includes(plan(row,path))) state = "skipped";
+    if (action === "stop" && row.state === "Stopped") state = "stopped";
+    return {row, state};
+  });
+  group = {id:++serial, action, items, path};
+  close();
+  exitSelection();
+  $("#queue").focus();
+  showQueue();
+  tick();
+}
+function tick() {
+  clearTimeout(timer);
+  const {items, action, path} = group;
+  const item = items.find(pending);
+  if (item && !group.paused) {
+    const {row, state} = item;
+    if (state === "queued") {
+      item.state = action !== "move" ? "sending" : row.path === path ? "checking" : "moving";
+    } else if (row.id === 8 && !item.retry) {
+      item.state = "failed";
+    } else if (state === "moving") {
+      row.path = path;
+      item.state = row.id === 1 ? "auto" : "checking";
+    } else {
+      item.state = action === "move" && row.id === 9 ? "uncertain" : action;
+      if (action === "remove") torrents = torrents.filter(other => other !== row);
+      if (action === "stop") row.state = "Stopped";
+    }
+    if (items.some(pending)) timer = setTimeout(tick, 1100);
+  }
+  render();
+  if (panel.open && $("#results")) updateResults();
+}
+function showQueue() {
+  if (!group) return modal(t("Operazioni","Operations"), t("Nessuna operazione.","No operations."), [dismiss()]);
+  modal(`${label(group.action)} · #${group.id}`, `<div id="totals" role="status"></div>
+    <p class="quiet">${t("Simulazione attiva finché la pagina resta aperta.","Simulation runs while this page stays open.")}</p>
+    <div class="action-row"><button id="pause" class="app-button"></button>
+    <button id="cancel" class="app-button danger">${t("Annulla coda","Cancel queue")}</button>
+    <button id="retry" class="app-button">${t("Riprova non riusciti","Retry failed")}</button></div>
+    <p class="quiet" id="cancel-info"></p><div id="results"></div>`, [dismiss()]);
+  $("#pause").onclick = () => { group.paused = !group.paused; tick(); };
+  $("#cancel").onclick = () => {
+    for (const item of group.items) if (item.state === "queued") item.state = "cancelled";
+    updateResults();
+  };
+  $("#retry").onclick = () => {
+    for (const item of group.items) if (item.state === "failed") {
+      item.retry = true;
+      item.state = "queued";
+    }
+    tick();
+  };
+  updateResults();
+}
+function updateResults() {
+  const {items, paused, path} = group;
+  const done = items.filter(item => !pending(item)).length;
+  const counts = [...new Set(items.map(item => item.state))].map(state =>
+    `${items.filter(item => item.state === state).length} ${t(...outcomes[state])}`);
+  $("#totals").innerHTML = `<strong>${paused ? t("Connessione persa · In pausa","Connection lost · Paused") :
+    t("Elaborati","Processed")} · ${done}/${items.length}</strong>
+    <progress max="${items.length}" value="${done}" aria-label="${t("Avanzamento","Progress")}"></progress>
+    <p>${counts.join(" · ")}</p>${path ? `<p><code>${escapeText(path)}</code></p>` : ""}`;
+  $("#pause").hidden = done === items.length;
+  $("#pause").textContent = paused ? t("Riconnetti","Reconnect") : t("Simula disconnessione","Simulate outage");
+  $("#cancel").hidden = !items.some(item => item.state === "queued");
+  $("#retry").hidden = done !== items.length || !items.some(item => item.state === "failed");
+  $("#cancel-info").hidden = $("#cancel").hidden && !items.some(item => item.state === "cancelled");
+  $("#cancel-info").textContent = t("L’annullamento ferma solo le richieste in coda. qBittorrent può completare quelle già inviate.",
+    "Cancellation stops only queued requests. qBittorrent may finish requests already sent.");
+  $("#results").innerHTML = items.map(({row,state},index) => entry(row,
+    `<span class="${state === "failed" ? "danger" : state === "uncertain" ? "warning" : state === group.action ? "good" : "quiet"}">
+    #${group.id}.${index+1} · ${t(...outcomes[state])}</span>`)).join("");
+}
+$("#queue").onclick = showQueue;
+$("#menu").onclick = () => $("#drawer").showModal();
+$("#drawer nav").onclick = () => $("#drawer").close();
+$("#lang").onclick = () => { root.lang = t("en","it"); translate(); };
+$("#theme").onclick = () => {
+  root.dataset.mode = root.dataset.mode === "light" ? "dark" : "light";
+  translate();
+};
+$("#reset").onclick = () => location.href = new URL(location.pathname, location.href).href;
+$(".search-field").insertAdjacentHTML("afterbegin", icon("search"));
+translate();
+const requested = Number(new URLSearchParams(location.search).get("id"));
+if (byId(requested)) openDetails(requested);
+</script>
+</body>
+</html>
