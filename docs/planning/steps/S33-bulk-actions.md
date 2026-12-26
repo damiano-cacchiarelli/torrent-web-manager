@@ -37,3 +37,4 @@ Repeat the issue checklist against the running application. Include single-torre
 
 - 2026-12-26 — Started from develop at `24ad325`. The maintainer selected #38 and approved the design before application implementation.
 - 2026-12-26 — Recorded the approved preview and requirement coverage in `9802bcb`. Integrated the feature on `feature/38-bulk-actions` and verified the workflows locally.
+- 2026-12-26 — Built and tested the local Docker preview from `07dfc64e73f14e1fc157d220b4829d6477e4c49b`. Retired its container, network, disposable volumes, local image and temporary files. Opened [Draft PR #43](https://github.com/damiano-cacchiarelli/torrent-web-manager/pull/43) into `develop` for milestone 0.3.0. Follow the [isolated preview guide](../../development/preview-environments.md#pull-a-pr-image) with `ghcr.io/damiano-cacchiarelli/torrent-web-manager:pr-43`. Verify the image revision against the latest PR head before functional testing.
