@@ -57,7 +57,7 @@ The tracker stores the dependency graph and live statuses. The sequence below su
 | [S29](steps/S29-project-board.md) | GitHub Projects board | Track issues through the six milestone states. |
 | [S30](steps/S30-branch-protection.md) | Permanent branch protection | Require pull requests, resolved discussions and CI on both permanent branches. |
 | [S31](steps/S31-image-retention.md) | Container image retention | Define retention and verify the limits of automated deletion. |
-| [S32](steps/S32-persistent-logging.md) | Persistent logs | Reconstruct add operations across restarts and review the proposed viewer. |
+| [S32](steps/S32-persistent-logging.md) | Persistent logs | Reconstruct add operations across restarts and inspect filtered events in the read-only viewer. |
 
 The original sequence allowed S10 to start after S03. Dashboard work followed S04. S09 used the check workflow from S07 and the path handling established during S08. Consult the tracker for current dependencies.
 

@@ -440,15 +440,15 @@
       "id": "S32",
       "title": "Persistent application logs and viewer",
       "path": "steps/S32-persistent-logging.md",
-      "status": "blocked",
+      "status": "done",
       "depends_on": ["S15", "S06"],
       "feature_ids": ["F-03"],
       "use_case_ids": ["UC-03"],
       "decision_ids": ["D-01", "D-02", "D-05", "D-07"],
       "owner": "Codex",
       "started_on": "2026-12-25",
-      "completed_on": null,
-      "blocking_reason": "Awaiting functional acceptance of the PR #42 layout, DEBUG diagnostics and 50-event pages with Raw copying, plus verification on the maintainer's real host-mounted Samba share."
+      "completed_on": "2026-12-26",
+      "blocking_reason": null
     }
   ]
 }
