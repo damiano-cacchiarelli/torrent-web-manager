@@ -20,6 +20,8 @@ const paths = {
   folder: "M3 19V5h6l2 3h10v11z",
   left: "m14 6-6 6 6 6",
   right: "m10 6 6 6-6 6",
+  down: "m6 9 6 6 6-6",
+  eye: "M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
   open: "M13 5h6v6m0-6-8 8m7 0v6H5V6h6",
   check: "m6 12 4 4 8-8",
   stop: "M6 6h12v12H6z",

@@ -123,11 +123,11 @@ function clearFilters() {
   status.value = "";
 }
 
-async function switchSelection() {
-  if (selecting.value) return clear();
+async function enterSelection() {
   selecting.value = true;
   await nextTick();
   listHeading.value?.closest("header").scrollIntoView();
+  document.querySelector(".bulk-bar button:enabled")?.focus({ preventScroll: true });
 }
 
 watch([query, category, status, size], () => { page.value = 1; }, { flush: "sync" });
@@ -258,11 +258,9 @@ onUnmounted(() => {
             <h2 ref="listHeading" tabindex="-1">{{ t("dashboard.list") }}</h2>
             <p v-if="lastRefresh" data-torrent-count class="result-count" role="status">{{ count }}</p>
           </div>
-          <button v-if="torrents?.length" ref="selectButton" id="bulk-select" type="button" class="app-button phone-icon"
-                  @click="switchSelection">
-            <AppIcon v-if="selecting" name="close" class="phone-exit" />
-            <AppIcon v-else name="task" />
-            <span>{{ t(selecting ? "bulk.exit" : "bulk.select") }}</span>
+          <button v-if="torrents?.length && !selecting" ref="selectButton" id="bulk-select" type="button"
+                  class="app-button phone-icon" @click="enterSelection">
+            <AppIcon name="task" /><span>{{ t("bulk.select") }}</span>
           </button>
         </header>
         <StatusMessage class="list-message" v-bind="transferFeedback" />

@@ -61,8 +61,9 @@ export function useBulkSelection(instance, torrents, visible) {
       await nextTick();
       window.scrollBy(0, row.getBoundingClientRect().top - top);
       const bar = document.querySelector(".bulk-bar");
-      if (bar && getComputedStyle(bar).position === "fixed" &&
-          row.getBoundingClientRect().bottom > bar.getBoundingClientRect().top) row.scrollIntoView({ block: "center" });
+      if (bar && row.getBoundingClientRect().top < bar.getBoundingClientRect().bottom) {
+        row.scrollIntoView({ block: "center" });
+      }
     }, 500) };
   }
 
@@ -80,7 +81,7 @@ export function useBulkSelection(instance, torrents, visible) {
     if (hold && Math.hypot(event.clientX - hold.x, event.clientY - hold.y) > 8) cancelHold();
   }
   function escape(event) {
-    if (event.key === "Escape" && selecting.value && !document.querySelector("dialog[open]")) clear();
+    if (event.key === "Escape" && selecting.value && !document.querySelector("dialog[open], #bulk-actions[aria-expanded=true]")) clear();
   }
   const listeners = { pointerdown: pointerDown, pointermove: pointerMove, pointercancel: cancelHold,
     pointerup: cancelHold, scroll: cancelHold, blur: cancelHold, click: captureTap, keydown: escape,

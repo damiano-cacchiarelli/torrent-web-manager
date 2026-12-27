@@ -77,9 +77,11 @@ When the inspector is visible, mark its selected row with `--app-hover`, an inse
 
 ### Multiple selection
 
-Follow the [approved preview](previews/bulk-actions.html) and [S33 decision](https://github.com/damiano-cacchiarelli/torrent-web-manager/issues/38#issuecomment-8094521814). Keep **Select** beside the list heading. Through 40rem, show only the checkmark or the exit cross and let the count wrap below the heading. Preserve accessible names and 44px touch targets for icon buttons. During selection, hide the inspector and replace name links with labelled checkboxes. Keep selected hashes independent of the visible page. Show total and hidden counts. Review the full set in **View selected** and removal confirmation. Focus **Cancel** first on removal.
+The [original preview](previews/bulk-actions.html) and [initial approval](https://github.com/damiano-cacchiarelli/torrent-web-manager/issues/38#issuecomment-8094521814) document the workflow. The [S33 C3 revision](../planning/steps/S33-bulk-actions.md#work-history) supersedes the toolbar layout. Keep **Select** beside the list heading. Through 40rem, show only the checkmark and let the count wrap below the heading. During selection, hide the inspector and Select button, replace name links with labelled checkboxes and keep the selected hashes independent of the visible page.
 
-Keep scope controls below search. Place actions above the table on desktop and at the bottom through 54rem. Reserve the bar height so the last controls remain reachable. Cancel a touch hold on movement, scrolling or pointer cancellation and capture the resulting click after selection starts. Use the shared folder browser for the common destination. Show exclusions before confirmation, then display group counts, diagnostic IDs and per-item outcomes in **Operations**.
+Keep a single sticky toolbar below search and above the list. Group **Select page** and **All items** with their counts. The selected and hidden counts open a review of the entire selection. Put **Actions** and the exit cross at the end. Preserve accessible names and 44px touch targets. Through 40rem, expand three labelled buttons with descriptions under the counts. Above 40rem use an anchored dropdown with the same commands and a summary. Opening the dropdown keeps the rows in place. Escape closes the commands before leaving selection. Focus **Cancel** first on removal.
+
+Cancel a touch hold on movement, scrolling or pointer cancellation and capture the resulting click after selection starts. Use the shared folder browser for the common destination. Show exclusions before confirmation, then display group counts, diagnostic IDs and per-item outcomes in **Operations**.
 
 ### Torrent details and files
 

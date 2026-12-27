@@ -1,8 +1,8 @@
 <script setup>
-import { computed, nextTick, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onUnmounted, ref } from "vue";
 import { api } from "../api.js";
 import { language, msg, t } from "../i18n.js";
-import AppIcon from "./AppIcon.vue";
+import BulkToolbar from "./BulkToolbar.vue";
 import SaveLocationFields from "./SaveLocationFields.vue";
 import StatusMessage from "./StatusMessage.vue";
 
@@ -11,7 +11,6 @@ const props = defineProps({
 });
 const emit = defineEmits(["select", "clear", "refresh"]);
 const panel = ref(null);
-const bar = ref(null);
 const view = ref("");
 const path = ref("");
 const group = ref(null);
@@ -39,19 +38,6 @@ let timer;
 let polling = false;
 let opener;
 const previewRequest = ref(null);
-
-watch(bar, (element, _, cleanup) => {
-  if (!element) return;
-  const observer = new ResizeObserver(() => {
-    const height = getComputedStyle(element).position === "fixed" ? element.offsetHeight : 0;
-    document.documentElement.style.setProperty("--bulk-height", height + "px");
-  });
-  observer.observe(element);
-  cleanup(() => {
-    observer.disconnect();
-    document.documentElement.style.removeProperty("--bulk-height");
-  });
-});
 
 function request(suffix = "", method = "GET", body, signal = controller.signal) {
   return api("torrents/bulk" + suffix, {
@@ -206,38 +192,10 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <template v-if="selecting">
-    <div class="action-row bulk-scope">
-      <button class="app-button" id="select-page" :disabled="!visible.length" @click="emit('select', visible)">
-        {{ t("bulk.page", { count: visible.length }) }}
-      </button>
-      <button class="app-button" id="select-all" :disabled="!matches.length" @click="emit('select', matches)">
-        {{ t("bulk.all", { count: matches.length }) }}
-      </button>
-    </div>
-    <div class="action-row bulk-bar" ref="bar">
-      <div class="action-row">
-        <div class="bulk-count" role="status" aria-atomic="true">
-          <strong>{{ t("bulk.selected", { count: selection.length }) }}</strong>
-          <span class="result-count">{{ t("bulk.hidden", { count: hidden }) }}</span>
-        </div>
-        <button class="app-button" id="bulk-view" :disabled="!selection.length" @click="start('view')">{{ t("bulk.view") }}</button>
-        <button class="app-button pager-button" :aria-label="t('bulk.exit')" @click="emit('clear')"><AppIcon name="close" /></button>
-      </div>
-      <div class="action-row bulk-buttons">
-        <button class="app-button app-button-primary" id="bulk-move" :disabled="disabled" @click="start('move')">
-          <AppIcon name="move" />{{ t("bulk.move") }}
-        </button>
-        <button class="app-button" id="bulk-stop" :disabled="disabled" @click="start('stop')">
-          <AppIcon name="stop" />{{ t("bulk.stop") }}
-        </button>
-        <button class="app-button bulk-danger" id="bulk-remove" :disabled="disabled" @click="start('remove')">
-          <AppIcon name="trash" />{{ t("bulk.remove") }}
-        </button>
-      </div>
-    </div>
-  </template>
-  <div v-if="running" class="action-row bulk-scope">
+  <BulkToolbar v-if="selecting" :visible="visible" :matches="matches" :count="selection.length"
+               :hidden="hidden" :disabled="disabled" @select="emit('select', $event)"
+               @clear="emit('clear')" @start="start" />
+  <div v-if="running" class="action-row bulk-progress">
     <span role="status">{{ t("bulk." + group.state) }} · {{ group.processed }}/{{ count }}</span>
     <button class="app-button" @click="show('progress')">{{ t("bulk.operations") }}</button>
   </div>
