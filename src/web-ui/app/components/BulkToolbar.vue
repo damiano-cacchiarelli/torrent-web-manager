@@ -6,7 +6,7 @@ import AppIcon from "./AppIcon.vue";
 const props = defineProps({
   visible: Array, matches: Array, count: Number, hidden: Number, disabled: Boolean,
 });
-const emit = defineEmits(["select", "clear", "start"]);
+const emit = defineEmits(["select", "start"]);
 const actions = ["move", "stop", "remove"];
 const selectedText = computed(() => t(props.count === 1 ? "bulk.oneSelected" : "bulk.selected", { count: props.count }));
 const hiddenText = computed(() => t(props.hidden === 1 ? "bulk.oneHidden" : "bulk.hidden", { count: props.hidden }));
@@ -132,9 +132,6 @@ onUnmounted(() => {
               :aria-expanded="expanded" aria-controls="bulk-commands" :aria-haspopup="phone ? undefined : 'menu'"
               @click="expanded ? close() : open()" @keydown.down.prevent="open()" @keydown.up.prevent="open(actions.length - 1)">
         {{ t("bulk.actions") }}<AppIcon name="down" />
-      </button>
-      <button id="bulk-exit" class="app-button pager-button" :aria-label="t('bulk.exit')" @click="emit('clear')">
-        <AppIcon name="close" />
       </button>
     </div>
     <div id="bulk-commands" ref="menu" v-show="expanded" :role="phone ? 'group' : 'menu'" aria-labelledby="bulk-actions">

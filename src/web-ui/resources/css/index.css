@@ -952,7 +952,7 @@ button.task-check:hover .task-check-mark { border-color: var(--app-accent); back
     font-size: 0.75rem; min-width: 1.5rem; line-height: 1.75; padding-inline: 0.25rem; border-radius: 0.375rem;
     color: var(--app-accent); background: var(--app-hover); font-variant-numeric: tabular-nums;
 }
-.bulk-controls { grid-template-columns: minmax(0, 1fr) auto 2.75rem; flex: 1 1 27.5rem; }
+.bulk-controls { grid-template-columns: minmax(0, 1fr) auto; flex: 1 1 24.25rem; }
 #bulk-view {
     display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; text-align: start;
     color: var(--app-accent); background: transparent; padding: 0; border: 0; font: inherit;

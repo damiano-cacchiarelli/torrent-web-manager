@@ -194,7 +194,7 @@ onUnmounted(() => {
 <template>
   <BulkToolbar v-if="selecting" :visible="visible" :matches="matches" :count="selection.length"
                :hidden="hidden" :disabled="disabled" @select="emit('select', $event)"
-               @clear="emit('clear')" @start="start" />
+               @start="start" />
   <div v-if="running" class="action-row bulk-progress">
     <span role="status">{{ t("bulk." + group.state) }} · {{ group.processed }}/{{ count }}</span>
     <button class="app-button" @click="show('progress')">{{ t("bulk.operations") }}</button>
