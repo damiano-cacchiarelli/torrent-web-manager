@@ -12,7 +12,7 @@ Select a name to open the inspector. On a phone, use **Torrents** to return to t
 
 ## Work with several torrents
 
-The **Select** button beside **Torrent list** shows a checkmark on phones. When selection starts, the same button changes to **×** on every screen. Beside **Torrents**, the circular arrow refreshes the list and the clock opens **Operations**.
+Beside **Torrent list**, **Select** changes to **× Exit selection** when selection starts. Phones show only the checkmark or the **×**. Beside **Torrents**, the circular arrow refreshes the list and the clock opens **Operations**.
 
 1. Choose **Select** or hold a row for half a second on a touch screen. Tap rows to toggle them. Use Space on a checkbox or Shift-click for a range on this page.
 2. Choose **Select page** for the current page or **All items** for all results matching the current filters across pages. The numbers show the size of each group. Both add to your selection. New arrivals stay unselected. A successful refresh drops missing torrents.

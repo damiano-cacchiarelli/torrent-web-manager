@@ -124,6 +124,13 @@ def selection(page, base):
         page.set_viewport_size({"width": width, "height": 850})
         expect(commands).to_have_attribute("role", "group" if width <= 640 else "menu")
         expect(commands).to_be_visible()
+        expect(toggle).to_have_accessible_name("Exit selection")
+        expect(toggle.locator("span")).to_have_text("Exit selection")
+        if width <= 640:
+            assert toggle.bounding_box()["width"] == 44
+            assert toggle.locator("span").bounding_box()["width"] == 1
+        else:
+            assert toggle.locator("span").bounding_box()["width"] > 1
         table.locator("tbody tr").nth(10).evaluate("row => row.scrollIntoView()")
         expect(bar).to_be_in_viewport()
         assert abs(bar.bounding_box()["y"]) < 1

@@ -260,11 +260,9 @@ onUnmounted(() => {
             <p v-if="lastRefresh" data-torrent-count class="result-count" role="status">{{ count }}</p>
           </div>
           <button v-if="torrents?.length || selecting" ref="selectButton" id="bulk-select" type="button"
-                  class="app-button phone-icon" :class="{ 'pager-button': selecting }"
-                  :aria-label="selecting ? t('bulk.exit') : undefined" :title="selecting ? t('bulk.exit') : undefined"
-                  @click="toggleSelection">
+                  class="app-button phone-icon" @click="toggleSelection">
             <AppIcon :name="selecting ? 'close' : 'task'" />
-            <span v-if="!selecting">{{ t("bulk.select") }}</span>
+            <span>{{ t(selecting ? "bulk.exit" : "bulk.select") }}</span>
           </button>
         </header>
         <StatusMessage class="list-message" v-bind="transferFeedback" />
