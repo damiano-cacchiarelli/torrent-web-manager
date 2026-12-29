@@ -81,7 +81,7 @@ The [original preview](previews/bulk-actions.html) and [initial approval](https:
 
 Keep a single sticky toolbar below search and above the list. Group **Select page** and **All items** with their counts. Show a pressed state when the whole group is selected. Pressing the button in that state deselects that group. The selected and hidden counts open a review of the entire selection. Put **Actions** at the end of the toolbar. Preserve accessible names and 44px touch targets. Through 40rem, expand three labelled buttons with descriptions under the counts. Above 40rem use an anchored dropdown with the same commands and a summary. Opening the dropdown keeps the rows in place. Escape closes the commands before leaving selection. Focus **Cancel** first on removal.
 
-Cancel a touch hold on movement, scrolling or pointer cancellation and capture the resulting click after selection starts. Use the shared folder browser for the common destination. Show exclusions before confirmation, then display group counts, diagnostic IDs and per-item outcomes in **Operations**.
+Keep the toolbar and selection controls visible at zero selected. Disable **Actions** and the selection review until a torrent is selected. Cancel a touch hold on movement, scrolling or pointer cancellation and capture the resulting click after selection starts. Use the shared folder browser for the common destination. Show exclusions before confirmation, then display group counts, diagnostic IDs and per-item outcomes in **Operations**.
 
 ### Torrent details and files
 

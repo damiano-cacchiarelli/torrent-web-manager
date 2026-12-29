@@ -9,7 +9,7 @@ import StatusMessage from "./StatusMessage.vue";
 const props = defineProps({
   instance: String, selecting: Boolean, selection: Array, visible: Array, matches: Array,
 });
-const emit = defineEmits(["toggle-scope", "clear", "refresh"]);
+const emit = defineEmits(["toggle-scope", "deselect-all", "clear", "refresh"]);
 const panel = ref(null);
 const view = ref("");
 const path = ref("");
@@ -64,6 +64,14 @@ function close() {
   view.value = "";
   if (opener?.isConnected) opener.focus();
   else document.querySelector("#bulk-operations")?.focus();
+}
+
+async function deselectAll() {
+  close();
+  emit("deselect-all");
+  await nextTick();
+  const target = document.querySelector("#select-page:enabled") ?? document.querySelector("#bulk-select");
+  target?.focus();
 }
 
 async function run(task) {
@@ -259,7 +267,7 @@ onUnmounted(() => {
       <button class="app-button" :disabled="pending && !previewRequest" @click="close">
         {{ t(unconfirmed || ["view","progress","operations","stop"].includes(view) ? "common.close" : "common.cancel") }}
       </button>
-      <button v-if="view === 'view'" class="app-button" @click="close(); emit('clear')">{{ t("bulk.clear") }}</button>
+      <button v-if="view === 'view'" class="app-button" @click="deselectAll">{{ t("bulk.clear") }}</button>
       <button v-if="unconfirmed" class="app-button" :disabled="pending" @click="run(reconcile)">{{ t("common.refresh") }}</button>
       <button v-else-if="removal" class="app-button app-button-danger" :disabled="pending || !eligible" @click="run(submit)">
         {{ t("bulk.remove") }} ({{ eligible }})

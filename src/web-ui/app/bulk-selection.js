@@ -11,11 +11,15 @@ export function useBulkSelection(instance, torrents, visible) {
   const selectButton = ref(null);
   let anchor, hold, suppressTap = false;
 
-  function clear(focus = true) {
+  function deselectAll() {
     cancelHold();
     hashes.value.clear();
-    selecting.value = false;
     anchor = null;
+  }
+
+  function clear(focus = true) {
+    deselectAll();
+    selecting.value = false;
     if (focus) nextTick(() => selectButton.value?.focus());
   }
 
@@ -23,7 +27,6 @@ export function useBulkSelection(instance, torrents, visible) {
   watch(torrents, rows => {
     if (!rows || !hashes.value.size) return;
     hashes.value = new Set(selection.value.map(row => row.hash));
-    if (!hashes.value.size) clear(false);
   }, { flush: "sync" });
   watch(visible, () => { anchor = null; cancelHold(); });
 
@@ -35,7 +38,6 @@ export function useBulkSelection(instance, torrents, visible) {
       else hashes.value.add(row.hash);
     }
     anchor = null;
-    if (!hashes.value.size) clear();
   }
 
   function toggle(hash, range) {
@@ -50,7 +52,6 @@ export function useBulkSelection(instance, torrents, visible) {
       else hashes.value.delete(row.hash);
     }
     anchor = hash;
-    if (!hashes.value.size) clear();
   }
 
   function cancelHold() {
@@ -103,5 +104,5 @@ export function useBulkSelection(instance, torrents, visible) {
     cancelHold();
     for (const [type, handler] of Object.entries(listeners)) window.removeEventListener(type, handler, true);
   });
-  return { selecting, hashes, selection, selectButton, clear, toggleScope, toggle };
+  return { selecting, hashes, selection, selectButton, clear, deselectAll, toggleScope, toggle };
 }

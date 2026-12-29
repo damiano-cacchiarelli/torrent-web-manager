@@ -15,9 +15,9 @@ Select a name to open the inspector. On a phone, use **Torrents** to return to t
 Beside **Torrent list**, **Select** changes to **× Exit selection** when selection starts. Phones show only the checkmark or the **×**. Beside **Torrents**, the circular arrow refreshes the list and the clock opens **Operations**.
 
 1. Choose **Select** or hold a row for half a second on a touch screen. Tap rows to toggle them. Use Space on a checkbox or Shift-click for a range on this page.
-2. Choose **Select page** for the current page or **All items** for all results matching the current filters across pages. The numbers show the size of each group. If the whole group is selected, press the same button to deselect it. If part of the group is selected, the button selects the whole group. Selections outside the group are preserved. Removing the last selected torrent exits selection mode. New arrivals stay unselected. A successful refresh drops missing torrents.
+2. Choose **Select page** for the current page or **All items** for all results matching the current filters across pages. The numbers show the size of each group. If the whole group is selected, press the same button to deselect it. If part of the group is selected, the button selects the whole group. Selections outside the group are preserved. Selection mode stays active at zero selected. New arrivals stay unselected. A successful refresh drops missing torrents.
 3. Check the hidden count. Press the selected count in the toolbar above the list to review every selected name and path, including torrents outside the current page or filter.
-4. Open **Actions**. On phones the buttons expand below the count. On larger screens a menu opens beside it. Escape closes the actions first. To exit selection, press **×** beside **Torrent list**, press Escape with the menu and dialogs closed or deselect the last row. Reloading, leaving the dashboard or changing instances clears the selection.
+4. Open **Actions** once at least one torrent is selected. On phones the buttons expand below the count. On larger screens a menu opens beside it. Escape closes the actions first. To exit selection, press **×** beside **Torrent list** or press Escape with the menu and dialogs closed. Reloading, leaving the dashboard or changing instances clears the selection.
 
 | Action | What happens |
 | --- | --- |

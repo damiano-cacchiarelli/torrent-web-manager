@@ -55,7 +55,7 @@ If a refresh fails, the dashboard reports the failure and retains the time of th
 - Pagination applies after filtering. Changing filters or page size returns to page one. Returning from torrent details restores the filters, page size and current page.
 - A successful refresh updates the data and the timestamp.
 - Stop and removal failures display the reported error. The dashboard updates from qBittorrent and the removed torrent's details close after confirmed removal.
-- Page selection and all matching results have separate controls. Each selects its whole group or deselects it if every torrent in the group is already selected. Selections outside the group are preserved. A refresh drops missing hashes and never adds new arrivals. Changing instance or leaving the page clears selection.
+- Page selection and all matching results have separate controls. Each selects its whole group or deselects it if every torrent in the group is already selected. Selections outside the group are preserved. A refresh drops missing hashes and never adds new arrivals. Selection mode stays active when the set becomes empty. Changing instance or leaving the page clears selection.
 - Stopping reports already stopped items. Removal starts with focus on Cancel and keeps every downloaded file. Cancellation stops unsent items. Confirmed and uncertain requests are excluded from retries.
 
 ## UC-03 Add a torrent

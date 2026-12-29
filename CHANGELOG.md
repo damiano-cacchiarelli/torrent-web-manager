@@ -4,7 +4,7 @@ This record covers the releases in the history of this branch. See [release proc
 
 ## Unreleased
 
-- Added [multiple selection and group operations](docs/user/torrents.md#work-with-several-torrents) for stop, removal with files preserved and move with recheck. **Select page** and **All items** can select or deselect their group. The manager stores progress in a separate SQLite file beside the media task database.
+- Added [multiple selection and group operations](docs/user/torrents.md#work-with-several-torrents) for stop, removal with files preserved and move with recheck. **Select page** and **All items** can select or deselect their group. Selection mode stays active at zero selected. The manager stores progress in a separate SQLite file beside the media task database.
 
 - Added a [Raw view and copy controls](docs/user/README.md#copy-log-events) for individual JSON events and the current filtered page in JSONL. Both the list and Raw view show up to 50 events per page.
 
