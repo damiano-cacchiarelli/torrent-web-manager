@@ -5,7 +5,7 @@
   "bulk.clear": "Clear selection",
   "bulk.page": "Select page",
   "bulk.all": "All items",
-  "bulk.matches": "Select all matching results across pages",
+  "bulk.matches": "Toggle selection of all matching results across pages",
   "bulk.actions": "Actions",
   "bulk.moveHint": "Choose a folder and verify data.",
   "bulk.stopHint": "Stop active transfers.",

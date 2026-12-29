@@ -1,14 +1,17 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { isScopeSelected } from "../bulk-selection.js";
 import { t } from "../i18n.js";
 import AppIcon from "./AppIcon.vue";
 
 const props = defineProps({
-  visible: Array, matches: Array, count: Number, hidden: Number, disabled: Boolean,
+  visible: Array, matches: Array, selection: Array, hidden: Number, disabled: Boolean,
 });
-const emit = defineEmits(["select", "start"]);
+const emit = defineEmits(["toggle-scope", "start"]);
 const actions = ["move", "stop", "remove"];
-const selectedText = computed(() => t(props.count === 1 ? "bulk.oneSelected" : "bulk.selected", { count: props.count }));
+const count = computed(() => props.selection.length);
+const selectedHashes = computed(() => new Set(props.selection.map(row => row.hash)));
+const selectedText = computed(() => t(count.value === 1 ? "bulk.oneSelected" : "bulk.selected", { count: count.value }));
 const hiddenText = computed(() => t(props.hidden === 1 ? "bulk.oneHidden" : "bulk.hidden", { count: props.hidden }));
 const media = matchMedia("(max-width: 40rem)");
 const phone = ref(media.matches);
@@ -112,11 +115,12 @@ onUnmounted(() => {
 <template>
   <div ref="bar" class="bulk-bar">
     <div class="bulk-scope">
-      <button class="app-button" id="select-page" :disabled="!visible.length" @click="emit('select', visible)">
+      <button class="app-button" id="select-page" :disabled="!visible.length"
+              :aria-pressed="isScopeSelected(visible, selectedHashes)" @click="emit('toggle-scope', visible)">
         <span>{{ t("bulk.page") }}</span><b>{{ visible.length }}</b>
       </button>
       <button class="app-button" id="select-all" :disabled="!matches.length" :title="t('bulk.matches')"
-              @click="emit('select', matches)">
+              :aria-pressed="isScopeSelected(matches, selectedHashes)" @click="emit('toggle-scope', matches)">
         <span>{{ t("bulk.all") }}</span><b>{{ matches.length }}</b>
       </button>
     </div>

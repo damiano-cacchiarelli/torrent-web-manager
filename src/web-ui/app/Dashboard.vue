@@ -67,7 +67,7 @@ const listParams = computed(() => {
   return search;
 });
 const bulk = ref(null);
-const { selecting, hashes, selection, selectButton, clear, selectRows, toggle } =
+const { selecting, hashes, selection, selectButton, clear, toggleScope, toggle } =
   useBulkSelection(configuredInstance, torrents, visibleTorrents);
 const selected = computed(() => desktop.value && !selecting.value
   ? visibleTorrents.value.find(torrent => torrent.hash === selectedHash.value) || visibleTorrents.value[0]
@@ -295,7 +295,7 @@ onUnmounted(() => {
         </div>
         <BulkActions v-if="configuredInstance" :key="configuredInstance" ref="bulk" :instance="configuredInstance"
                      :selecting="selecting" :selection="selection" :visible="visibleTorrents" :matches="filteredTorrents"
-                     @select="selectRows" @clear="clear" @refresh="refresh()" />
+                     @toggle-scope="toggleScope" @clear="clear" @refresh="refresh()" />
         <!-- Keep table semantics when narrow screens display the rows as grids. -->
         <table class="torrent-table" id="torrent-table" role="table" :aria-label="t('nav.torrents')" :hidden="!visibleTorrents.length">
           <thead role="rowgroup">

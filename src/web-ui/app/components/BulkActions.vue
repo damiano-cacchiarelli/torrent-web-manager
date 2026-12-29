@@ -9,7 +9,7 @@ import StatusMessage from "./StatusMessage.vue";
 const props = defineProps({
   instance: String, selecting: Boolean, selection: Array, visible: Array, matches: Array,
 });
-const emit = defineEmits(["select", "clear", "refresh"]);
+const emit = defineEmits(["toggle-scope", "clear", "refresh"]);
 const panel = ref(null);
 const view = ref("");
 const path = ref("");
@@ -192,8 +192,8 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <BulkToolbar v-if="selecting" :visible="visible" :matches="matches" :count="selection.length"
-               :hidden="hidden" :disabled="disabled" @select="emit('select', $event)"
+  <BulkToolbar v-if="selecting" :visible="visible" :matches="matches" :selection="selection"
+               :hidden="hidden" :disabled="disabled" @toggle-scope="emit('toggle-scope', $event)"
                @start="start" />
   <div v-if="running" class="action-row bulk-progress">
     <span role="status">{{ t("bulk." + group.state) }} · {{ group.processed }}/{{ count }}</span>

@@ -1,5 +1,9 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 
+export function isScopeSelected(rows, hashes) {
+  return rows.length > 0 && rows.every(row => hashes.has(row.hash));
+}
+
 export function useBulkSelection(instance, torrents, visible) {
   const selecting = ref(false);
   const hashes = ref(new Set());
@@ -23,9 +27,15 @@ export function useBulkSelection(instance, torrents, visible) {
   }, { flush: "sync" });
   watch(visible, () => { anchor = null; cancelHold(); });
 
-  function selectRows(rows) {
-    for (const row of rows) hashes.value.add(row.hash);
+  function toggleScope(rows) {
+    if (!rows.length) return;
+    const remove = isScopeSelected(rows, hashes.value);
+    for (const row of rows) {
+      if (remove) hashes.value.delete(row.hash);
+      else hashes.value.add(row.hash);
+    }
     anchor = null;
+    if (!hashes.value.size) clear();
   }
 
   function toggle(hash, range) {
@@ -93,5 +103,5 @@ export function useBulkSelection(instance, torrents, visible) {
     cancelHold();
     for (const [type, handler] of Object.entries(listeners)) window.removeEventListener(type, handler, true);
   });
-  return { selecting, hashes, selection, selectButton, clear, selectRows, toggle };
+  return { selecting, hashes, selection, selectButton, clear, toggleScope, toggle };
 }

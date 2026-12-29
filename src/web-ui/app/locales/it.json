@@ -5,7 +5,7 @@
   "bulk.clear": "Deseleziona tutti",
   "bulk.page": "Seleziona pagina",
   "bulk.all": "Tutti gli elementi",
-  "bulk.matches": "Seleziona tutti i risultati dei filtri attivi su tutte le pagine",
+  "bulk.matches": "Attiva o disattiva la selezione di tutti i risultati dei filtri attivi",
   "bulk.actions": "Azioni",
   "bulk.moveHint": "Scegli la cartella e controlla i dati.",
   "bulk.stopHint": "Interrompi i trasferimenti attivi.",
