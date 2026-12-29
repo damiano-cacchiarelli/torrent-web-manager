@@ -1,6 +1,8 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { activeInstance, fetchTorrents } from "./api.js";
+import { useBulkSelection } from "./bulk-selection.js";
+import BulkActions from "./components/BulkActions.vue";
 import { dashboardKeys, dashboardParams } from "./dashboard-query.js";
 import { language, msg, t } from "./i18n.js";
 import { matchesStatus, rowStatusLabel, statusByValue, torrentStatusIcon } from "./torrent-status.js";
@@ -64,7 +66,10 @@ const listParams = computed(() => {
   }
   return search;
 });
-const selected = computed(() => desktop.value
+const bulk = ref(null);
+const { selecting, hashes, selection, selectButton, clear, deselectAll, toggleScope, toggle } =
+  useBulkSelection(configuredInstance, torrents, visibleTorrents);
+const selected = computed(() => desktop.value && !selecting.value
   ? visibleTorrents.value.find(torrent => torrent.hash === selectedHash.value) || visibleTorrents.value[0]
   : undefined);
 const hasFilters = computed(() => Boolean(query.value || category.value || status.value));
@@ -96,6 +101,10 @@ function detailsHref(torrent) {
 }
 
 function selectTorrent(event, torrent) {
+  if (selecting.value) {
+    toggle(torrent.hash, event.shiftKey);
+    return;
+  }
   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
   if (desktop.value) {
     event.preventDefault();
@@ -112,6 +121,14 @@ function clearFilters() {
   query.value = "";
   category.value = "";
   status.value = "";
+}
+
+async function toggleSelection() {
+  if (selecting.value) return clear();
+  selecting.value = true;
+  await nextTick();
+  listHeading.value?.closest("header").scrollIntoView();
+  document.querySelector(".bulk-bar button:enabled")?.focus({ preventScroll: true });
 }
 
 watch([query, category, status, size], () => { page.value = 1; }, { flush: "sync" });
@@ -133,6 +150,11 @@ async function refresh(expectedInstance) {
     const name = await activeInstance(controller.signal);
     if (request !== controller) return;
     configuredInstance.value = name;
+    if (instance.value && instance.value !== name) {
+      torrents.value = null;
+      lastRefresh.value = null;
+      selectedHash.value = null;
+    }
     const latest = await fetchTorrents(name, controller.signal);
     if (request !== controller) return;
     const previousSelection = selected.value?.hash;
@@ -202,7 +224,7 @@ onUnmounted(() => {
 <template>
   <AppHeader page="torrents" />
   <main class="app-width app-content">
-    <div class="page-heading">
+    <div class="page-heading dashboard-heading">
       <div>
         <h1>{{ t("nav.torrents") }}</h1>
         <div class="dashboard-meta">
@@ -213,8 +235,11 @@ onUnmounted(() => {
         </div>
       </div>
       <div class="action-row">
-        <button class="app-button" id="refresh-list" type="button" :disabled="refreshing" @click="refresh()">
-          <AppIcon name="refresh" />{{ t("common.refresh") }}
+        <button class="app-button phone-icon" id="refresh-list" type="button" :disabled="refreshing" @click="refresh()">
+          <AppIcon name="refresh" /><span>{{ t("common.refresh") }}</span>
+        </button>
+        <button v-if="configuredInstance" class="app-button phone-icon" id="bulk-operations" type="button" @click="bulk.history()">
+          <AppIcon name="clock" /><span>{{ t("bulk.operations") }}</span>
         </button>
         <AddTorrent :instance="configuredInstance" :refresh="refresh" :torrent-href="detailsHref" />
       </div>
@@ -230,8 +255,15 @@ onUnmounted(() => {
     <div class="workbench" :data-inspector-open="selected ? '' : undefined">
       <section class="transfer-list" :aria-label="t('dashboard.list')">
         <header class="list-heading">
-          <h2 ref="listHeading" tabindex="-1">{{ t("dashboard.list") }}</h2>
-          <p v-if="lastRefresh" data-torrent-count class="result-count" role="status">{{ count }}</p>
+          <div class="list-summary">
+            <h2 ref="listHeading" tabindex="-1">{{ t("dashboard.list") }}</h2>
+            <p v-if="lastRefresh" data-torrent-count class="result-count" role="status">{{ count }}</p>
+          </div>
+          <button v-if="torrents?.length || selecting" ref="selectButton" id="bulk-select" type="button"
+                  class="app-button phone-icon" @click="toggleSelection">
+            <AppIcon :name="selecting ? 'close' : 'task'" />
+            <span>{{ t(selecting ? "bulk.exit" : "bulk.select") }}</span>
+          </button>
         </header>
         <StatusMessage class="list-message" v-bind="transferFeedback" />
         <div class="list-controls">
@@ -261,6 +293,9 @@ onUnmounted(() => {
             </div>
           </div>
         </div>
+        <BulkActions v-if="configuredInstance" :key="configuredInstance" ref="bulk" :instance="configuredInstance"
+                     :selecting="selecting" :selection="selection" :visible="visibleTorrents" :matches="filteredTorrents"
+                     @toggle-scope="toggleScope" @deselect-all="deselectAll" @clear="clear" @refresh="refresh()" />
         <!-- Keep table semantics when narrow screens display the rows as grids. -->
         <table class="torrent-table" id="torrent-table" role="table" :aria-label="t('nav.torrents')" :hidden="!visibleTorrents.length">
           <thead role="rowgroup">
@@ -272,19 +307,21 @@ onUnmounted(() => {
           </thead>
           <tbody role="rowgroup">
             <tr v-for="torrent in visibleTorrents" :key="torrent.hash" role="row" :data-hash="torrent.hash"
-                :data-selected="selected?.hash === torrent.hash ? '' : undefined" @click="selectTorrent($event, torrent)">
+                :data-selected="(selecting ? hashes.has(torrent.hash) : selected?.hash === torrent.hash) ? '' : undefined"
+                @click="selectTorrent($event, torrent)">
               <td class="torrent-name-cell" role="cell">
-                <a class="torrent-link" :href="detailsHref(torrent)"
+                <component :is="selecting ? 'span' : 'a'" class="torrent-link" :href="selecting ? undefined : detailsHref(torrent)"
                    :aria-label="torrent.name" :aria-describedby="torrent.category ? 'category-' + torrent.hash : undefined"
                    :aria-current="selected?.hash === torrent.hash ? 'true' : undefined">
-                  <span class="torrent-file-icon"><AppIcon name="file" /></span>
+                  <input v-if="selecting" type="checkbox" :aria-label="torrent.name" :checked="hashes.has(torrent.hash)">
+                  <span v-else class="torrent-file-icon"><AppIcon name="file" /></span>
                   <span class="torrent-label">
                     <span class="torrent-name">
                       <template v-for="(part, index) in torrent.name.split(/(?<=[._])/u)" :key="index">{{ part }}<wbr></template>
                     </span>
                     <span v-if="torrent.category" :id="'category-' + torrent.hash" class="torrent-category">{{ torrent.category }}</span>
                   </span>
-                </a>
+                </component>
               </td>
               <td class="torrent-status-cell" role="cell">
                 <span class="torrent-state" :data-group="torrent.state_group"><AppIcon :name="torrentStatusIcon(torrent)" />

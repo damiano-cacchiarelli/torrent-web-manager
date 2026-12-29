@@ -12,7 +12,7 @@ from src.services.log_events import make_event, report
 _workers = local()
 
 
-def get_client(name: str) -> BaseTorrentClient:
+def get_client(name: str, *, bulk=False) -> BaseTorrentClient:
     if configuration_error:
         raise HTTPException(503, configuration_error)
     instance = config.get_client_by_name(name)
@@ -20,10 +20,11 @@ def get_client(name: str) -> BaseTorrentClient:
         raise HTTPException(404, "Configured instance not found.")
     if not hasattr(_workers, "clients"):
         _workers.clients = {}
-    if name not in _workers.clients:
+    key = (name, bulk)
+    if key not in _workers.clients:
         report(make_event("client", "connect", "initializing", instance=instance.name, level=logging.DEBUG))
-        _workers.clients[name] = QBittorrentClient(
+        _workers.clients[key] = QBittorrentClient(
             host=f"{instance.host}:{instance.port}", username=instance.username,
-            password=instance.password.get_secret_value(), timeout=instance.timeout,
+            password=instance.password.get_secret_value(), timeout=instance.timeout, bulk=bulk,
         )
-    return _workers.clients[name]
+    return _workers.clients[key]

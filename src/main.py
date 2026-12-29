@@ -14,6 +14,7 @@ from src.api.logs import Viewer
 from src.api.router import api_router
 from src.config import config, configuration_error
 from src.console_logging import configure_console_logging
+from src.services.bulk import Worker
 from src.services.log_archive import Archive, Policy
 from src.services.log_events import Observations, begin_request, current, make_event, report
 
@@ -25,6 +26,9 @@ storage_logger = logging.getLogger("src.services.task_storage")
 async def lifespan(app):
     configure_console_logging()
     app.state.observations = Observations()
+    worker = app.state.bulk = Worker()
+    if config.instances and not configuration_error:
+        worker.thread.start()
     policy = Policy.load()
     archive = app.state.archive = Archive(policy) if policy else None
     if archive:
@@ -39,6 +43,8 @@ async def lifespan(app):
             report(make_event("service", "configuration", "configured", instance=instance))
         yield
     finally:
+        if worker.thread.is_alive():
+            worker.stop()
         report(make_event("service", "shutdown", "stopped"))
         if archive:
             logger.removeHandler(archive)
@@ -117,8 +123,10 @@ async def storage_failure(request, exc):
     current.get().outcome = "storage_error"
     original = getattr(exc, "orig", None)
     sqlite_error = getattr(original, "sqlite_errorname", None) if isinstance(original, sqlite3.Error) else None
-    storage_logger.error("Task storage unavailable operation=%s error=%s sqlite_error=%s",
+    storage_logger.error("Storage unavailable operation=%s error=%s sqlite_error=%s",
                          operation_name(request), type(exc).__name__, sqlite_error)
+    if request.url.path.startswith("/api/torrents/bulk"):
+        return JSONResponse({"detail": "Queue storage is unavailable. Check the database directory."}, status_code=503)
     return JSONResponse({"detail": "Task storage is unavailable. Check the database path and write permissions."},
                         status_code=503)
 

@@ -37,6 +37,29 @@ Two other location responses also use HTTP 200 and carry a `detail` message.
 - `pending / location_pending` — Poll the details. Once the move ends at the target, if no check has started, the browser submits that confirmed path as both fields to start the check.
 - `uncertain / check_unconfirmed` — The move succeeded but check submission is uncertain. Inspect the client before retrying.
 
+### Bulk operations
+
+Use the same `client_name` query parameter for every request. [Bulk routes](../../src/api/bulk.py) use the prefix `/api/torrents/bulk`. Responses are private to the installation and successful reads specify `Cache-Control: no-store`. Use the server-issued group ID to reconcile an interrupted submission.
+
+| Method and suffix | Contract |
+| --- | --- |
+| POST `/preview` | Send `action` (stop, remove or move), `items` and, for move, `location`. Each item carries the observed `hash`, `name` and `source` (the list's `save_path`). Saves a preview without writing to qBittorrent. Duplicate hashes and invalid absolute destinations return 422. |
+| POST `/{id}/submit` | No body. Starts the reviewed group once. Repeating the request returns its current status. An expired preview or a different active group returns 409. |
+| GET collection | Up to 20 submitted groups for this instance, active first, then newest creation time. Each summary has `id`, `action`, `created` (Unix seconds) and `state`. |
+| GET `/{id}` | Current group status. An unknown ID or wrong instance returns 404. |
+| POST `/{id}/cancel` | Send the current `attempt` in JSON. Cancels waiting items. In-flight work continues. |
+| POST `/{id}/retry` | Send the current `attempt` in JSON. Requeue failed items of a finished group and advance the attempt. A stale attempt cannot issue the same retry twice. |
+
+Example request body for a move preview with one synthetic item.
+
+```json
+{"action":"move","location":"/data/library","items":[{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","name":"Sample","source":"/data/incoming"}]}
+```
+
+Preview, status and commands return the summary fields plus `instance`, `location`, `attempt`, `processed`, `retryable`, per-state `counts` and ordered `items`. Each item adds an operation `id`, preview `plan` and current `state` to the observed fields. Only `queued` items in a preview may proceed. The plan distinguishes `move`, `manual` (possible management switch), `check` (already there), `stop`, `remove` and exclusions.
+
+Group states are `preview`, `running`, `paused` and `finished`. Poll until finished. The [queue](../../src/services/bulk_storage.py) counts terminal items as processed, including exclusions and cancellation. Only `failed` and `check_failed` are retryable. Inspect `uncertain` and `check_unconfirmed` against qBittorrent. See [D-05](decisions/D-05.md).
+
 ### Add correlation
 
 POST /torrents/add returns a server-generated `X-Operation-ID` response header, including on invalid input. The JSON contract stays unchanged. [Interpreting the recorded stages](../user/troubleshooting.md#trace-an-add-request).

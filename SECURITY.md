@@ -8,6 +8,8 @@ Use HTTPS for the qBittorrent Web UI across untrusted networks. Only submit link
 
 Keep `.env`, local configuration and database backups private. Rotate credentials if exposed. Treat task descriptions, magnet links, hostnames, file paths and screenshots as potentially sensitive.
 
+The bulk queue stores torrent names, hashes, paths and client endpoints in a separate SQLite file beside the task database. Any caller with access to the manager can inspect groups and submit or cancel work. Keep the queue private and [review recovery precautions](docs/user/backup-restore.md#bulk-operation-history) before restoring a snapshot.
+
 ## Application diagnostics
 
 The [optional log API](docs/development/api.md#application-logs) shares the manager's access boundary. Anyone with network access to the manager can search all retained events when both logging switches are enabled. Leave the viewer disabled unless every such user may read instance labels, activity times, operation IDs and failures. Give only the manager and trusted operators access to the dedicated directory. Keep share credentials on the host. Use non-sensitive instance names.

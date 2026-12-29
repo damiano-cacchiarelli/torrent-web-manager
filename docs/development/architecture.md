@@ -41,6 +41,14 @@ The [dashboard](../../src/web-ui/app/Dashboard.vue) stores filters in URL parame
 
 [Settings](../../src/web-ui/app/SettingsPage.vue) controls the [theme](../../src/web-ui/app/appearance.js) and [language](../../src/web-ui/app/i18n.js). The browser stores these preferences locally across pages. See [interface translations](internationalization.md).
 
+## Bulk queue
+
+The [bulk routes](../../src/api/bulk.py) save a preview and freeze its membership before submission. [Storage](../../src/services/bulk_storage.py) creates versioned group and item tables in a separate SQLite file beside the task database. Unsubmitted previews expire after one hour and are purged on the next preview. Submitted history stays on disk. A group belongs to an instance name and the configured endpoint at preview time. A different endpoint pauses dispatch.
+
+One [worker](../../src/services/bulk.py) starts with the FastAPI lifespan on configured installations. Run one process per queue. It advances one item per active instance per pass, including the observation phase, so the instance has at most one move or check in flight from this queue. A new group wakes the worker. A lost connection pauses that group and the next attempt starts with a read. No SQL transaction spans a client call.
+
+An immediate transaction claims each phase before sending it. Cancellation and claims compete on the expected state. On restart a claimed phase resumes observation. Explicit rejection allows a manual retry, while lost responses require reconciliation. The worker uses a dedicated session with transport retries disabled and converts ambiguous failures before the pinned wrapper can repeat the call. Recheck this behavior when upgrading the wrapper. Group and item IDs appear in operation events without adding torrent names, hashes or paths to the archive. Queue tracking works with the archive disabled.
+
 ## Persistent tasks
 
 [Task storage](../../src/services/task_storage.py) initializes on first access. A process lock and SQLite immediate transaction serialize initialization. The `media_tasks_v1` table gains missing description and magnet columns in place. [Task writes](../../src/api/tasks.py) use short transactions. Separate update operations allow completion and metadata edits to coexist. The manager stores magnet strings as an ordered JSON list. It does not store torrent payloads.

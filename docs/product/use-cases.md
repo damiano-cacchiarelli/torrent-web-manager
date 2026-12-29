@@ -46,6 +46,7 @@ If a refresh fails, the dashboard reports the failure and retains the time of th
 
 - The user stops the selected torrent. It stays in the list and shows the state reported by qBittorrent.
 - The user opens the removal confirmation for the selected torrent. Cancel returns to the details. Confirm removes the torrent from the list and keeps downloaded files on disk.
+- The user selects a fixed group, reviews all names across pages and filters, then stops, removes or moves and rechecks the group. The user can reopen **Operations** to inspect results.
 
 **Acceptance criteria**
 
@@ -54,6 +55,8 @@ If a refresh fails, the dashboard reports the failure and retains the time of th
 - Pagination applies after filtering. Changing filters or page size returns to page one. Returning from torrent details restores the filters, page size and current page.
 - A successful refresh updates the data and the timestamp.
 - Stop and removal failures display the reported error. The dashboard updates from qBittorrent and the removed torrent's details close after confirmed removal.
+- Page selection and all matching results have separate controls. Each selects its whole group or deselects it if every torrent in the group is already selected. Selections outside the group are preserved. A refresh drops missing hashes and never adds new arrivals. Selection mode stays active when the set becomes empty. Changing instance or leaving the page clears selection.
+- Stopping reports already stopped items. Removal starts with focus on Cancel and keeps every downloaded file. Cancellation stops unsent items. Confirmed and uncertain requests are excluded from retries.
 
 ## UC-03 Add a torrent
 
@@ -121,6 +124,7 @@ If qBittorrent rejects the path or finds missing or incomplete data, the app sho
 
 - After qBittorrent accepts the request, the check remains pending until qBittorrent reports its progress or outcome.
 - The interface distinguishes a check in progress from a completed check with complete or incomplete data.
+- For a group, show exclusions before confirmation and validate again before dispatch. Wait for the target and the end of movement. Recheck an unchanged destination directly and observe an existing client check without duplicating it.
 
 ## UC-06 Force a recheck
 
@@ -143,6 +147,7 @@ If qBittorrent rejects the request, the app displays the error for the selected 
 - A check with no observed active phase remains unconfirmed. Acceptance alone cannot establish completion.
 - The recheck applies only to the selected torrent.
 - The dashboard distinguishes a check in progress from the completed result reported by the client.
+- After a group move, report confirmed location separately from an unconfirmed recheck. Preserve progress across browser closure and manager restart.
 
 ## UC-07 Manage a media task
 

@@ -37,6 +37,7 @@ class ArchiveTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
+        self.enterContext(patch.dict(os.environ, TWM_TASK_DB=str(self.root / "tasks.db")))
         self.logs = self.root / "logs"
         self.policy = Policy(self.logs, max_size=1000, viewer=True)
         self.enterContext(patch.dict(os.environ, TWM_LOG_FILE_ENABLED="false", TWM_LOG_VIEWER_ENABLED="false"))
