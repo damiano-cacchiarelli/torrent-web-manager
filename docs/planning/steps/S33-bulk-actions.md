@@ -15,7 +15,7 @@ Extend [S05](S05-dashboard.md), [S09](S09-reseeding.md), [S22](S22-save-location
 - [x] Integrate selection, review, confirmations, folder browsing and operation progress in both languages.
 - [x] Exercise the issue scenarios with synthetic data and a disposable qBittorrent profile.
 - [x] Check the [definition of done](../../development/documentation.md#definition-of-done) and record documentation impact.
-- [ ] Record functional acceptance of the integrated feature.
+- [x] Record functional acceptance of the integrated feature.
 
 ## Validation and completion criteria
 
@@ -31,7 +31,8 @@ Repeat the issue checklist against the running application. Include single-torre
 - **Verification** — Python dependency check and 75 unit tests passed, including 12 in `tests/test_bulk.py`. Vite production build and [offline and live browser checks](../../development/testing.md#bulk-operations) passed in Chrome. The offline selection fixture had 125 rows. The live qBittorrent 5.1.2 profile stopped two active torrents, reported one already stopped, moved two and rechecked the group including one at the target. Closing the page preserved progress. Cancelling removal preserved the group. Confirming with two hidden rows kept all three files byte-for-byte identical. The second group recovered its original item IDs and both destinations across a manager process restart. Brief checks that escaped observation remained unconfirmed.
 - **Isolation correction** — An early worker shared the task engine during archive tests. Verified and removed three sets of ten generated tasks and the two empty queue tables from the local database. SQLite integrity passed. Queue storage now has its own file and engine. Archive tests point at a temporary task path.
 - **Documentation impact** — Updated requirements, coverage, use cases, dashboard instructions, UI, API, architecture, decisions, configuration, backup, security, testing and Unreleased. Structural checks and both impact reviews passed without outstanding exceptions.
-- **Next action** — Review the tested revision in an [isolated preview](../../development/preview-environments.md). Check touch behavior on a physical phone and a slow move on the maintainer's storage. Functional acceptance, merge and release remain separate decisions.
+- **Functional acceptance** — On 2026-12-29 the maintainer accepted `pr-43-4d056dea8179` at `4d056dea81794d1ddbbbfa822aa232b423882954`. [PR #43](https://github.com/damiano-cacchiarelli/torrent-web-manager/pull/43) records the decision and the [preview and CI evidence](https://github.com/damiano-cacchiarelli/torrent-web-manager/actions/runs/52605464007). The maintainer gave overall acceptance. No device or storage test details were supplied.
+- **Next action** — The maintainer authorized merging PR #43 into `develop` once the final review and checks pass. Verify the published integration image before closing #38 and retiring the preview.
 
 ### Work history
 
@@ -45,3 +46,4 @@ Repeat the issue checklist against the running application. Include single-torre
 - 2026-12-27 — Applied maintainer feedback in Dashboard.vue. Use the same icon and label layout for Select and Exit selection, hiding the labels visually through 40rem. Updated browser_bulk.py and the user, UI and testing guides. Verified the Italian heading at 320, 640, 641 and 1366px. The Vite build, all 75 unit tests and both Chrome walkthroughs passed. Physical phone acceptance remains pending.
 - 2026-12-29 — The maintainer requested reversible scope selection. Select page and All items now deselect a fully selected group and select the whole group from a partial selection. Selections outside the group are preserved. Removing the last selected torrent closes selection mode. Updated browser_bulk.py, both languages, the affected guides, UC-02 and Unreleased. The Vite build, all 75 unit tests and the focused Chrome walkthrough passed, including filtered results, retained off-page selections and focus return on touch. Verify the refreshed PR image before functional acceptance.
 - 2026-12-29 — The maintainer removed the automatic exit at zero selected. Keep selection mode active when a scope or row is deselected, Clear selection is used or refresh drops the last selected torrent. Keep the scope buttons available and disable group actions at zero. Updated the guides, UC-02, Unreleased and browser_bulk.py. The Vite build, all 75 unit tests and the focused Chrome walkthrough passed. Verify the refreshed PR image before functional acceptance.
+- 2026-12-29 — Recorded the maintainer's functional acceptance of PR #43 and completed S33 for milestone 0.3.0.
