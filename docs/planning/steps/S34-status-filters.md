@@ -33,3 +33,4 @@ Check every filter against row identities and instance counts. Include the 104-r
 ### Work history
 
 - 2026-12-30 — The maintainer selected #41. Started the design on `fix/41-status-filters` from `develop` at `e9f228e`.
+- 2026-12-30 — Submitted mockup `5006682` for design review. The documentation checks passed with no outstanding warnings. Using the disposable profile from `tests/live_profile.py` with queueing enabled, one active slot and three complete private fixtures, qBittorrent 5.1.2 (Web API 2.11.4) reported one stalled and two queued uploads, all at zero speed. The WebUI showed all three rows under Seeding, with Completed 3, Running 3, Inactive 3 and Stalled 1. Repeat against the updated dashboard after implementation.
