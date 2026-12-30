@@ -51,6 +51,8 @@ If a refresh fails, the dashboard reports the failure and retains the time of th
 **Acceptance criteria**
 
 - Combined search and filters display only matching torrents. Status views show torrents in the selected state.
+- Each quick view and its matching Status option return the same rows. Counts cover the whole instance even when search, category or pagination reduce the visible list. A failed refresh retains the last successful rows and counts.
+- Seeding includes uploads in the queue or under verification. Downloading includes stopped and queued downloads. Active requires a positive rate in either direction. A stalled download can be active while uploading.
 - The Completed status filter includes completed torrents that are seeding, stopped, queued, or checking. The Stopped filter includes both complete and incomplete stopped torrents. The list identifies complete stopped torrents, and the details show the specific client-reported activity.
 - Pagination applies after filtering. Changing filters or page size returns to page one. Returning from torrent details restores the filters, page size and current page.
 - A successful refresh updates the data and the timestamp.

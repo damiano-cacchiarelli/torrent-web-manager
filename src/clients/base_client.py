@@ -47,6 +47,8 @@ class Torrent:
     pieces_num: int | None = None
     infohash_v1: str = ""
     infohash_v2: str = ""
+    dlspeed: int = 0
+    upspeed: int = 0
     state_group: str = field(init=False)
 
     def __post_init__(self):

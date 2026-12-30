@@ -1,9 +1,10 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
 import { t } from "../i18n.js";
-import { statusByValue, statusOptions } from "../torrent-status.js";
+import { statusByValue, statusGroups, statusOptions } from "../torrent-status.js";
 import AppIcon from "./AppIcon.vue";
 
+defineProps({ counts: { type: Object, required: true } });
 const model = defineModel({ type: String, required: true });
 const selected = computed(() => statusByValue.get(model.value));
 const root = ref(null);
@@ -18,7 +19,7 @@ function open() {
   activeIndex.value = statusOptions.indexOf(selected.value);
   expanded.value = true;
   trigger.value.focus({ preventScroll: true });
-  revealActive();
+  revealActive(true);
 }
 
 function close() {
@@ -32,9 +33,12 @@ function choose(index) {
   trigger.value.focus({ preventScroll: true });
 }
 
-async function revealActive() {
+async function revealActive(opening = false) {
   await nextTick();
-  if (expanded.value) listbox.value.children[activeIndex.value]?.scrollIntoView({ block: "nearest" });
+  if (!expanded.value) return;
+  if (opening) listbox.value.scrollIntoView({ block: "nearest" });
+  if (opening || activeIndex.value === 0) listbox.value.scrollTop = 0;
+  listbox.value.querySelector("[data-active]")?.scrollIntoView({ block: "nearest" });
 }
 
 function dismissOutside(event) {
@@ -97,21 +101,27 @@ onUnmounted(() => document.removeEventListener("pointerdown", dismissOutside));
   <div ref="root" class="field status-filter">
     <label id="status-label" for="status">{{ t("common.status") }}</label>
     <button id="status" ref="trigger" class="status-trigger" type="button" role="combobox"
-            aria-labelledby="status-label" aria-describedby="status-value" aria-controls="status-options"
+            aria-labelledby="status-label" aria-describedby="status-value status-total" aria-controls="status-options"
             :aria-expanded="expanded" :aria-activedescendant="expanded ? 'status-option-' + activeIndex : undefined"
             @click="expanded ? close() : open()" @keydown="navigate" @blur="close">
       <AppIcon :name="selected.icon" />
       <span id="status-value">{{ t(selected.label) }}</span>
+      <span class="status-count" id="status-total">{{ counts[model] }}</span>
       <AppIcon class="status-chevron" name="right" />
     </button>
-    <ul v-show="expanded" id="status-options" ref="listbox" class="status-options" role="listbox"
-        aria-labelledby="status-label">
-      <li v-for="(option, index) in statusOptions" :id="'status-option-' + index" :key="option.value"
-          role="option" :aria-selected="option.value === model" :data-active="index === activeIndex ? '' : undefined"
-          @mousedown.prevent @click="choose(index)">
-        <AppIcon :name="option.icon" />
-        <span>{{ t(option.label) }}</span>
-      </li>
-    </ul>
+    <div v-show="expanded" id="status-options" ref="listbox" class="status-options" role="listbox"
+         aria-labelledby="status-label" @mousedown.prevent>
+      <div v-for="group in statusGroups" :key="group.label" role="group" :aria-label="t(group.label)">
+        <div class="status-heading" aria-hidden="true">{{ t(group.label) }}</div>
+        <div v-for="option in group.options" :key="option.value" :id="'status-option-' + statusOptions.indexOf(option)"
+             role="option" :aria-selected="option.value === model"
+             :data-active="option === statusOptions[activeIndex] ? '' : undefined"
+             @click="choose(statusOptions.indexOf(option))">
+          <AppIcon :name="option.icon" />
+          <span>{{ t(option.label) }}</span>
+          <span class="status-count">{{ counts[option.value] }}</span>
+        </div>
+      </div>
+    </div>
   </div>
 </template>

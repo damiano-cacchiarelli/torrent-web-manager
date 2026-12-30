@@ -37,6 +37,12 @@ On Linux, CI uses `python -m playwright install --with-deps chromium` to install
 
 CI also builds a Linux container with a legacy YAML version and checks ping, embedded version and task storage. The image runs as UID 10001. In restrictive checkouts ensure copied application files and the mounted YAML are readable by that UID. Keep credentials in the environment. See the [release guide](releases.md) for publication.
 
+## Dashboard status filters
+
+The [offline walkthrough](../../tests/browser_preferences.py) compares all 15 options with a state matrix, including legacy paused states, queued checks, errors, transfer rates and rounded progress. The 104-row regression case has 3 stalled uploads, 32 queued uploads, 68 stopped uploads and 1 metadata download. Expect 35 seeding, 103 completed, 36 running, 68 stopped and 1 downloading. Check that filtering by name and category changes the result count while status totals survive a failed refresh. [Transfer checks](../../tests/browser_recovery.py) cover stop and removal.
+
+For the [S34 comparison](../planning/steps/S34-status-filters.md), use a separate disposable client with queueing enabled, one active upload and one active torrent allowed. Count slow torrents toward the limits. Add three complete private fixtures without peers and wait for one stalled upload and two queued uploads. Compare the three names under Seeding in both UIs. Expect three completed, three running, three inactive and one stalled. The manager also shows two under Queued. For activity differences on older clients see [Find a torrent](../user/torrents.md#find-a-torrent).
+
 ## Bulk operations
 
 Run [queue tests](../../tests/test_bulk.py) with the unit suite. They cover SQLite reopen, preflight conflicts, cancellation, a rejected check, ambiguous writes, client-initiated checks and deliberate retry. [Browser coverage](../../tests/browser_bulk.py) runs in the offline and live walkthroughs.

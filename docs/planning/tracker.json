@@ -468,7 +468,7 @@
       "id": "S34",
       "title": "Align dashboard status filters and counts",
       "path": "steps/S34-status-filters.md",
-      "status": "blocked",
+      "status": "in_progress",
       "depends_on": ["S03", "S05", "S19"],
       "feature_ids": ["F-02"],
       "use_case_ids": ["UC-02"],
@@ -476,7 +476,7 @@
       "owner": "Codex",
       "started_on": "2026-12-30",
       "completed_on": null,
-      "blocking_reason": "Awaiting the maintainer's design decision on the grouped Status mockup for #41."
+      "blocking_reason": null
     }
   ]
 }

@@ -5,7 +5,7 @@ import { useBulkSelection } from "./bulk-selection.js";
 import BulkActions from "./components/BulkActions.vue";
 import { dashboardKeys, dashboardParams } from "./dashboard-query.js";
 import { language, msg, t } from "./i18n.js";
-import { matchesStatus, rowStatusLabel, statusByValue, torrentStatusIcon } from "./torrent-status.js";
+import { rowStatusLabel, statusByValue, statusOptions, torrentStatusIcon } from "./torrent-status.js";
 import AddTorrent from "./components/AddTorrent.vue";
 import AppHeader from "./components/AppHeader.vue";
 import AppIcon from "./components/AppIcon.vue";
@@ -49,9 +49,10 @@ const categories = computed(() => {
 });
 const filteredTorrents = computed(() => {
   const search = query.value.trim().toLocaleLowerCase();
+  const { matches } = statusByValue.get(status.value);
   return (torrents.value || []).filter(torrent => torrent.name.toLocaleLowerCase().includes(search)
     && (!category.value || category.value === (torrent.category ? "name:" + torrent.category : "none"))
-    && matchesStatus(torrent, status.value));
+    && matches(torrent));
 });
 const totalPages = computed(() => Math.max(1, Math.ceil(filteredTorrents.value.length / size.value)));
 const visibleTorrents = computed(() => {
@@ -75,9 +76,11 @@ const selected = computed(() => desktop.value && !selecting.value
 const hasFilters = computed(() => Boolean(query.value || category.value || status.value));
 const filterCount = computed(() => Number(Boolean(category.value)) + Number(Boolean(status.value)));
 const statusCounts = computed(() => {
-  const counts = {};
+  const counts = Object.fromEntries(statusOptions.map(option => [option.value, 0]));
   for (const torrent of torrents.value || []) {
-    counts[torrent.state_group] = (counts[torrent.state_group] || 0) + 1;
+    for (const option of statusOptions) {
+      if (option.matches(torrent)) counts[option.value]++;
+    }
   }
   return counts;
 });
@@ -249,7 +252,7 @@ onUnmounted(() => {
               :aria-label="t(view.label)" :aria-describedby="'count-' + (view.value || 'All')" :aria-pressed="status === view.value"
               @click="status = status === view.value ? '' : view.value">
         <span class="quick-view-label"><span class="status-icon"><AppIcon :name="view.icon" /></span>{{ t(view.label) }}</span>
-        <strong :id="'count-' + (view.value || 'All')">{{ view.value ? statusCounts[view.value] || 0 : torrents.length }}</strong>
+        <strong :id="'count-' + (view.value || 'All')">{{ statusCounts[view.value] }}</strong>
       </button>
     </div>
     <div class="workbench" :data-inspector-open="selected ? '' : undefined">
@@ -274,9 +277,10 @@ onUnmounted(() => {
                 <input v-model="query" id="search" type="search" autocomplete="off" :placeholder="t('dashboard.searchExample')">
               </span>
             </label>
-            <button type="button" id="toggle-filters" class="app-button" :aria-expanded="showFilters"
+            <button type="button" id="toggle-filters" class="app-button phone-icon" :aria-expanded="showFilters"
                     aria-controls="torrent-filters" @click="showFilters = !showFilters">
-              {{ t("dashboard.filters") }}<template v-if="filterCount"> ({{ filterCount }})</template>
+              <AppIcon name="filter" /><span>{{ t("dashboard.filters") }}</span>
+              <b v-if="filterCount">{{ filterCount }}</b>
             </button>
           </div>
           <div id="torrent-filters" class="filter-fields" :hidden="!showFilters">
@@ -286,7 +290,7 @@ onUnmounted(() => {
                 <option v-for="name in categories" :key="name" :value="'name:' + name">{{ name }}</option>
               </select>
             </label>
-            <StatusFilter v-model="status" />
+            <StatusFilter v-model="status" :counts="statusCounts" />
             <div class="action-row">
               <button type="button" class="app-button" id="clear-filters" :disabled="!hasFilters"
                       @click="clearFilters">{{ t("dashboard.clear") }}</button>
