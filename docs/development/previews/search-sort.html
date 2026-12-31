@@ -4,8 +4,295 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Search and sort · Torrent Web Manager</title>
-<link rel="stylesheet" href="../../../src/web-ui/resources/css/index.css">
+<!-- Dashboard styles from src/web-ui/resources/css/index.css at b6614d5, embedded for standalone review. -->
 <style>
+:root {
+    color-scheme: light;
+    --app-background: #f0f3f7;
+    --app-surface: #fdfefe;
+    --app-header: #e4eaf2;
+    --app-border: #ced8e4;
+    --app-text: #19283b;
+    --app-muted: #455a73;
+    --app-accent: #22538e;
+    --app-on-accent: #ffffff;
+    --app-hover: #e4edf9;
+    --app-error: #892f37;
+    --app-error-bg: #f8e9eb;
+    --app-success: #215e47;
+    --app-success-bg: #e5f3ed;
+    --app-warning: #75501a;
+    --app-warning-bg: #f8eedb;
+    --rail: #151f2f;
+    --rail-hover: #263b55;
+    --rail-text: #e8eef5;
+    --rail-muted: #aabbd1;
+}
+
+:root[data-mode="dark"] {
+    color-scheme: dark;
+    --app-background: #151b24;
+    --app-surface: #1b2330;
+    --app-header: #222e3e;
+    --app-border: #3b4a5b;
+    --app-text: #e8eef5;
+    --app-muted: #afbed1;
+    --app-accent: #a9cbff;
+    --app-on-accent: #14243b;
+    --app-hover: #293d58;
+    --app-error: #ffb0b5;
+    --app-error-bg: #432b31;
+    --app-success: #a0dbbb;
+    --app-success-bg: #243e37;
+    --app-warning: #f3cb85;
+    --app-warning-bg: #443723;
+}
+
+body { margin: 0; background: var(--app-background); color: var(--app-text); font-family: system-ui, sans-serif; line-height: 1.5; }
+
+*, *::before, *::after { box-sizing: border-box; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+th { text-align: start; }
+input:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 3px; }
+
+a { color: var(--app-accent); text-underline-offset: 0.16em; }
+
+a:hover { color: var(--app-accent); }
+
+[hidden] { display: none !important; }
+
+:is(a, button, select, summary):focus-visible { outline: 2px solid var(--app-accent); outline-offset: 3px; }
+
+#app { display: grid; grid-template-columns: clamp(11.5rem, 16vw, 14rem) minmax(0, 1fr); grid-template-rows: auto 1fr; min-height: 100vh; --app-gutter: clamp(1rem, 3vw, 2.5rem); }
+
+.app-sidebar { grid-area: 1 / 1 / 3 / 2; padding: 1.5rem 1rem; background: var(--rail); color: var(--rail-text); }
+
+.app-sidebar-header { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+
+.app-width { width: min(100% - 2 * var(--app-gutter), 96rem); margin-inline: auto; }
+
+.app-header { grid-area: 1 / 2 / 2 / 3; border-bottom: 1px solid var(--app-border); background: var(--app-surface); }
+
+.app-header-content { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 1rem; min-height: 4.25rem; padding: 0.5rem var(--app-gutter); }
+
+.app-header-location { margin-inline-end: auto; font-size: 0.875rem; font-weight: 650; overflow-wrap: anywhere; }
+
+.app-brand { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--rail-text); font-size: 0.9375rem; font-weight: 650; text-decoration: none; }
+
+.app-brand:hover { color: var(--rail-text); text-decoration: underline; }
+
+.app-brand small { display: block; color: var(--rail-muted); font: inherit; font-weight: 500; }
+
+.app-mark { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: 0.65rem; background: #dceaff; color: #22538e; font-size: 1.25rem; }
+.app-mark .app-icon { width: 1.45rem; height: 1.45rem; }
+
+.app-nav { display: grid; gap: 0.4rem; }
+.app-sidebar .app-nav { margin-block-start: 2rem; }
+.app-nav a { display: flex; align-items: center; gap: 0.55rem; min-height: 2.75rem; padding: 0.5rem 0.75rem; border-radius: 0.5rem; font: inherit; font-size: 0.875rem; font-weight: 650; text-decoration: none; }
+.app-nav a { position: relative; }
+.app-sidebar .app-nav a { color: var(--rail-muted); }
+.app-sidebar .app-nav a:is([aria-current], :hover) { color: var(--rail-text); background: var(--rail-hover); }
+.app-sidebar :focus-visible { outline-color: #b7d6ff; }
+.app-nav a[aria-current]::before { content: ""; position: absolute; inset: 0.65rem auto 0.65rem 0; width: 3px; border-radius: 2px; background: currentColor; }
+.app-icon { flex: none; width: 1.125rem; height: 1.125rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.app-button { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; min-height: 2.75rem; padding: 0.3rem 0.875rem; border: 1px solid var(--app-border); border-radius: 0.5rem; background: var(--app-surface); color: var(--app-text); font: inherit; font-size: 0.875rem; font-weight: 600; }
+
+.app-button:hover { background: var(--app-hover); }
+
+.app-button:disabled { opacity: 0.65; }
+
+.app-button-primary { border-color: var(--app-accent); background: var(--app-accent); color: var(--app-on-accent); }
+
+.app-button-primary:hover { background: var(--app-accent); text-decoration: underline; }
+
+.app-content { grid-area: 2 / 2 / 3 / 3; padding-block: 1.85rem 2.5rem; }
+
+.app-content h1 { margin: 0; font-size: clamp(2rem, 3.5vw, 2.75rem); font-weight: 740; line-height: 1.17; letter-spacing: -0.04em; overflow-wrap: anywhere; }
+
+.page-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 1rem; }
+
+.result-count { margin: 0; color: var(--app-muted); font-size: 0.8125rem; }
+
+.workbench { display: grid; align-items: start; gap: clamp(0.75rem, 2vw, 1.375rem); grid-template-columns: minmax(0, 1fr); }
+
+.transfer-list,
+.workbench-inspector { min-width: 0; border: 1px solid var(--app-border); border-radius: 0.75rem; background: var(--app-surface); }
+
+.workbench-inspector { --detail-gutter: 1rem; padding: var(--detail-gutter); }
+
+.torrent-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+
+.torrent-table :is(th, td) { padding: 0.625rem 0.75rem; border-bottom: 1px solid var(--app-border); overflow-wrap: anywhere; vertical-align: middle; }
+
+.torrent-table td { line-height: 1.3; }
+
+.torrent-table th { background: var(--app-header); color: var(--app-muted); font-size: 0.75rem; font-weight: 600; }
+
+.torrent-table tbody tr:last-child td { border-bottom: 0; }
+.torrent-table th:nth-child(2) { width: 9.5rem; }
+.torrent-table th:nth-child(3) { width: 8.5rem; }
+
+.torrent-table tbody tr { cursor: pointer; }
+
+.torrent-table tbody tr:is([data-selected], :hover, :focus-within) { background: var(--app-hover); }
+
+.torrent-table tr[data-selected] td:first-child { box-shadow: inset 3px 0 var(--app-accent); }
+
+.torrent-table .torrent-name-cell { padding: 0; }
+
+.torrent-link { display: flex; align-items: center; gap: 0.6rem; min-height: 3.55rem; padding: 0.45rem 0.75rem; color: var(--app-text); font-size: 0.875rem; font-weight: 670; text-decoration: none; }
+
+.torrent-label { min-width: 0; }
+
+.torrent-file-icon, .status-icon { display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 0.45rem; color: var(--torrent-tone, var(--app-accent)); background: var(--torrent-tint, var(--app-hover)); }
+
+.torrent-link:hover .torrent-name { text-decoration: underline; }
+.torrent-link:focus-visible { outline-offset: -3px; }
+
+.torrent-category,
+.torrent-state { color: var(--app-muted); font-size: 0.75rem; }
+
+.torrent-category { display: block; margin-top: 0.125rem; }
+
+.torrent-meter { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+
+progress { display: block; width: 100%; height: 0.4rem; appearance: none; overflow: hidden; border: 0; border-radius: 999px; background: var(--app-header); color: var(--torrent-tone, var(--app-accent)); }
+progress::-webkit-progress-bar { background: var(--app-header); }
+progress::-webkit-progress-value { background: currentColor; border-radius: 999px; }
+progress::-moz-progress-bar { background: currentColor; border-radius: 999px; }
+.detail-progress { height: 0.55rem; }
+@media (forced-colors: active) {
+    progress { appearance: auto; }
+}
+.detail-heading { display: grid; gap: 0.65rem; margin: calc(-1 * var(--detail-gutter)) calc(-1 * var(--detail-gutter)) 1rem; padding: var(--detail-gutter); background: var(--app-header); border-block-end: 1px solid var(--app-border); border-radius: calc(0.75rem - 1px) calc(0.75rem - 1px) 0 0; }
+
+.detail-heading :is(h1, h2) { margin: 0; font-size: 1.35rem; line-height: 1.2; letter-spacing: -0.025em; font-weight: 740; overflow-wrap: anywhere; }
+
+.detail-heading-label, .detail-state-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; }
+.detail-heading-label { color: var(--app-muted); font-size: 0.8125rem; font-weight: 650; }
+.detail-state-row { margin-block-end: 0.6rem; }
+.detail-state-row strong { margin-inline-start: auto; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+
+.list-message { margin: 0; padding: 1rem; }
+
+@media (width > 64rem) {
+    .workbench[data-inspector-open] { grid-template-columns: minmax(0, 1fr) clamp(17.5rem, 24vw, 21rem); }
+}
+
+@media (max-width: 64rem) {
+    .workbench-inspector { display: none; }
+}
+
+.action-row, .list-pagination { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+
+.page-heading { flex-wrap: wrap; align-items: center; }
+.dashboard-meta { display: flex; flex-wrap: wrap; gap: 0.15rem 0.75rem; margin-block-start: 0.35rem; }
+.instance-line { margin: 0; color: var(--app-muted); font-size: 0.8125rem; overflow-wrap: anywhere; }
+.list-controls, dialog form { display: grid; gap: 0.875rem; }
+.list-controls { padding: 1rem; border-bottom: 1px solid var(--app-border); }
+.filter-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0.65rem; }
+.search-field { position: relative; display: flex; align-items: center; }
+.search-field .app-icon { position: absolute; inset-inline-start: 0.7rem; pointer-events: none; }
+.field .search-field input { min-height: 2.75rem; padding-inline-start: 2.2rem; }
+.search-field input::placeholder { opacity: 1; color: var(--app-muted); }
+.filter-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.filter-fields .action-row { grid-column: 1 / -1; }
+.field { display: grid; min-width: 0; gap: 0.25rem; font-size: 0.8125rem; font-weight: 550; color: var(--app-muted); }
+.field :is(input, select) { width: 100%; min-width: 0; min-height: 2.25rem; padding: 0.375rem 0.625rem; border: 1px solid var(--app-border); border-radius: 6px; background: var(--app-surface); color: var(--app-text); font: inherit; font-weight: 400; }
+.quick-views { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; margin-block-end: 1.5rem; }
+.quick-views button { display: grid; gap: 0.35rem; min-width: 0; min-height: 2.75rem; padding: 0.85rem 1rem; border: 1px solid var(--app-border); border-radius: 0.65rem; background: var(--app-surface); color: var(--app-text); font: inherit; font-size: 0.875rem; font-weight: 650; text-align: start; overflow-wrap: anywhere; }
+.quick-views button:is(:hover, [aria-pressed="true"]) { background: var(--app-hover); color: var(--app-accent); }
+.quick-views button[aria-pressed="true"] { border-color: var(--app-accent); box-shadow: inset 0 -2px var(--app-accent); }
+.quick-view-label { display: flex; align-items: center; gap: 0.55rem; }
+.quick-views strong { font-size: 1.8rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.list-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; padding: 1rem 1rem 0; }
+.list-heading h2 { margin: 0; font-size: 1.125rem; }
+.torrent-state { display: inline-flex; align-items: center; gap: 0.34rem; padding: 0.2rem 0.5rem; border-radius: 999px; background: var(--torrent-tint, var(--app-header)); color: var(--torrent-tone, var(--app-muted)); font-weight: 650; line-height: 1.3; max-width: 100%; overflow-wrap: anywhere; }
+.torrent-state > span { min-width: 0; }
+.torrent-state .app-icon { width: 0.825rem; height: 0.825rem; }
+[data-group="Downloading"] { --torrent-tone: var(--app-accent); --torrent-tint: var(--app-hover); }
+[data-group="Seeding"] { --torrent-tone: var(--app-success); --torrent-tint: var(--app-success-bg); }
+[data-group="Error"] { --torrent-tone: var(--app-error); --torrent-tint: var(--app-error-bg); }
+button:disabled { opacity: 0.65; }
+.list-pagination { justify-content: space-between; padding: 0.55rem 0.75rem; border-top: 1px solid var(--app-border); color: var(--app-muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.list-pagination .action-row { gap: 0.5rem 0.75rem; }
+.pager-button { min-width: 2.75rem; padding-inline: 0.55rem; }
+dialog { color: var(--app-text); background: var(--app-surface); border: 1px solid var(--app-border); border-radius: 10px; padding: 1.25rem; }
+dialog { width: min(28rem, calc(100% - 2rem)); }
+dialog::backdrop { background: rgb(15 25 39 / 55%); }
+dialog h2 { margin: 0; font-size: 1.125rem; }
+dialog .action-row { justify-content: flex-end; }
+.theme-options { display: grid; gap: 0.55rem; margin: 0; padding: 0; border: 0; }
+.theme-options legend { padding: 0 0 0.6rem; color: var(--app-muted); }
+.theme-options label { display: flex; align-items: center; gap: 0.65rem; min-height: 3.85rem; padding: 0.55rem 0.75rem; border: 1px solid var(--app-border); border-radius: 0.5rem; cursor: pointer; }
+.theme-options label:has(:checked) { border-color: var(--app-accent); background: var(--app-hover); }
+.theme-options input { width: 1.15rem; height: 1.15rem; margin: 0; flex: none; accent-color: var(--app-accent); }
+
+@media (max-width: 54rem) {
+    #app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr; }
+    .app-sidebar { grid-area: 1 / 1; padding-block: 0.65rem; }
+    .app-header { grid-area: 2 / 1; }
+    .app-header-content { gap: 0.25rem 0.65rem; min-height: 3rem; padding-block: 0.35rem; }
+    .app-content { grid-area: 3 / 1; padding-block-start: 1rem; }
+    .quick-views { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; margin-block-end: 1rem; }
+    .quick-views button { display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 0.65rem; }
+    .quick-views strong { font-size: 1.15rem; }
+    .status-icon, .torrent-file-icon { display: none; }
+    .field :is(input, select), .app-button { min-height: 44px; }
+    .field :is(input, select) { font-size: 1rem; }
+}
+
+.list-summary { display: contents; }
+
+@media (max-width: 40rem) {
+    .dashboard-heading { gap: 0.5rem; }
+    .dashboard-heading > div { display: contents; }
+    .dashboard-heading h1 { flex: 1; min-width: 0; }
+    .dashboard-heading .dashboard-meta { order: 1; flex-basis: 100%; margin: 0; }
+    .transfer-list .list-heading { flex-wrap: nowrap; }
+    .list-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.5rem; }
+    #toggle-filters { position: relative; width: 44px; }
+    #toggle-filters b { position: absolute; inset: -0.4rem -0.4rem auto auto; min-width: 1.2rem; border-radius: 1rem; background: var(--app-accent); color: var(--app-on-accent); font-size: 0.75rem; line-height: 1.2rem; }
+    .phone-icon { flex: 0 0 2.75rem; padding-inline: 0; }
+
+    .torrent-table, .torrent-table tbody { display: block; }
+
+    /* Keep column and icon labels available to assistive technology. */
+    .torrent-table thead, .phone-icon > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+    .torrent-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) 44%; align-items: center; column-gap: 0.75rem; padding-block-end: 0.625rem; border-block-end: 1px solid var(--app-border); }
+
+    .torrent-table tbody tr:last-child { border-block-end: 0; }
+    .torrent-table tbody tr:active { background: var(--app-hover); }
+    .torrent-table td { display: block; padding: 0; border: 0; }
+    .torrent-name-cell { grid-column: 1 / -1; }
+    .torrent-table .torrent-status-cell { padding-inline-start: 0.75rem; }
+    .torrent-table .torrent-progress-cell { padding-inline-end: 0.75rem; }
+    .torrent-link { min-height: 44px; padding-block: 0.5rem 0.375rem; }
+    .torrent-meter { grid-template-columns: minmax(0, 1fr) minmax(2.5em, max-content); }
+    .torrent-meter span { text-align: end; }
+}
+
+@media (max-width: 31rem) {
+    .filter-fields { grid-template-columns: minmax(0, 1fr); }
+    .list-controls { padding: 0.75rem; }
+}
+
+.list-heading:has(#bulk-select) { align-items: center; }
+.list-heading .result-count { margin-inline-end: auto; }
+.torrent-table tbody { -webkit-touch-callout: none; }
+@media (pointer: coarse) {
+    .torrent-table tbody { user-select: none; }
+}
+.torrent-link:has(input) { cursor: pointer; }
+.torrent-link:has(input):hover .torrent-name { text-decoration: none; }
+.torrent-link input { flex: none; margin: 0 0.25rem; width: 1.2rem; height: 1.2rem; accent-color: var(--app-accent); }
+.bulk-bar { padding: 0.625rem 1rem; border-bottom: 1px solid var(--app-border); justify-content: space-between; font-size: 0.875rem; }
+.bulk-bar { display: flex; flex-wrap: wrap; gap: 0.5rem 1.125rem; align-items: center; position: sticky; top: 0; z-index: 2; background: var(--app-hover); box-shadow: 0 3px 6px #00000008; }
+</style>
+<style>
+  #app[data-static] :is(.app-nav, .app-header button, #refresh, #bulk-select, .list-pagination) {display:none}
   .app-header-content {display:flex; gap:.5rem}
   .app-header-location {font-size:.8125rem}
   .filter-search {grid-template-columns:minmax(0,1fr) auto auto; gap:.625rem}
@@ -50,7 +337,7 @@
 </style>
 </head>
 <body>
-<div id="app">
+<div id="app" data-static>
   <header class="app-sidebar">
     <div class="app-sidebar-header">
       <a class="app-brand" href="#main"><span class="app-mark" data-icon="download"></span>
@@ -60,13 +347,13 @@
       <span data-text="Torrent|Torrents"></span></a></nav>
   </header>
   <div class="app-header"><div class="app-header-content">
-    <span class="app-header-location" data-text="Anteprima #40 · Dati simulati|Preview #40 · Sample data"></span>
+    <span class="app-header-location" data-text="Anteprima #40 · Dati simulati|Preview #40 · Sample data">Anteprima statica #40 · Apri il file in un browser con JavaScript per provare i comandi.</span>
     <button class="app-button" id="language" data-text="English|Italiano"></button>
     <button class="app-button" id="theme"></button>
   </div></div>
   <main class="app-width app-content" id="main">
     <div class="page-heading dashboard-heading">
-      <div><h1 data-text="Torrent|Torrents"></h1>
+      <div><h1 data-text="Torrent|Torrents">Torrent</h1>
         <div class="dashboard-meta"><p class="instance-line" role="status" id="updated"></p></div>
       </div>
       <button class="app-button phone-icon" id="refresh"><i data-icon="refresh"></i><span data-text="Aggiorna|Refresh"></span></button>
@@ -75,22 +362,26 @@
     <div class="workbench">
     <section class="transfer-list">
       <header class="list-heading"><div class="list-summary">
-        <h2 tabindex="-1" data-text="Elenco torrent|Torrent list"></h2>
+        <h2 tabindex="-1" data-text="Elenco torrent|Torrent list">Elenco torrent</h2>
         <p class="result-count" role="status"></p>
       </div>
       <button class="app-button phone-icon" id="bulk-select"></button></header>
       <div class="list-controls">
         <div class="filter-search">
           <div class="field">
-            <label for="search" data-text="Cerca per nome|Search by name"></label>
+            <label for="search" data-text="Cerca per nome|Search by name">Cerca per nome</label>
             <div class="search-field">
               <svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 10.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0zm-1 4.5 4 4"/></svg>
-              <input type="search" id="search" autocomplete="off" placeholder="Ubuntu">
+              <input type="search" id="search" autocomplete="off" placeholder="Ubuntu" disabled>
               <button id="erase" data-icon="close" hidden></button>
             </div>
           </div>
-          <button class="app-button phone-icon" id="toggle-filters" aria-expanded="false" aria-controls="fields"></button>
-          <button class="app-button phone-icon" id="sort" aria-haspopup="dialog" aria-controls="ordering"></button>
+          <button class="app-button phone-icon" id="toggle-filters" aria-expanded="false" aria-controls="fields" disabled>
+            <svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v5l-4 2v-7z"/></svg><span>Filtri</span>
+          </button>
+          <button class="app-button phone-icon" id="sort" aria-haspopup="dialog" aria-controls="ordering" disabled>
+            <svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V4m-4 4 4-4 4 4m6-4v16m-4-4 4 4 4-4"/></svg><span>Ordina</span>
+          </button>
         </div>
         <p id="summary" role="status" hidden></p>
         <div class="filter-fields" id="fields" hidden>
@@ -106,9 +397,17 @@
       </div>
       <div class="bulk-bar" id="selection" role="status" hidden></div>
       <table class="torrent-table" role="table">
-        <thead role="rowgroup"><tr role="row"><th role="columnheader" data-text="Nome|Name"></th>
-          <th role="columnheader" data-text="Stato|Status"></th><th role="columnheader" data-text="Avanzamento|Progress"></th></tr></thead>
-        <tbody role="rowgroup"></tbody>
+        <thead role="rowgroup"><tr role="row"><th role="columnheader" data-text="Nome|Name">Nome</th>
+          <th role="columnheader" data-text="Stato|Status">Stato</th><th role="columnheader" data-text="Avanzamento|Progress">Avanzamento</th></tr></thead>
+        <tbody role="rowgroup">
+          <tr role="row">
+            <td role="cell" class="torrent-name-cell"><span class="torrent-link">Ubuntu.24.04.Desktop</span></td>
+            <td role="cell" class="torrent-status-cell"><span class="torrent-state" data-group="Downloading">In download</span></td>
+            <td role="cell" class="torrent-progress-cell"><div class="torrent-meter">
+              <progress data-group="Downloading" aria-label="Avanzamento" max="100" value="28"></progress><span>28%</span>
+            </div></td>
+          </tr>
+        </tbody>
       </table>
       <p class="list-message" data-text="Nessun risultato. Prova con meno parole o modifica i filtri.|No matches. Try fewer words or change your filters." hidden></p>
       <div class="list-pagination">
@@ -143,7 +442,7 @@
     </fieldset>
     <div class="action-row">
       <button type="button" class="app-button" id="cancel" data-text="Annulla|Cancel"></button>
-      <button class="app-button app-button-primary" data-text="Applica|Apply"></button>
+      <button type="button" class="app-button app-button-primary" id="apply" data-text="Applica|Apply"></button>
     </div>
   </form>
 </dialog>
@@ -316,12 +615,13 @@ $("#criteria").onchange = e => {
   const key = e.target.value;
   directions(key, key === field ? direction : ["added","size"].includes(key) ? "desc" : "asc");
 };
-form.onsubmit = () => {
+$("#apply").onclick = () => {
   const key = form.elements.field.value;
   const order = key === "client" ? "asc" : form.elements.direction.value;
   if (key !== field || order !== direction) page = 1;
   field = key;
   direction = order;
+  dialog.close();
   render();
 };
 $("#cancel").onclick = () => dialog.close();
@@ -388,6 +688,8 @@ for (const [id,delta] of [["#prev",-1],["#next",1]]) {
   $(id).onclick = () => {page += delta; results(); $(".list-heading h2").focus()};
 }
 render();
+$("#app").removeAttribute("data-static");
+search.disabled = $("#toggle-filters").disabled = sort.disabled = false;
 </script>
 </body>
 </html>
