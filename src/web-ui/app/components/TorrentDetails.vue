@@ -11,6 +11,7 @@ const props = defineProps({
   hash: String,
   name: String,
   clientName: String,
+  deferRead: Boolean,
   href: String,
   heading: { type: String, default: "h2" },
 });
@@ -195,7 +196,9 @@ watch([() => props.hash, () => props.clientName], ([hash, clientName]) => {
   notice.value = {};
   read.value = { message: msg(hash ? "details.loading" : "details.noSelection") };
   if (key) restoreCheck(key);
-  if (hash) load();
+  // Avoid reading details for every intermediate match while typing in the dashboard.
+  if (hash && props.deferRead && !checks.has(key)) timer = setTimeout(load, 250);
+  else if (hash) load();
 }, { immediate: true });
 
 async function edit(change, opener) {

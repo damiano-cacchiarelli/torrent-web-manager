@@ -10,6 +10,8 @@ An administrator can configure one qBittorrent instance. The dashboard uses that
 
 Users can see each torrent's name, status, category, and progress. They can search by name, combine category and status filters, and open quick views for all torrents, downloads, seeding, and errors. The Status dropdown and quick views show counts for the active instance. A torrent can match several filters. For example, an upload waiting in the queue counts toward Seeding, Completed and Queued. They can browse the matching results in pages of 20, 50, or 100. [UC-02 Browse torrents](use-cases.md#uc-02-browse-torrents)
 
+Users can search by several partial words and sort all matches by name, addition time, progress, total size or category. They can save a default order in Settings and override it for one list without changing the qBittorrent queue.
+
 In torrent details, users can stop a transfer or confirm removal from qBittorrent while keeping the downloaded files.
 
 Users can also [select across pages and filters](../user/torrents.md#work-with-several-torrents), review hidden targets and stop, remove or move and recheck the selected torrents. The manager keeps group progress available after the browser closes.

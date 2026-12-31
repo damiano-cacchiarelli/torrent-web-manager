@@ -39,7 +39,9 @@ At DEBUG the [qBittorrent adapter](../../src/clients/qbittorrent/qbitttorrent_cl
 
 The [dashboard](../../src/web-ui/app/Dashboard.vue) stores filters in URL parameters and keeps the last successful list after read errors. The [status predicates](../../src/web-ui/app/torrent-status.js) evaluate raw states and rates from the same list snapshot. The dashboard counts every match before search, category selection and pagination. Rows and details keep the original activity labels. The inspector and standalone page share [one detail component](../../src/web-ui/app/components/TorrentDetails.vue). It polls sequentially and saves pending checks by instance and hash in tab session storage when available. Leaving the view interrupts observation. A missed active phase can leave the outcome unknown. See [operation tracking](decisions/D-05.md).
 
-[Settings](../../src/web-ui/app/SettingsPage.vue) controls the [theme](../../src/web-ui/app/appearance.js) and [language](../../src/web-ui/app/i18n.js). The browser stores these preferences locally across pages. See [interface translations](internationalization.md).
+[Settings](../../src/web-ui/app/SettingsPage.vue) controls the [theme](../../src/web-ui/app/appearance.js), [language](../../src/web-ui/app/i18n.js) and [default torrent order](../../src/web-ui/app/torrent-list.js). The browser stores these preferences locally across pages. See [interface translations](internationalization.md).
+
+The dashboard uses a valid `sort` URL value first, then the browser's `torrent-web-manager.torrent-order`, then client order. The order can be `client` or a field and direction such as `added_on-desc`. The [dashboard query](../../src/web-ui/app/dashboard-query.js) preserves overrides through details, including a return to client order when the default is different. Sort the filtered copy before paging. Ties use natural name order and then the hash. Selection remains keyed by hash.
 
 ## Bulk queue
 

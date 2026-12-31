@@ -283,12 +283,14 @@ def check_seeding_counts(page, base, torrents):
     expect(rows.locator(".torrent-name")).to_have_text(names[20:35])
     page.locator("#search").fill("Sample 01")
     page.locator("#category").select_option("name:Library")
-    expect(rows.locator(".torrent-name")).to_have_text(names[10:19:2])
-    expect(page.locator("[data-torrent-count]")).to_contain_text("5 of 104")
+    # The partial term "01" also occurs in "001".
+    matches = [names[0], *names[10:19:2]]
+    expect(rows.locator(".torrent-name")).to_have_text(matches)
+    expect(page.locator("[data-torrent-count]")).to_contain_text("6 of 104")
     page.route("**/api/torrents?*", lambda r: r.fulfill(status=503, json={"detail": "Refresh failed."}), times=1)
     page.locator("#refresh-list").tap()
     expect(page.locator("#instance-status")).to_contain_text("Refresh failed.")
-    expect(rows.locator(".torrent-name")).to_have_text(names[10:19:2])
+    expect(rows.locator(".torrent-name")).to_have_text(matches)
     expect(counts).to_have_text(["104", "1", "35", "0"])
     page.locator("#status").tap()
     expect(page.locator("#status-options .status-count")).to_have_text(

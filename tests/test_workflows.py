@@ -69,23 +69,26 @@ class TorrentTests(unittest.TestCase):
         self.assertEqual(self.api.post("/api/torrents/all/recheck", params=Q).status_code, 422)
         self.client.recheck.assert_not_called()
 
-    def test_list_transfer_rates(self):
-        def row(**rates):
+    def test_list_transfer_rates_and_sort_fields(self):
+        def row(**fields):
             data = Mock(state="stalledDL", category="", save_path="/test", progress=0.5, hash=HASH)
             data.name = "Sample"
-            data.get.side_effect = rates.get
+            data.get.side_effect = fields.get
             return data
 
         adapter = QBittorrentClient.__new__(QBittorrentClient)
         with patch.object(adapter, "_call", return_value=[
-            row(dlspeed=42, upspeed=17), row(), row(dlspeed=None, upspeed=-5),
-            row(dlspeed="bad", upspeed=20),
+            row(dlspeed=42, upspeed=17, added_on=1700000000, total_size=2**34, size=1), row(),
+            row(dlspeed=None, upspeed=-5, added_on=0, total_size=-1),
+            row(dlspeed="bad", upspeed=20, added_on="bad", total_size=0),
         ]) as call:
             self.client.list_torrents.side_effect = adapter.list_torrents
             result = self.api.get("/api/torrents", params=Q).json()
             call.assert_called_once_with("torrents_info")
         self.assertEqual([(t["dlspeed"], t["upspeed"]) for t in result],
                          [(42, 17), (0, 0), (0, 0), (0, 20)])
+        self.assertEqual([(t["added_on"], t["total_size"]) for t in result],
+                         [(1700000000, 2**34), (None, None), (None, None), (None, 0)])
 
     def test_add_contracts(self):
         self.client.get_torrent.return_value = None

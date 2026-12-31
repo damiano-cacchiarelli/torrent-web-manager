@@ -586,11 +586,32 @@ progress::-moz-progress-bar { background: currentColor; border-radius: 999px; }
 .instance-line[data-type="error"] { color: var(--app-error); }
 .list-controls, .task-panel, .change-form, dialog form { display: grid; gap: 0.875rem; }
 .list-controls { padding: 1rem; border-bottom: 1px solid var(--app-border); }
-.filter-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0.65rem; }
+.filter-search { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; gap: 0.625rem; }
 .search-field { position: relative; display: flex; align-items: center; }
-.search-field .app-icon { position: absolute; inset-inline-start: 0.7rem; pointer-events: none; }
-.field .search-field input { min-height: 2.75rem; padding-inline-start: 2.2rem; }
+.search-field > .app-icon { position: absolute; inset-inline-start: 0.7rem; pointer-events: none; }
+.field .search-field input { min-height: 2.75rem; padding-inline-start: 2.2rem; font-size: 1rem; }
 .search-field input::placeholder { opacity: 1; color: var(--app-muted); }
+#search::-webkit-search-cancel-button { display: none; }
+#search:not(:placeholder-shown) { padding-inline-end: 2.8rem; }
+#clear-search {
+    position: absolute; inset-inline-end: 0; width: 44px; height: 44px; display: grid; place-items: center;
+    border: 0; background: transparent; border-radius: 0.5rem; color: var(--app-accent);
+}
+#clear-search:hover { background: var(--app-hover); }
+.sort-active { position: relative; color: var(--app-accent); border-color: currentColor; background: var(--app-hover); }
+.sort-active::after {
+    content: ""; position: absolute; inset: 4px 4px auto auto;
+    width: 7px; height: 7px; background: currentColor; border-radius: 50%;
+}
+.sort-summary { margin: 0; font-size: 0.8125rem; color: var(--app-accent); font-weight: 600; }
+.torrent-category:empty { display: none; }
+#sort-dialog { max-height: 92dvh; font-size: 0.875rem; }
+body:has(#sort-dialog[open]) { overflow: hidden; }
+#sort-dialog fieldset { gap: 0.5rem; min-width: 0; }
+#sort-dialog label { min-height: 44px; padding: 0.45rem 0.625rem; gap: 0.5rem; }
+#sort-dialog label:hover { background: var(--app-hover); }
+#sort-dialog label:has(:checked) { color: var(--app-accent); font-weight: 650; }
+#sort-dialog .sort-directions { grid-template-columns: repeat(2, minmax(0, 1fr)); line-height: 1.2; }
 .filter-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
 .filter-fields .action-row { grid-column: 1 / -1; }
 .field { display: grid; min-width: 0; gap: 0.25rem; font-size: 0.8125rem; font-weight: 550; color: var(--app-muted); }
@@ -875,7 +896,7 @@ button.task-check:hover .task-check-mark { border-color: var(--app-accent); back
     .app-content { grid-area: 3 / 1; padding-block-start: 1rem; }
     .quick-views { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; margin-block-end: 1rem; }
     .quick-views button { display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 0.65rem; }
-    .quick-views strong { font-size: 1.15rem; }
+    .quick-views strong { font-size: 1.15rem; flex-shrink: 0; }
     .status-icon, .torrent-file-icon { display: none; }
     .app-back { display: inline-flex; align-items: center; min-height: 44px; }
     .field :is(input, select, textarea, .status-trigger), .app-button, .app-version, .path-button { min-height: 44px; }
@@ -892,7 +913,11 @@ button.task-check:hover .task-check-mark { border-color: var(--app-accent); back
     .dashboard-heading #open-add { order: 2; }
     .transfer-list .list-heading { flex-wrap: nowrap; }
     .list-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.5rem; }
-    #toggle-filters { position: relative; width: 44px; }
+    .filter-search { gap: 0.5rem; }
+    #sort-torrents, #toggle-filters { position: relative; width: 44px; }
+    #search:not(:placeholder-shown) { padding-inline-start: 0.5rem; }
+    .search-field:has(#search:not(:placeholder-shown)) > .app-icon { display: none; }
+    #sort-dialog .sort-directions { grid-template-columns: 1fr; }
     #toggle-filters b {
         position: absolute;
         inset: -0.4rem -0.4rem auto auto;
@@ -949,6 +974,11 @@ button.task-check:hover .task-check-mark { border-color: var(--app-accent); back
     .task-list > li { grid-template-columns: 2.75rem minmax(0, 1fr); }
     .task-list .action-row { grid-column: 2; }
     .list-controls { padding: 0.75rem; }
+}
+
+@media (max-width: 22rem) {
+    .list-controls { padding-inline: 0.5rem; }
+    #sort-dialog { padding: 1rem; }
 }
 
 .list-heading:has(#bulk-select) { align-items: center; }

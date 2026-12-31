@@ -1,7 +1,24 @@
 <script setup>
+import { ref } from "vue";
 import { appearance, modes, setAppearance } from "./appearance.js";
 import AppHeader from "./components/AppHeader.vue";
 import { language, languages, setLanguage, t } from "./i18n.js";
+import { defaultOrder, findOrder, orderLabel, orders, saveOrder } from "./torrent-list.js";
+
+const order = ref(defaultOrder());
+const saveFailed = ref(false);
+
+function changeOrder(event) {
+  const choice = findOrder(event.target.value);
+  try {
+    saveOrder(choice);
+    order.value = choice;
+    saveFailed.value = false;
+  } catch {
+    event.target.value = order.value.id;
+    saveFailed.value = true;
+  }
+}
 </script>
 
 <template>
@@ -30,6 +47,16 @@ import { language, languages, setLanguage, t } from "./i18n.js";
           </option>
         </select>
       </div>
+    </section>
+    <section class="task-panel" aria-labelledby="order-heading">
+      <h2 id="order-heading"><label for="settings-order">{{ t("settings.order") }}</label></h2>
+      <div class="field">
+        <select id="settings-order" :value="order.id" aria-describedby="order-help" @change="changeOrder">
+          <option v-for="choice in orders" :key="choice.id" :value="choice.id">{{ orderLabel(choice) }}</option>
+        </select>
+        <span id="order-help">{{ t("settings.orderHelp") }}</span>
+      </div>
+      <p v-if="saveFailed" class="view-message" data-type="error" role="alert">{{ t("settings.orderError") }}</p>
     </section>
   </main>
 </template>

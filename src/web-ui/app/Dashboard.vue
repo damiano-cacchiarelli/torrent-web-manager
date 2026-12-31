@@ -5,11 +5,13 @@ import { useBulkSelection } from "./bulk-selection.js";
 import BulkActions from "./components/BulkActions.vue";
 import { dashboardKeys, dashboardParams } from "./dashboard-query.js";
 import { language, msg, t } from "./i18n.js";
+import { compareTorrents, defaultOrder, findOrder, nameMatcher, orderLabel, sortMetadata } from "./torrent-list.js";
 import { rowStatusLabel, statusByValue, statusOptions, torrentStatusIcon } from "./torrent-status.js";
 import AddTorrent from "./components/AddTorrent.vue";
 import AppHeader from "./components/AppHeader.vue";
 import AppIcon from "./components/AppIcon.vue";
 import StatusFilter from "./components/StatusFilter.vue";
+import TorrentSort from "./components/TorrentSort.vue";
 import StatusMessage from "./components/StatusMessage.vue";
 import TorrentDetails from "./components/TorrentDetails.vue";
 
@@ -20,6 +22,9 @@ const quickViews = [
 const pageSizes = [20, 50, 100];
 const params = dashboardParams();
 const query = ref(params.get("q") || "");
+const searchInput = ref(null);
+const preferredOrder = defaultOrder();
+const order = ref(findOrder(params.get("sort")) ?? preferredOrder);
 const category = ref(params.get("category") || "");
 const status = ref(statusByValue.has(params.get("status")) ? params.get("status") : "");
 const showFilters = ref(Boolean(category.value || status.value));
@@ -48,11 +53,12 @@ const categories = computed(() => {
   return [...names].sort();
 });
 const filteredTorrents = computed(() => {
-  const search = query.value.trim().toLocaleLowerCase();
+  const matchesName = nameMatcher(query.value);
   const { matches } = statusByValue.get(status.value);
-  return (torrents.value || []).filter(torrent => torrent.name.toLocaleLowerCase().includes(search)
-    && (!category.value || category.value === (torrent.category ? "name:" + torrent.category : "none"))
-    && matches(torrent));
+  const result = (torrents.value || []).filter(torrent =>
+    (!category.value || category.value === (torrent.category ? "name:" + torrent.category : "none"))
+    && matches(torrent) && matchesName(torrent.name));
+  return order.value.direction ? result.sort(compareTorrents(order.value)) : result;
 });
 const totalPages = computed(() => Math.max(1, Math.ceil(filteredTorrents.value.length / size.value)));
 const visibleTorrents = computed(() => {
@@ -62,6 +68,7 @@ const visibleTorrents = computed(() => {
 const listParams = computed(() => {
   const search = new URLSearchParams();
   for (const [key, value] of [["q", query.value], ["category", category.value], ["status", status.value],
+    ["sort", order.value.direction || preferredOrder.direction ? order.value.id : ""],
     ["page", page.value > 1 ? page.value : ""], ["size", size.value !== pageSizes[0] ? size.value : ""]]) {
     if (value) search.set(key, value);
   }
@@ -126,6 +133,17 @@ function clearFilters() {
   status.value = "";
 }
 
+function rowMetadata(torrent) {
+  const extra = sortMetadata(torrent, order.value.field.key);
+  const category = torrent.category || (extra || order.value.field.key === "category" ? t("dashboard.uncategorized") : "");
+  return extra ? category + " · " + extra : category;
+}
+
+function clearSearch() {
+  query.value = "";
+  searchInput.value.focus();
+}
+
 async function toggleSelection() {
   if (selecting.value) return clear();
   selecting.value = true;
@@ -134,7 +152,7 @@ async function toggleSelection() {
   document.querySelector(".bulk-bar button:enabled")?.focus({ preventScroll: true });
 }
 
-watch([query, category, status, size], () => { page.value = 1; }, { flush: "sync" });
+watch([query, category, status, size, order], () => { page.value = 1; }, { flush: "sync" });
 watch(listParams, search => {
   const url = new URL(location.href);
   for (const key of dashboardKeys) url.searchParams.delete(key);
@@ -271,18 +289,24 @@ onUnmounted(() => {
         <StatusMessage class="list-message" v-bind="transferFeedback" />
         <div class="list-controls">
           <div class="filter-search">
-            <label class="field">{{ t("dashboard.search") }}
+            <div class="field">
+              <label for="search">{{ t("dashboard.search") }}</label>
               <span class="search-field">
                 <AppIcon name="search" />
-                <input v-model="query" id="search" type="search" autocomplete="off" :placeholder="t('dashboard.searchExample')">
+                <input ref="searchInput" v-model="query" id="search" type="search" autocomplete="off" :placeholder="t('dashboard.searchExample')">
+                <button v-if="query" type="button" id="clear-search" :aria-label="t('dashboard.clearSearch')" @click="clearSearch">
+                  <AppIcon name="close" />
+                </button>
               </span>
-            </label>
+            </div>
             <button type="button" id="toggle-filters" class="app-button phone-icon" :aria-expanded="showFilters"
                     aria-controls="torrent-filters" @click="showFilters = !showFilters">
               <AppIcon name="filter" /><span>{{ t("dashboard.filters") }}</span>
               <b v-if="filterCount">{{ filterCount }}</b>
             </button>
+            <TorrentSort v-model="order" />
           </div>
+          <p v-if="order.direction" class="sort-summary" role="status">{{ orderLabel(order) }}</p>
           <div id="torrent-filters" class="filter-fields" :hidden="!showFilters">
             <label class="field"><span id="category-label">{{ t("common.category") }}</span>
               <select v-model="category" id="category" aria-labelledby="category-label">
@@ -315,7 +339,7 @@ onUnmounted(() => {
                 @click="selectTorrent($event, torrent)">
               <td class="torrent-name-cell" role="cell">
                 <component :is="selecting ? 'span' : 'a'" class="torrent-link" :href="selecting ? undefined : detailsHref(torrent)"
-                   :aria-label="torrent.name" :aria-describedby="torrent.category ? 'category-' + torrent.hash : undefined"
+                   :aria-label="torrent.name" :aria-describedby="'category-' + torrent.hash"
                    :aria-current="selected?.hash === torrent.hash ? 'true' : undefined">
                   <input v-if="selecting" type="checkbox" :aria-label="torrent.name" :checked="hashes.has(torrent.hash)">
                   <span v-else class="torrent-file-icon"><AppIcon name="file" /></span>
@@ -323,7 +347,7 @@ onUnmounted(() => {
                     <span class="torrent-name">
                       <template v-for="(part, index) in torrent.name.split(/(?<=[._])/u)" :key="index">{{ part }}<wbr></template>
                     </span>
-                    <span v-if="torrent.category" :id="'category-' + torrent.hash" class="torrent-category">{{ torrent.category }}</span>
+                    <span :id="'category-' + torrent.hash" class="torrent-category">{{ rowMetadata(torrent) }}</span>
                   </span>
                 </component>
               </td>
@@ -343,6 +367,7 @@ onUnmounted(() => {
           </tbody>
         </table>
         <StatusMessage class="list-message" data-list-message :message="listNotice" :error="loadFailed && torrents === null" />
+        <p v-if="query && torrents?.length && !filteredTorrents.length" class="list-message">{{ t("dashboard.searchHint") }}</p>
         <div v-if="lastRefresh" class="list-pagination">
           <label class="field">
             {{ t("dashboard.pageSize") }}
@@ -361,6 +386,7 @@ onUnmounted(() => {
       </section>
       <aside class="workbench-inspector" :aria-label="t('details.title')" data-torrent-details :hidden="!selected">
         <TorrentDetails ref="details" :hash="selected?.hash" :name="selected?.name"
+                          :defer-read="Boolean(query) && selected?.hash !== selectedHash"
                         :href="selected ? detailsHref(selected) : undefined" :client-name="instance"
                         @transfer-change="updateTransfer" />
       </aside>

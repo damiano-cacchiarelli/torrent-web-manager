@@ -37,6 +37,10 @@ On Linux, CI uses `python -m playwright install --with-deps chromium` to install
 
 CI also builds a Linux container with a legacy YAML version and checks ping, embedded version and task storage. The image runs as UID 10001. In restrictive checkouts ensure copied application files and the mounted YAML are readable by that UID. Keep credentials in the environment. See the [release guide](releases.md) for publication.
 
+## Torrent search and order
+
+The [offline sort checks](../../tests/browser_sort.py) exercise a browser default, explicit overrides, unavailable storage, partial terms, accent and separator handling, each direction across three matching pages, missing values, numeric names, ties and selected hashes. Verify the search field and both buttons at 320, 375 and 390 CSS pixels with two filters and a custom order. Check that Escape and Cancel restore focus without changing the order. The [live workflow](../../tests/browser_workflows.py) compares the addition timestamp and total size with the disposable client's torrent info.
+
 ## Dashboard status filters
 
 The [offline walkthrough](../../tests/browser_preferences.py) compares all 15 options with a state matrix, including legacy paused states, queued checks, errors, transfer rates and rounded progress. The 104-row regression case has 3 stalled uploads, 32 queued uploads, 68 stopped uploads and 1 metadata download. Expect 35 seeding, 103 completed, 36 running, 68 stopped and 1 downloading. Check that filtering by name and category changes the result count while status totals survive a failed refresh. [Transfer checks](../../tests/browser_recovery.py) cover stop and removal.
