@@ -463,6 +463,20 @@
       "started_on": "2026-12-26",
       "completed_on": "2026-12-29",
       "blocking_reason": null
+    },
+    {
+      "id": "S34",
+      "title": "Align dashboard status filters and counts",
+      "path": "steps/S34-status-filters.md",
+      "status": "done",
+      "depends_on": ["S03", "S05", "S19"],
+      "feature_ids": ["F-02"],
+      "use_case_ids": ["UC-02"],
+      "decision_ids": ["D-01", "D-02", "D-07"],
+      "owner": "Codex",
+      "started_on": "2026-12-30",
+      "completed_on": "2026-12-31",
+      "blocking_reason": null
     }
   ]
 }

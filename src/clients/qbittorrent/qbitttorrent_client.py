@@ -50,8 +50,13 @@ class QBittorrentClient(BaseTorrentClient):
 
     @staticmethod
     def _torrent(data):
+        def rate(key):
+            value = data.get(key, 0)
+            return value if type(value) is int and value > 0 else 0
+
         return Torrent(hash=data.hash, name=data.name, progress=data.progress,
                        state=data.state, category=data.category, save_path=data.save_path,
+                       dlspeed=rate("dlspeed"), upspeed=rate("upspeed"),
                        auto_tmm=data.get("auto_tmm", False), download_path=data.get("download_path", ""),
                        infohash_v1=data.get("infohash_v1", ""), infohash_v2=data.get("infohash_v2", ""))
 

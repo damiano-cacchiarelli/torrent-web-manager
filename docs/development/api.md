@@ -18,7 +18,7 @@ Supply the URL-encoded `client_name` query parameter on **every** torrent route.
 
 | Method and path | Input and successful result |
 | --- | --- |
-| GET /torrents | Array of torrents, including name, hash, progress fraction, raw state, normalized state group and category. |
+| GET /torrents | Array of torrents, including name, hash, progress fraction, raw state, normalized state group, category and transfer rates. |
 | GET /torrents/{hash} | [Torrent data](../../src/clients/base_client.py) including file indexes and names, save path, management mode and available piece counts. |
 | POST /torrents/add | `magnet` accepts a magnet or HTTP(S) URL. Optional `category`. Returns acceptance and a hash from the magnet or a single added torrent ID reported by Web API 2.14, otherwise null. Prefer JSON over legacy query parameters to keep links out of URLs. |
 | POST /torrents/{hash}/stop | No body. Stops the transfer. An already stopped torrent counts as confirmed. |
@@ -27,6 +27,8 @@ Supply the URL-encoded `client_name` query parameter on **every** torrent route.
 | POST /torrents/{hash}/rename | `kind` is file or folder. Send `old_path`, `new_name` and, for files, `file_index`. Returns acceptance and proposed relative `path`. |
 | GET /torrents/{hash}/location/contents | Supply an absolute `path` on the qBittorrent host. Returns `path`, `windows`, `parents`, `folders` and `files`. Set `include_files=true` to include file names and sizes when available. The default is false. |
 | POST /torrents/{hash}/location | Send the observed `current_path` and absolute target `location`. Returns the path and one of the outcomes below. |
+
+List and detail records include `dlspeed` and `upspeed` in bytes per second from the same qBittorrent torrent info read. Each missing, negative or non-integer rate defaults to zero. The single `state_group` remains a presentation field. Use the raw `state` and rates for the [overlapping status filters](../user/torrents.md#find-a-torrent).
 
 Stop and removal return HTTP 200 with `{"status":"ok","outcome":"confirmed"}` when verified or `{"status":"pending","outcome":"pending"}` when verification is incomplete. Refresh the list before retrying.
 

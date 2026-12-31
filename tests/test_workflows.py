@@ -69,6 +69,24 @@ class TorrentTests(unittest.TestCase):
         self.assertEqual(self.api.post("/api/torrents/all/recheck", params=Q).status_code, 422)
         self.client.recheck.assert_not_called()
 
+    def test_list_transfer_rates(self):
+        def row(**rates):
+            data = Mock(state="stalledDL", category="", save_path="/test", progress=0.5, hash=HASH)
+            data.name = "Sample"
+            data.get.side_effect = rates.get
+            return data
+
+        adapter = QBittorrentClient.__new__(QBittorrentClient)
+        with patch.object(adapter, "_call", return_value=[
+            row(dlspeed=42, upspeed=17), row(), row(dlspeed=None, upspeed=-5),
+            row(dlspeed="bad", upspeed=20),
+        ]) as call:
+            self.client.list_torrents.side_effect = adapter.list_torrents
+            result = self.api.get("/api/torrents", params=Q).json()
+            call.assert_called_once_with("torrents_info")
+        self.assertEqual([(t["dlspeed"], t["upspeed"]) for t in result],
+                         [(42, 17), (0, 0), (0, 0), (0, 20)])
+
     def test_add_contracts(self):
         self.client.get_torrent.return_value = None
         self.client.add_torrent.return_value = "Ok."

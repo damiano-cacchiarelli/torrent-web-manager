@@ -4,9 +4,21 @@
 
 ## Find a torrent
 
-Choose **All torrents**, **Downloading**, **Seeding** or **Errors** for a quick view. Use **Search by name** and open **Filters** to narrow results by **Category** and **Status**. **Completed** includes complete torrents that are seeding, stopped, queued or being checked. **Stopped** includes both complete and incomplete torrents. Choose **Checking** to see checks in progress.
+Choose **All torrents**, **Downloading**, **Seeding** or **Errors** for a quick view. Open **Filters** (the funnel on phones) to choose a category and one status. Each quick view selects the corresponding status. The numbers beside the options cover the whole instance. Check the count beside the list heading for results matching your search and filters.
 
-Choose 20, 50 or 100 results per page. **Clear filters** restores the whole list. **Refresh** updates the list and the last successful refresh time. If it fails, the rows still show the last successful result.
+A torrent can match several filters. A completed torrent queued for upload appears under **Seeding**, **Completed** and **Queued**. Its row still says **Queued**. Once stopped it appears under **Completed** and **Stopped** and leaves **Seeding**.
+
+| Group | What the filters show |
+| --- | --- |
+| General | **All statuses** clears the status selection. **Downloading** includes metadata, queued, stopped and checking downloads. **Seeding** includes queued and checking uploads. **Completed** uses the client state even if an incomplete download rounds to 100%. |
+| Execution | **Running** includes everything outside **Stopped**, even without traffic. **Queued** covers both directions. |
+| Traffic | **Active** means a positive download or upload speed at the last refresh. **Inactive** means neither speed was positive. Missing speeds count as zero. |
+| Waiting | **Stalled** combines **Stalled uploading** and **Stalled downloading**. A stalled download can still upload and appear under Active. |
+| Operations | **Checking** includes resume data checks. **Moving** shows transfers changing location. **Errors** covers errors, missing files and the client's unknown state. |
+
+The manager follows the speed rule from qBittorrent 5.3.2 even on earlier clients. The 5.1.2 WebUI can show a zero-speed download as active.
+
+Choose 20, 50 or 100 results per page. **Clear filters** restores the whole list. **Refresh** updates the list and the last successful refresh time. If it fails, the rows and counts retain the last successful result.
 
 Select a name to open the inspector. On a phone, use **Torrents** to return to the same page and filters. On desktop, **Open page** opens the same details in a dedicated view.
 

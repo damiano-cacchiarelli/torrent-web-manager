@@ -2,6 +2,13 @@
 defineProps({ name: { type: String, required: true } });
 
 const paths = {
+  filter: "M3 5h18l-7 8v5l-4 2v-7z",
+  play: "M6 4v16l13-8z",
+  active: "M2 12h5l3-9 4 18 3-9h5",
+  idle: "M3 12h18",
+  wait: "M8 5v14m8-14v14",
+  waitUp: "M9 5 4 10m5-5 5 5M9 5v14M18 5v14",
+  waitDown: "M9 19 4 14m5 5 5-5M9 5v14M18 5v14",
   code: "m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16",
   copy: "M9 9h11v12H9zM15 6V3H4v12h2",
   download: "M12 3v12m-5-5 5 5 5-5M5 18v2h14v-2",
