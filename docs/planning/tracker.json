@@ -477,6 +477,20 @@
       "started_on": "2026-12-30",
       "completed_on": "2026-12-31",
       "blocking_reason": null
+    },
+    {
+      "id": "S35",
+      "title": "Search and sort the torrent list",
+      "path": "steps/S35-search-sort.md",
+      "status": "in_progress",
+      "depends_on": ["S03", "S05", "S19", "S33", "S34"],
+      "feature_ids": ["F-02"],
+      "use_case_ids": ["UC-02"],
+      "decision_ids": ["D-01", "D-02", "D-07"],
+      "owner": "Codex",
+      "started_on": "2026-12-31",
+      "completed_on": null,
+      "blocking_reason": null
     }
   ]
 }

@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="it" data-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search and sort · Torrent Web Manager</title>
+<link rel="stylesheet" href="../../../src/web-ui/resources/css/index.css">
+<style>
+  .app-header-content {display:flex; gap:.5rem}
+  .app-header-location {font-size:.8125rem}
+  .filter-search {grid-template-columns:minmax(0,1fr) auto auto; gap:.625rem}
+  #search {font-size:1rem}
+  #search::-webkit-search-cancel-button {display:none}
+  #search:not(:placeholder-shown) {padding-inline-end:2.8rem}
+  #erase {position:absolute; right:0; width:44px; height:44px; border:0; background:transparent;
+    border-radius:.5rem; color:var(--app-accent)}
+  #erase .app-icon {position:static; vertical-align:middle}
+  #erase:hover {background:var(--app-hover)}
+  #sort {position:relative}
+  #sort[data-active] {color:var(--app-accent); border-color:currentColor; background:var(--app-hover)}
+  #sort[data-active]::after {content:""; position:absolute; top:4px; right:4px;
+    width:7px; height:7px; background:currentColor; border-radius:50%}
+  #summary {font-size:.8125rem; color:var(--app-accent); font-weight:600; margin:0}
+  dialog {max-height:92dvh; font-size:.875rem}
+  body:has(dialog[open]) {overflow:hidden}
+  .theme-options {gap:.5rem; min-width:0}
+  .theme-options label {min-height:44px; padding:.45rem .625rem; gap:.5rem}
+  .theme-options label:hover {background:var(--app-hover)}
+  .theme-options label:has(:checked) {color:var(--app-accent); font-weight:650}
+  #directions {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #directions label {line-height:1.2}
+  .detail-values {font-size:.875rem; display:grid; gap:.5rem}
+  .detail-values dt {color:var(--app-muted)}
+  .detail-values dd {margin:0; font-weight:600}
+  #details {--detail-gutter:1.25rem}
+  @media(max-width:54rem) {.app-nav {display:none}}
+  @media(max-width:40rem) {
+    .app-header-location {flex-basis:100%}
+    #sort, #bulk-select, #refresh {width:44px}
+    .filter-search {gap:.5rem}
+    #search:not(:placeholder-shown) {padding-inline-start:.5rem}
+    .search-field:has(#search:not(:placeholder-shown)) > svg {display:none}
+    #directions {grid-template-columns:1fr}
+  }
+  @media(max-width:22rem) {
+    .list-controls {padding-inline:.5rem}
+    dialog {padding:1rem}
+    #details {--detail-gutter:1rem}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="app-sidebar">
+    <div class="app-sidebar-header">
+      <a class="app-brand" href="#main"><span class="app-mark" data-icon="download"></span>
+        <span>Torrent <small>Web Manager</small></span></a>
+    </div>
+    <nav class="app-nav"><a aria-current="page" href="#main"><span data-icon="list"></span>
+      <span data-text="Torrent|Torrents"></span></a></nav>
+  </header>
+  <div class="app-header"><div class="app-header-content">
+    <span class="app-header-location" data-text="Anteprima #40 · Dati simulati|Preview #40 · Sample data"></span>
+    <button class="app-button" id="language" data-text="English|Italiano"></button>
+    <button class="app-button" id="theme"></button>
+  </div></div>
+  <main class="app-width app-content" id="main">
+    <div class="page-heading dashboard-heading">
+      <div><h1 data-text="Torrent|Torrents"></h1>
+        <div class="dashboard-meta"><p class="instance-line" role="status" id="updated"></p></div>
+      </div>
+      <button class="app-button phone-icon" id="refresh"><i data-icon="refresh"></i><span data-text="Aggiorna|Refresh"></span></button>
+    </div>
+    <div class="quick-views"></div>
+    <div class="workbench">
+    <section class="transfer-list">
+      <header class="list-heading"><div class="list-summary">
+        <h2 tabindex="-1" data-text="Elenco torrent|Torrent list"></h2>
+        <p class="result-count" role="status"></p>
+      </div>
+      <button class="app-button phone-icon" id="bulk-select"></button></header>
+      <div class="list-controls">
+        <div class="filter-search">
+          <div class="field">
+            <label for="search" data-text="Cerca per nome|Search by name"></label>
+            <div class="search-field">
+              <svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 10.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0zm-1 4.5 4 4"/></svg>
+              <input type="search" id="search" autocomplete="off" placeholder="Ubuntu">
+              <button id="erase" data-icon="close" hidden></button>
+            </div>
+          </div>
+          <button class="app-button phone-icon" id="toggle-filters" aria-expanded="false" aria-controls="fields"></button>
+          <button class="app-button phone-icon" id="sort" aria-haspopup="dialog" aria-controls="ordering"></button>
+        </div>
+        <p id="summary" role="status" hidden></p>
+        <div class="filter-fields" id="fields" hidden>
+          <label class="field"><span data-text="Categoria|Category"></span>
+            <select id="category"><option value="" data-text="Tutte le categorie|All categories"></option>
+              <option value="none" data-text="Senza categoria|Uncategorized"></option>
+              <option>Linux</option><option>Media</option><option>BSD</option>
+            </select>
+          </label>
+          <label class="field"><span data-text="Stato|Status"></span><select id="status"></select></label>
+          <div class="action-row"><button class="app-button" id="clear" data-text="Azzera filtri|Clear filters"></button></div>
+        </div>
+      </div>
+      <div class="bulk-bar" id="selection" role="status" hidden></div>
+      <table class="torrent-table" role="table">
+        <thead role="rowgroup"><tr role="row"><th role="columnheader" data-text="Nome|Name"></th>
+          <th role="columnheader" data-text="Stato|Status"></th><th role="columnheader" data-text="Avanzamento|Progress"></th></tr></thead>
+        <tbody role="rowgroup"></tbody>
+      </table>
+      <p class="list-message" data-text="Nessun risultato. Prova con meno parole o modifica i filtri.|No matches. Try fewer words or change your filters." hidden></p>
+      <div class="list-pagination">
+        <label class="field"><span data-text="Per pagina|Per page"></span>
+          <select id="limit"><option>20</option><option>50</option><option>100</option></select>
+        </label>
+        <div class="action-row">
+          <button id="prev" class="app-button pager-button" data-icon="left"></button>
+          <span id="page" role="status"></span>
+          <button id="next" class="app-button pager-button" data-icon="right"></button>
+        </div>
+      </div>
+    </section>
+    <aside class="workbench-inspector" hidden></aside>
+    </div>
+  </main>
+</div>
+<dialog id="details" aria-labelledby="name">
+  <article></article>
+  <button class="app-button" id="back" data-text="Torna ai torrent|Back to torrents"></button>
+</dialog>
+<dialog id="ordering" aria-labelledby="title">
+  <form method="dialog">
+    <h2 id="title" data-text="Ordina torrent|Sort torrents"></h2>
+    <fieldset class="theme-options" id="criteria">
+      <legend data-text="Ordina per|Sort by"></legend>
+    </fieldset>
+    <fieldset class="theme-options" id="directions" hidden>
+      <legend data-text="Direzione|Direction"></legend>
+      <label><input type="radio" name="direction" value="asc"><span></span></label>
+      <label><input type="radio" name="direction" value="desc"><span></span></label>
+    </fieldset>
+    <div class="action-row">
+      <button type="button" class="app-button" id="cancel" data-text="Annulla|Cancel"></button>
+      <button class="app-button app-button-primary" data-text="Applica|Apply"></button>
+    </div>
+  </form>
+</dialog>
+<script>
+const $ = selector => document.querySelector(selector);
+const paths = {
+  list:"M4 5h16v14H4z M8 10h8 M8 14h8", download:"M12 3v12m-5-5 5 5 5-5M5 18v2h14v-2",
+  upload:"M12 16V4m-5 5 5-5 5 5M5 18v2h14v-2",
+  sort:"M7 20V4m-4 4 4-4 4 4m6-4v16m-4-4 4 4 4-4", close:"m6 6 12 12M18 6 6 18",
+  task:"M4 5h16v14H4z M8 12l3 3 5-6", left:"m14 6-6 6 6 6",
+  refresh:"M20 5v5h-5m5 0A8 8 0 1 0 19 17",
+  warning:"M12 3 2 20h20zM12 9v4m0 3h.01", right:"m10 6 6 6-6 6", filter:"M3 5h18l-7 8v5l-4 2v-7z",
+  file:"M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"
+};
+const icon = name => '<svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[name]+'"/></svg>';
+const fields = {
+  client: ["Ordine di qBittorrent|qBittorrent order"],
+  name: ["Nome|Name", "A–Z|A–Z", "Z–A|Z–A"],
+  added: ["Data di aggiunta|Date added", "Meno recenti|Oldest first", "Più recenti|Newest first"],
+  progress: ["Avanzamento|Progress", "Dal più basso|Lowest first", "Dal più alto|Highest first"],
+  size: ["Dimensione totale|Total size", "Più piccoli|Smallest first", "Più grandi|Largest first"],
+  category: ["Categoria|Category", "A–Z|A–Z", "Z–A|Z–A"]
+};
+const states = [
+  ["Tutti gli stati|All statuses", "list", ""],
+  ["In download|Downloading", "download", "Downloading"],
+  ["In seeding|Seeding", "upload", "Seeding"],
+  ["Errori|Errors", "warning", "Error"]
+];
+// Fixed names and values for design review only.
+const fixtures = [
+  ["Ubuntu.24.04.Desktop", "Linux", 1], ["Ubuntu.24.04.Server", "Linux", 2],
+  ["Caffè_del-Mondo.Episode 10", "Media", 2], ["Caffè.del_Mondo-Episode 2", "Media", 1],
+  ["FreeBSD 14.2 RELEASE", "BSD", 2], ["Open Cinema", null, 3]
+];
+for (let i=1; i<=30; i++) {
+  fixtures.push(["Studio Sessions · Episode "+i, "Media", 1]);
+  fixtures.push(["Debian 12 · DVD "+i, i%6 ? "Linux" : null, 2]);
+}
+const rows = fixtures.map(([name,category,state], i) => ({
+  hash: i.toString(16).padStart(40,"0"), name, category, state,
+  progress: state === 2 ? 100 : (i*37+28)%97,
+  added: i%13 === 5 ? null : Date.UTC(2026, 10, 1 + Math.floor(i/2)),
+  size: i%11 === 4 ? null : 350 + (i*739)%6300
+}));
+const search = $("#search"), category = $("#category"), statusFilter = $("#status");
+const dialog = $("#ordering"), form = $("form"), sort = $("#sort"), details = $("#details");
+const wide = matchMedia("(width > 64rem)");
+const checked = new Set();
+let english = false, page = 1, field = "client", direction = "asc", selecting = false;
+let current, refreshed = new Date();
+const t = pair => pair.split("|")[Number(english)];
+const normalize = text => text.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/[\s._-]+/g," ").trim();
+const compare = new Intl.Collator("it", {numeric:true, sensitivity:"base"}).compare;
+function ordered(a,b) {
+  const x = a[field], y = b[field];
+  if ((x == null) !== (y == null)) return x == null ? 1 : -1;
+  const delta = typeof x === "string" ? compare(x,y) : x-y;
+  return (direction === "asc" ? delta : -delta) || compare(a.name,b.name) || a.hash.localeCompare(b.hash);
+}
+function display(row,key) {
+  const value = row[key];
+  if (value == null) return key === "category" ? t("Senza categoria|Uncategorized") : "—";
+  if (key === "size") return value+" MiB";
+  if (key === "added") return new Date(value).toLocaleDateString(english ? "en-GB" : "it", {dateStyle:"medium",timeZone:"UTC"});
+  return value;
+}
+function render() {
+  document.documentElement.lang = english ? "en" : "it";
+  document.querySelectorAll("[data-text]").forEach(el => el.textContent = t(el.dataset.text));
+  document.querySelectorAll("[data-icon]").forEach(el => el.innerHTML = icon(el.dataset.icon));
+  $("#theme").textContent = t(document.documentElement.dataset.mode === "light" ? "Tema scuro|Dark mode" : "Tema chiaro|Light mode");
+  $("#updated").textContent = t("Ultimo aggiornamento |Last refreshed ")+refreshed.toLocaleTimeString();
+  $("#erase").ariaLabel = t("Cancella ricerca|Clear search");
+  $("#prev").ariaLabel = t("Precedente|Previous");
+  $("#next").ariaLabel = t("Successiva|Next");
+  $("#bulk-select").innerHTML = icon(selecting ? "close" : "task")+"<span>"+
+    t(selecting ? "Esci dalla selezione|Exit selection" : "Seleziona|Select")+"</span>";
+  const status = Number(statusFilter.value);
+  const counts = states.map((_,i) => rows.filter(row => !i || row.state === i).length);
+  statusFilter.innerHTML = states.map(([label],i) =>
+    `<option value="${i}">${t(label)} (${counts[i]})</option>`).join("");
+  statusFilter.value = status;
+  $(".quick-views").innerHTML = states.map(([label,symbol,group],i) =>
+    `<button data-index="${i}" data-group="${group}" aria-pressed="${status === i}">
+       <span class="quick-view-label"><span class="status-icon">${icon(symbol)}</span>
+       ${t(i ? label : "Tutti i torrent|All torrents")}</span><strong>${counts[i]}</strong></button>`).join("");
+  const count = Number(!!status)+Number(!!category.value);
+  const filters = $("#toggle-filters");
+  filters.innerHTML = icon("filter")+"<span>"+t("Filtri|Filters")+"</span>"+(count ? "<b>"+count+"</b>" : "");
+  filters.ariaLabel = t("Filtri|Filters")+(count ? " "+count : "");
+  const custom = field !== "client";
+  const summary = t(fields[field][0])+(custom ? " · "+t(fields[field][direction === "asc" ? 1 : 2]) : "");
+  sort.innerHTML = icon("sort")+"<span>"+t("Ordina|Sort")+"</span>";
+  sort.ariaLabel = t("Ordina|Sort")+", "+summary;
+  sort.toggleAttribute("data-active",custom);
+  $("#summary").hidden = !custom;
+  $("#summary").textContent = summary;
+  results();
+}
+function results() {
+  const terms = normalize(search.value).split(" ");
+  const status = Number(statusFilter.value);
+  const matches = rows.filter(row => (!status || row.state === status)
+    && (!category.value || (row.category ?? "none") === category.value)
+    && terms.every(term => normalize(row.name).includes(term)));
+  if (field !== "client") matches.sort(ordered);
+  const limit = Number($("#limit").value);
+  const pages = Math.max(1,Math.ceil(matches.length/limit));
+  page = Math.min(page,pages);
+  const visible = matches.slice((page-1)*limit,page*limit);
+  $("#erase").hidden = !search.value;
+  $("#clear").disabled = !(search.value || category.value || status);
+  $(".result-count").textContent = matches.length+t(" di | of ")+rows.length+t(" torrent| torrents");
+  $(".list-message").hidden = !!matches.length;
+  $("table").hidden = !matches.length;
+  $("#page").textContent = page+" / "+pages;
+  $("#prev").disabled = page === 1;
+  $("#next").disabled = page === pages;
+  if (!visible.includes(current)) current = visible[0];
+  const inspect = wide.matches && !selecting && !!current;
+  $(".workbench").toggleAttribute("data-inspector-open",inspect);
+  $("aside").hidden = !inspect;
+  $("aside").innerHTML = inspect ? detailContent(current) : "";
+  $("#selection").hidden = !selecting;
+  $("#selection").textContent = t("Selezionati|Selected")+" · "+checked.size;
+  $("tbody").innerHTML = visible.map(row => {
+    const {name,hash,state,progress} = row;
+    const [label,symbol,group] = states[state];
+    const selected = selecting ? checked.has(hash) : inspect && row === current;
+    const extra = ["size","added"].includes(field) ? " · "+display(row,field) : "";
+    const title = `<span class="torrent-label"><span class="torrent-name">${name}</span>
+      <span class="torrent-category">${display(row,"category")}${extra}</span></span>`;
+    return `<tr role="row" data-hash="${hash}" ${selected ? "data-selected" : ""}>
+      <td class="torrent-name-cell" role="cell">${selecting
+        ? `<label class="torrent-link"><input type="checkbox" ${selected ? "checked" : ""}>${title}</label>`
+        : `<a class="torrent-link" href="#details" ${selected ? 'aria-current="true"' : ""}>
+          <span class="torrent-file-icon">${icon("file")}</span>${title}</a>`}</td>
+      <td class="torrent-status-cell" role="cell"><span class="torrent-state" data-group="${group}">${icon(symbol)}<span>${t(label)}</span></span></td>
+      <td class="torrent-progress-cell" role="cell"><div class="torrent-meter">
+        <progress aria-label="${t(fields.progress[0])}" data-group="${group}" max="100" value="${progress}"></progress>
+        <span>${progress}%</span></div></td></tr>`;
+  }).join("");
+}
+function detailContent(row) {
+  return `<header class="detail-heading"><div class="detail-heading-label">${t("Dettagli torrent|Torrent details")}</div>
+    <h2 id="name">${row.name}</h2></header>
+    <div class="detail-state-row"><span>${t(states[row.state][0])}</span><strong>${row.progress}%</strong></div>
+    <progress class="detail-progress" data-group="${states[row.state][2]}" max="100" value="${row.progress}" aria-label="${t(fields.progress[0])}"></progress>
+    <dl class="detail-values">${["category","added","size"].map(key =>
+      `<div><dt>${t(fields[key][0])}</dt><dd>${display(row,key)}</dd></div>`).join("")}</dl>`;
+}
+function directions(key, value) {
+  $("#directions").hidden = key === "client";
+  if (key === "client") return;
+  form.elements.direction.value = value;
+  document.querySelectorAll("#directions span").forEach((span,i) => span.textContent = t(fields[key][i+1]));
+}
+sort.onclick = () => {
+  $("#criteria").querySelectorAll("label").forEach(el => el.remove());
+  for (const [key,[label]] of Object.entries(fields)) {
+    $("#criteria").insertAdjacentHTML("beforeend",
+      `<label><input type="radio" name="field" value="${key}" ${key === field ? "checked" : ""}>${t(label)}</label>`);
+  }
+  directions(field,direction);
+  dialog.showModal();
+  $("#criteria :checked").focus();
+};
+$("#criteria").onchange = e => {
+  const key = e.target.value;
+  directions(key, key === field ? direction : ["added","size"].includes(key) ? "desc" : "asc");
+};
+form.onsubmit = () => {
+  const key = form.elements.field.value;
+  const order = key === "client" ? "asc" : form.elements.direction.value;
+  if (key !== field || order !== direction) page = 1;
+  field = key;
+  direction = order;
+  render();
+};
+$("#cancel").onclick = () => dialog.close();
+dialog.onclose = () => sort.focus();
+$("tbody").onclick = e => {
+  const link = e.target.closest("a");
+  if (!link) return;
+  e.preventDefault();
+  current = rows.find(row => row.hash === link.closest("tr").dataset.hash);
+  if (wide.matches) {
+    results();
+    $('a[aria-current="true"]').focus({preventScroll:true});
+  } else {
+    $("#details article").innerHTML = detailContent(current);
+    details.showModal();
+  }
+};
+$("#back").onclick = () => details.close();
+details.onclose = () => $("#details article").replaceChildren();
+wide.onchange = () => { details.close(); results() };
+$("#bulk-select").onclick = () => {
+  selecting = !selecting;
+  checked.clear();
+  render();
+};
+$("tbody").onchange = e => {
+  const row = e.target.closest("tr");
+  if (e.target.checked) checked.add(row.dataset.hash);
+  else checked.delete(row.dataset.hash);
+  row.toggleAttribute("data-selected",e.target.checked);
+  $("#selection").textContent = t("Selezionati|Selected")+" · "+checked.size;
+};
+$(".quick-views").onclick = e => {
+  const button = e.target.closest("button");
+  if (!button) return;
+  const index = button.dataset.index;
+  statusFilter.value = statusFilter.value === index ? 0 : index;
+  page = 1;
+  render();
+  $(".quick-views").querySelector('[data-index="'+index+'"]').focus({preventScroll:true});
+};
+$("#toggle-filters").onclick = () => {
+  $("#fields").hidden = !$("#fields").hidden;
+  $("#toggle-filters").ariaExpanded = String(!$("#fields").hidden);
+};
+$("#clear").onclick = () => {
+  search.value = category.value = "";
+  statusFilter.value = 0;
+  page = 1;
+  render();
+  search.focus();
+};
+search.oninput = () => {page = 1; results()};
+$("#erase").onclick = () => {search.value = ""; search.oninput(); search.focus()};
+category.onchange = statusFilter.onchange = $("#limit").onchange = () => {page = 1; render()};
+$("#refresh").onclick = () => {refreshed = new Date(); render()};
+$("#language").onclick = () => {english = !english; render()};
+$("#theme").onclick = () => {
+  const root = document.documentElement;
+  root.dataset.mode = root.dataset.mode === "light" ? "dark" : "light";
+  render();
+};
+for (const [id,delta] of [["#prev",-1],["#next",1]]) {
+  $(id).onclick = () => {page += delta; results(); $(".list-heading h2").focus()};
+}
+render();
+</script>
+</body>
+</html>
