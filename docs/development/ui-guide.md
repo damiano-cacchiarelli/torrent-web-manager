@@ -77,6 +77,10 @@ Use a semantic table with **Name**, **Status**, and **Progress** columns. At wid
 
 When the inspector is visible, mark its selected row with `--app-hover`, an inset blue bar, and `aria-current` on the link. Keep the focus outline visible independently of selection. Pair a native progress bar with a percentage and an accessible label. Pair each row's status icon with a short activity label. Give a completed stopped torrent a check mark and an incomplete stopped download a stop square. Use the data returned by the active torrent client and the normalized state groups from S03. [API contracts S03](../planning/steps/S03-api-contracts.md)
 
+Follow the [approved search and sort preview](previews/search-sort.html). Keep the clear-search cross inside the field and **Sort** immediately after **Filters**. Through 40rem use 44px icon buttons, a filter count badge and a dot for custom order. Include the field and direction in the accessible name and show the summary below the row. When ordering by addition time or size, show that value under the torrent name.
+
+Open the dialog on the selected field. Use native radio groups for field and direction. Apply commits the order. Escape and Cancel discard edits. Return focus to Sort on close. Place **Default torrent order** after **Language** in Settings. Use one localized selector for client order and all field and direction combinations. See [S35](../planning/steps/S35-search-sort.md).
+
 ### Multiple selection
 
 The [original preview](previews/bulk-actions.html) and [initial approval](https://github.com/damiano-cacchiarelli/torrent-web-manager/issues/38#issuecomment-8094521814) document the workflow. The [S33 C3 revision](../planning/steps/S33-bulk-actions.md#work-history) supersedes the toolbar layout. Keep the selection toggle beside the list heading. Pair the checkmark with **Select** and the cross with **Exit selection**. Through 40rem, show only the icon, preserve the accessible label and let the count wrap below the heading. Hide the inspector, replace name links with labelled checkboxes and keep the selected hashes independent of the visible page.

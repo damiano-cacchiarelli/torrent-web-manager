@@ -35,7 +35,7 @@ If the instance is unreachable or rejects authentication, the dashboard reports 
 
 1. The user opens the dashboard and reviews each torrent's name, status, category, and progress.
 2. The user searches by name, applies category or status filters, or opens a status view.
-3. The user chooses how many results to show per page, moves between pages and opens torrent details.
+3. The user keeps the default order or chooses a field and direction, chooses how many results to show per page, moves between pages and opens torrent details.
 4. The user refreshes the dashboard to retrieve current data.
 
 **Exception**
@@ -54,7 +54,9 @@ If a refresh fails, the dashboard reports the failure and retains the time of th
 - Each quick view and its matching Status option return the same rows. Counts cover the whole instance even when search, category or pagination reduce the visible list. A failed refresh retains the last successful rows and counts.
 - Seeding includes uploads in the queue or under verification. Downloading includes stopped and queued downloads. Active requires a positive rate in either direction. A stalled download can be active while uploading.
 - The Completed status filter includes completed torrents that are seeding, stopped, queued, or checking. The Stopped filter includes both complete and incomplete stopped torrents. The list identifies complete stopped torrents, and the details show the specific client-reported activity.
-- Pagination applies after filtering. Changing filters or page size returns to page one. Returning from torrent details restores the filters, page size and current page.
+- Search matches every partial term in any order across separators, ignoring case and accents. Clearing the text preserves filters and order.
+- Sort the complete filtered set before pagination, keeping missing values last in both directions. Use natural numeric name order. Cancel preserves the previous order. A new list uses the browser preference or client order. Explicit list changes preserve selected hashes and the saved preference.
+- Changing search, filters, order or page size returns to page one. Refresh and return from details preserve these choices and the current page when valid.
 - A successful refresh updates the data and the timestamp.
 - Stop and removal failures display the reported error. The dashboard updates from qBittorrent and the removed torrent's details close after confirmed removal.
 - Page selection and all matching results have separate controls. Each selects its whole group or deselects it if every torrent in the group is already selected. Selections outside the group are preserved. A refresh drops missing hashes and never adds new arrivals. Selection mode stays active when the set becomes empty. Changing instance or leaving the page clears selection.

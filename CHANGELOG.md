@@ -4,6 +4,8 @@ This record covers the releases in the history of this branch. See [release proc
 
 ## Unreleased
 
+- Improved [torrent search](docs/user/torrents.md#find-a-torrent) with partial terms in any order. Sort matches by name, addition time, progress, total size or category and save a default in [Settings](docs/user/README.md#settings). Torrent responses include nullable addition time and total size.
+
 - Aligned [status filters and counts](docs/user/torrents.md#find-a-torrent) with qBittorrent. Seeding now includes queued and checking uploads. The Status menu shows 15 options with instance totals. The torrent API includes both transfer rates.
 
 - Added [multiple selection and group operations](docs/user/torrents.md#work-with-several-torrents) for stop, removal with files preserved and move with recheck. **Select page** and **All items** can select or deselect their group. Selection mode stays active at zero selected. The manager stores progress in a separate SQLite file beside the media task database.

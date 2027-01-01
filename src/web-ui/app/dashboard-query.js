@@ -1,4 +1,4 @@
-export const dashboardKeys = ["q", "category", "status", "page", "size"];
+export const dashboardKeys = ["q", "category", "status", "sort", "page", "size"];
 
 export function dashboardParams(search = location.search) {
   const current = new URLSearchParams(search);

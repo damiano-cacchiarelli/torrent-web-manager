@@ -3,6 +3,7 @@ defineProps({ name: { type: String, required: true } });
 
 const paths = {
   filter: "M3 5h18l-7 8v5l-4 2v-7z",
+  sort: "M7 20V4m-4 4 4-4 4 4m6-4v16m-4-4 4 4 4-4",
   play: "M6 4v16l13-8z",
   active: "M2 12h5l3-9 4 18 3-9h5",
   idle: "M3 12h18",

@@ -4,6 +4,8 @@
 
 ## Find a torrent
 
+Type part of each word in **Search by name**. For example, `desktop ubuntu` finds `Ubuntu.24.04.Desktop`. All terms must occur in the name, in any order. Search ignores case and accents and treats spaces, dots, underscores and hyphens as separators. Numbers count. Use the cross in the search box to clear only the text.
+
 Choose **All torrents**, **Downloading**, **Seeding** or **Errors** for a quick view. Open **Filters** (the funnel on phones) to choose a category and one status. Each quick view selects the corresponding status. The numbers beside the options cover the whole instance. Check the count beside the list heading for results matching your search and filters.
 
 A torrent can match several filters. A completed torrent queued for upload appears under **Seeding**, **Completed** and **Queued**. Its row still says **Queued**. Once stopped it appears under **Completed** and **Stopped** and leaves **Seeding**.
@@ -18,9 +20,13 @@ A torrent can match several filters. A completed torrent queued for upload appea
 
 The manager follows the speed rule from qBittorrent 5.3.2 even on earlier clients. The 5.1.2 WebUI can show a zero-speed download as active.
 
-Choose 20, 50 or 100 results per page. **Clear filters** restores the whole list. **Refresh** updates the list and the last successful refresh time. If it fails, the rows and counts retain the last successful result.
+Open **Sort** (the two arrows beside the funnel on phones). Choose **Name**, **Date added**, **Progress**, **Total size** or **Category**, select a direction and press **Apply**. **Cancel** or Escape leaves the order unchanged. **qBittorrent order** restores the order of the current list from the client. This affects only the display. Set the order for new visits in [Settings](README.md#settings).
 
-Select a name to open the inspector. On a phone, use **Torrents** to return to the same page and filters. On desktop, **Open page** opens the same details in a dedicated view.
+Sorting covers every matching page. Episode 2 precedes Episode 10 in ascending name order. Missing values and uncategorized torrents come last in either direction for their respective fields. When sorting by date or size, look under the name for the local addition time or total size. A dash means the client did not supply a usable value.
+
+Choose 20, 50 or 100 results per page. Changing search, filters, order or page size returns to page one. **Clear filters** clears the search and filters while keeping the order. **Refresh** updates the list and the last successful refresh time. If it fails, the rows and counts retain the last successful result.
+
+Select a name to open the inspector. On a phone, use **Torrents** to return to the same page, filters and order. On desktop, **Open page** opens the same details in a dedicated view.
 
 ## Work with several torrents
 

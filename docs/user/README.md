@@ -26,3 +26,5 @@ Expand an event and choose **Copy JSON** for one record. To copy several records
 ## Settings
 
 Use the desktop sidebar or the **Menu** on a phone to open **Torrents**, **Media tasks** or **Settings**. In **Settings**, choose **System**, **Light** or **Dark** under **Appearance**. Under **Language**, choose English or Italian. The browser applies these preferences immediately and saves them for future visits.
+
+Under **Default torrent order**, select a field and direction, such as **Date added · Newest first**. The browser saves the choice for future visits to **Torrents**. Choose **qBittorrent order** to restore the original default. If saving fails, check whether the browser permits site storage. A [list with its own order](torrents.md#find-a-torrent) keeps that order when you refresh or return from details.

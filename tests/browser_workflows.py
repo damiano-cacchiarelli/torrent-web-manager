@@ -17,6 +17,7 @@ from playwright.sync_api import expect, sync_playwright
 
 from live_profile import disposable_client, fixture, free_port, until
 from browser_logs import check_logs
+from browser_sort import check_search_sort
 from browser_bulk import live_bulk, restart_bulk, selection
 from browser_recovery import (add_recovery, browser_recovery, location_browser, selection_recovery,
                               task_recovery, transfer_controls)
@@ -168,6 +169,11 @@ def live_torrents(page, base, root, client):
     link = page.get_by_role("link", name="Studio Album", exact=True)
     expect(link).to_be_visible()
     expect(page.get_by_role("heading", name="Studio Album")).to_be_visible()
+    listed = requests.get(base + "/api/torrents", params={"client_name": "Test studio"}, timeout=5).json()[0]
+    original = client.torrents_info(torrent_hashes=torrent_hash)[0]
+    assert listed["hash"] == torrent_hash
+    for key in ("added_on", "total_size"):
+        assert listed[key] == original[key] and listed[key] > 0, key
     until(lambda: not client.torrents_info(torrent_hashes=torrent_hash)[0].state.startswith("checking"))
     if client.torrents_info(torrent_hashes=torrent_hash)[0].progress != 1:
         client.torrents_recheck(torrent_hash)
@@ -470,6 +476,11 @@ def run_offline(browser_channel):
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 check(page, base)
                 page.close()
+            with browser.new_context(has_touch=True) as touch_context:
+                sort_page = touch_context.new_page()
+                sort_page.on("pageerror", lambda error: errors.append(str(error)))
+                check_search_sort(sort_page, base)
+                sort_page.close()
             with browser.new_context(has_touch=True) as touch_context:
                 status_page = touch_context.new_page()
                 status_page.on("pageerror", lambda error: errors.append(str(error)))
