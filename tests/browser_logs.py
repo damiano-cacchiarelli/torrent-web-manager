@@ -19,6 +19,8 @@ def check_logs(browser, base):
         assert response.status_code == 422
     until(lambda: requests.get(base + "/api/logs/summary", timeout=2).json()["total"] == 54)
 
+    # Keep the archive fixture independent of Settings requests to the offline torrent client.
+    page.route("**/api/torrents/categories/details?*", lambda route: route.fulfill(json=[]))
     page.goto(base + "/settings.html")
     nav = page.locator(".app-nav")
     expect(nav.get_by_role("link")).to_have_text(["Torrents", "Media tasks", "Logs", "Settings"])
