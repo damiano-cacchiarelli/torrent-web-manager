@@ -36,6 +36,10 @@ def mock_torrents(page):
 
     page.route("**/api/torrents?*", lambda route: route.fulfill(json=visible))
     page.route("**/api/torrents/*?*", detail)
+    page.route("**/api/torrents/categories?*", lambda route: route.fulfill(json=["Library"]))
+    page.route("**/api/torrents/categories/details?*", lambda route: route.fulfill(json=[
+        {"name": "Library", "count": 75, "has_subcategories": False},
+    ]))
     return visible
 
 

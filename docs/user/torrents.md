@@ -53,7 +53,12 @@ The manager handles one group per instance at a time. If the connection fails, r
 
 ## Add a torrent
 
-Choose **Add torrent**, paste a magnet link or HTTP(S) torrent URL and choose **Add**. qBittorrent fetches the URL from its own network. An accepted request can precede metadata retrieval. Use **Open torrent** when the new item is available. If the result is uncertain, choose **Check again** to refresh the list without resending the link. Clear filters and check for the torrent before using **Resubmit**. Correct rejected input in the form.
+1. Choose **Add torrent**. Paste up to 50 magnets or HTTP(S) torrent URLs, one per line. Blank lines are ignored.
+2. Use **Choose .torrent file** to include one local file up to 10 MiB. On desktop you can drop the file over the file control. The dialog shows the selected file's name and size and lets you replace or remove it.
+3. Optionally select a **Category** for all entries. The menu includes empty categories on the active instance. Manage those categories in [Settings](README.md#settings). If the list is unavailable, you can still submit with **Uncategorized**.
+4. Choose **Add** and review each result. Correct invalid or rejected inputs in the form. Use **Open torrent** to go to a confirmed or already present torrent.
+
+qBittorrent fetches URLs from its own network and downloads the content on its host using its existing settings. Acceptance can precede visibility and transfer progress. **Check again** reads the instance without resending entries. If a checked torrent with a known identity is still missing, **Resubmit** checks once more before sending that single entry. For a URL with no known identity, inspect the dashboard or qBittorrent before attempting another submission.
 
 ## Stop or remove a torrent
 

@@ -68,7 +68,7 @@ async def diagnostics(request, call_next):
         return await call_next(request)
     op = begin_request(request)
     token = current.set(op)
-    adding = path == "/api/torrents/add" and request.method == "POST"
+    adding = path in {"/api/torrents/add", "/api/torrents/add-file"} and request.method == "POST"
     try:
         if adding:
             op.emit("torrents", "add_torrent", "received")

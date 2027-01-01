@@ -13,9 +13,9 @@ class BulkSession(qbittorrentapi.Client):
         # before its request manager can replay a write. Keep explicit auth handling.
         try:
             return super()._request(*args, **kwargs)
-        except qbittorrentapi.HTTP4XXError:
-            raise
         except Exception as exc:
+            if isinstance(exc, qbittorrentapi.APIError) and not isinstance(exc, qbittorrentapi.HTTP5XXError):
+                raise
             raise qbittorrentapi.APIConnectionError("Unconfirmed client response.") from exc
 
 
@@ -79,6 +79,18 @@ class QBittorrentClient(BaseTorrentClient):
 
     def add_torrent(self, magnet_or_url, category=None, save_path=None):
         return self._call("torrents_add", urls=magnet_or_url, category=category, save_path=save_path)
+
+    def list_categories(self):
+        return sorted(self._call("torrents_categories"), key=lambda name: (name.casefold(), name))
+
+    def create_category(self, name):
+        self._call("torrents_create_category", name=name, save_path="")
+
+    def remove_category(self, name):
+        self._call("torrents_remove_categories", categories=[name])
+
+    def add_torrent_file(self, data, category=None):
+        return self._call("torrents_add", torrent_files={"upload.torrent": data}, category=category)
 
     def get_files(self, torrent_hash):
         return [TorrentFile(index=f.index, name=f.name, size=f.size, progress=f.progress)

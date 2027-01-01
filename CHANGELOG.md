@@ -4,6 +4,10 @@ This record covers the releases in the history of this branch. See [release proc
 
 ## Unreleased
 
+- Added [torrent category management in Settings](docs/user/README.md#settings), with qBittorrent-backed creation and confirmed removal.
+
+- Added [qBittorrent category selection, multiple links and local `.torrent` upload](docs/user/torrents.md#add-a-torrent) to the Add torrent dialog. Each entry has its own result.
+
 - Improved [torrent search](docs/user/torrents.md#find-a-torrent) with partial terms in any order. Sort matches by name, addition time, progress, total size or category and save a default in [Settings](docs/user/README.md#settings). Torrent responses include nullable addition time and total size.
 
 - Aligned [status filters and counts](docs/user/torrents.md#find-a-torrent) with qBittorrent. Seeding now includes queued and checking uploads. The Status menu shows 15 options with instance totals. The torrent API includes both transfer rates.

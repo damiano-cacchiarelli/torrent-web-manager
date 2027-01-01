@@ -1,6 +1,7 @@
 import ntpath
 import re
 import time
+from collections import Counter
 from collections.abc import Mapping
 from pathlib import PurePosixPath, PureWindowsPath
 from typing import Annotated, Literal
@@ -8,10 +9,13 @@ from typing import Annotated, Literal
 import qbittorrentapi
 from fastapi import APIRouter, Depends, HTTPException, Path, Request
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
+from src.api.torrent_upload import INVALID_FILE, torrent_upload
 from src.services.client_manager import get_client
 from src.services.log_events import current
 from src.services.torrent_links import torrent_link_hash
+from src.services.torrent_metainfo import torrent_file_hashes
 
 
 async def identify_operation(request: Request):
@@ -37,6 +41,74 @@ def list_torrents(client_name: str, request: Request):
     return torrents
 
 
+@router.get("/categories")
+def list_categories(client_name: str):
+    return get_client(client_name).list_categories()
+
+
+def has_subcategories(name, categories):
+    return any(other.startswith(name + "/") for other in categories)
+
+
+@router.get("/categories/details")
+def category_details(client_name: str):
+    client = get_client(client_name)
+    categories = client.list_categories()
+    counts = Counter(torrent.category for torrent in client.list_torrents()) if categories else {}
+    return [{"name": name, "count": counts.get(name, 0), "has_subcategories": has_subcategories(name, categories)}
+            for name in categories]
+
+
+class CategoryRequest(BaseModel):
+    name: str
+
+    def checked_name(self):
+        # removeCategories interprets newlines as separators between categories.
+        if not self.name.strip() or any(ord(char) < 32 or ord(char) == 127 for char in self.name):
+            raise HTTPException(422, "Enter one valid category name.")
+        return self.name
+
+
+class CategoryRemoval(CategoryRequest):
+    expected_count: int = Field(strict=True, ge=0)
+
+
+def confirm_category(client, name, *, present):
+    if (name in client.list_categories()) != present:
+        current.get().outcome = "unknown"
+        raise HTTPException(502, "Could not confirm the category change. Refresh the list before trying again.")
+    current.get().outcome = "confirmed"
+    return {"status": "ok", "outcome": "confirmed"}
+
+
+@router.post("/categories")
+def create_category(client_name: str, body: CategoryRequest):
+    name = body.checked_name().strip()
+    client = get_client(client_name, bulk=True)
+    if name in client.list_categories():
+        raise HTTPException(409, "This category already exists.")
+    try:
+        client.create_category(name)
+    except qbittorrentapi.HTTP409Error:
+        raise HTTPException(409, "qBittorrent could not create this category. Check the name.") from None
+    return confirm_category(client, name, present=True)
+
+
+@router.post("/categories/remove")
+def remove_category(client_name: str, body: CategoryRemoval):
+    name = body.checked_name()
+    client = get_client(client_name, bulk=True)
+    categories = client.list_categories()
+    if name not in categories:
+        raise HTTPException(404, "This category no longer exists.")
+    if has_subcategories(name, categories):
+        raise HTTPException(409, "Remove the subcategories first.")
+    if sum(torrent.category == name for torrent in client.list_torrents()) != body.expected_count:
+        raise HTTPException(409, "The torrent count changed. Review the category again.")
+    client.remove_category(name)
+    return confirm_category(client, name, present=False)
+
+
 @router.get("/{torrent_hash}")
 def get_torrent(torrent_hash: TorrentHash, client_name: str):
     return lookup(get_client(client_name), torrent_hash, files=True)
@@ -59,8 +131,58 @@ def add_torrent(client_name: str, magnet: str | None = None, category: str | Non
         raise HTTPException(422, "Enter a valid magnet link or HTTP(S) torrent URL.") from None
     op = current.get()
     op.emit("torrents", "add_torrent", "validated")
-    client = get_client(client_name)
+    client = get_client(client_name, bulk=True)
     duplicate = expected_hash and client.get_torrent(expected_hash, include_files=False)
+    begin_add(duplicate, expected_hash)
+    return add_response(client.add_torrent(link, category), expected_hash, "link")
+
+
+UPLOAD_BODY = {"requestBody": {"required": True, "content": {"multipart/form-data": {"schema": {
+    "type": "object", "required": ["file"], "properties": {
+        "file": {"type": "string", "format": "binary"}, "category": {"type": "string"},
+    },
+}}}}}
+
+
+def file_hashes(data):
+    try:
+        return torrent_file_hashes(data)
+    except ValueError:
+        raise HTTPException(422, INVALID_FILE) from None
+
+
+@router.post("/inspect-file", openapi_extra=UPLOAD_BODY)
+async def inspect_torrent_file(request: Request):
+    data, _ = await torrent_upload(request)
+    return {"hashes": await run_in_threadpool(file_hashes, data)}
+
+
+@router.post("/add-file", name="add_torrent", openapi_extra=UPLOAD_BODY)
+async def add_torrent_file(request: Request, client_name: str):
+    data, category = await torrent_upload(request)
+    return await run_in_threadpool(forward_torrent_file, data, category, client_name)
+
+
+def forward_torrent_file(data, category, client_name):
+    hashes = file_hashes(data)
+    op = current.get()
+    op.emit("torrents", "add_torrent", "validated")
+    client = get_client(client_name, bulk=True)
+    # qBittorrent can expose a truncated v2 ID as its primary torrent hash.
+    ids = {identity[:40] for identity in hashes}
+    duplicate = any(
+        ids.intersection(hash_value.lower()[:40] for hash_value in (
+            torrent.hash, torrent.infohash_v1, torrent.infohash_v2,
+        ) if hash_value)
+        for torrent in client.list_torrents()
+    )
+    expected_hash = hashes[0][:40]
+    begin_add(duplicate, expected_hash)
+    return add_response(client.add_torrent_file(data, category), expected_hash, "file")
+
+
+def begin_add(duplicate, expected_hash):
+    op = current.get()
     if duplicate:
         op.debug("torrents", "duplicate_found")
         op.outcome = "duplicate"
@@ -68,7 +190,10 @@ def add_torrent(client_name: str, magnet: str | None = None, category: str | Non
     op.debug("torrents", "duplicate_absent" if expected_hash else "duplicate_skipped")
     op.expected_hash = expected_hash
     op.emit("torrents", "add_torrent", "forwarding")
-    result = client.add_torrent(link, category)
+
+
+def add_response(result, expected_hash, source):
+    op = current.get()
     op.emit("client", "add_torrent", "response")
     # Web API 2.14 returns counts and qBittorrent's torrent IDs for completed adds.
     keys = ("success_count", "pending_count", "failure_count")
@@ -90,7 +215,7 @@ def add_torrent(client_name: str, magnet: str | None = None, category: str | Non
         op.debug("client", "add_no_counts")
     if result == "Fails.":
         op.outcome = "rejected"
-        raise HTTPException(409, "qBittorrent rejected this link.")
+        raise HTTPException(409, f"qBittorrent rejected this {source}.")
     if result != "Ok.":
         op.outcome = "unknown"
         raise HTTPException(502, "Unrecognized add response. Refresh the list before retrying.")

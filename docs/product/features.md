@@ -18,7 +18,9 @@ Users can also [select across pages and filters](../user/torrents.md#work-with-s
 
 ## F-03 Torrent addition
 
-Users can submit a magnet link or URL and see the outcome of the add request. [UC-03 Add a torrent](use-cases.md#uc-03-add-a-torrent)
+Users can submit several magnets and HTTP(S) URLs, one per line, and include one local `.torrent` file from the same dialog. They can apply a configured qBittorrent category and see each torrent's outcome. [UC-03 Add a torrent](use-cases.md#uc-03-add-a-torrent)
+
+Users can create and remove categories on the active qBittorrent instance from Settings.
 
 Operators can [trace submitted requests](../user/troubleshooting.md#trace-an-add-request) and distinguish client acceptance from observed presence. Optional files preserve recorded stages across restarts.
 

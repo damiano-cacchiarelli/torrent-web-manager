@@ -43,6 +43,10 @@ The [dashboard](../../src/web-ui/app/Dashboard.vue) stores filters in URL parame
 
 The dashboard uses a valid `sort` URL value first, then the browser's `torrent-web-manager.torrent-order`, then client order. The order can be `client` or a field and direction such as `added_on-desc`. The [dashboard query](../../src/web-ui/app/dashboard-query.js) preserves overrides through details, including a return to client order when the default is different. Sort the filtered copy before paging. Ties use natural name order and then the hash. Selection remains keyed by hash.
 
+The add dialog sends link requests in sequence and keeps their results in the current page. File inspection computes identity from the original metadata before the browser requests an add. Both multipart routes enforce a request and file limit and close the parsed upload on completion or error. qBittorrent receives the validated bytes under a fixed filename. Link and file additions use the same qBittorrent session settings as bulk writes to avoid transport retries after an ambiguous response.
+
+Category settings read and write the active qBittorrent instance. The manager reads back category names to verify each write and checks the direct torrent count and child names before removal. qBittorrent stores the categories and controls how an affected torrent's save location is adjusted.
+
 ## Bulk queue
 
 The [bulk routes](../../src/api/bulk.py) save a preview and freeze its membership before submission. [Storage](../../src/services/bulk_storage.py) creates versioned group and item tables in a separate SQLite file beside the task database. Unsubmitted previews expire after one hour and are purged on the next preview. Submitted history stays on disk. A group belongs to an instance name and the configured endpoint at preview time. A different endpoint pauses dispatch.

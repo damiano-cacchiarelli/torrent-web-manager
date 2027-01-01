@@ -70,7 +70,7 @@ This table mirrors explicit feature and use case assignments in the tracker. Dep
 | --- | --- | --- | --- | --- |
 | F-01 / UC-01 connection | A-02, A-03 | S02 | S01, S03, S04, S12, S15, S16, S19 | — |
 | F-02 / UC-02 dashboard | A-01, A-03 | S05 | S03, S04, S12, S16, S18, S19, S20, S23, S33, S34, S35 | — |
-| F-03 / UC-03 addition | A-01, A-03 | S06 | S01, S03, S04, S12, S16, S18, S19, S20, S32 | S23 |
+| F-03 / UC-03 addition | A-01, A-03 | S06 | S01, S03, S04, S12, S16, S18, S19, S20, S32, S36, S37, S38 | S23 |
 | F-04 / UC-04 renaming | A-01, A-03 | S08 | S01, S03, S04, S12, S16, S19, S20 | — |
 | F-05 / UC-05 reseeding | A-01, A-03 | S09 | S01, S03, S04, S12, S16, S19, S20, S22, S33 | — |
 | F-06 / UC-06 recheck | A-01, A-03 | S07 | S01, S03, S04, S12, S16, S18, S19, S20, S33 | — |
