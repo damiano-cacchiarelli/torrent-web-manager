@@ -20,6 +20,9 @@ Supply the URL-encoded `client_name` query parameter on **every** torrent route.
 | --- | --- |
 | GET /torrents | Array of torrents, including name, hash, progress fraction, raw state, normalized state group, category, transfer rates, addition time and total size. |
 | GET /torrents/categories | Sorted array of category names configured on `client_name`, including empty categories. |
+| GET /torrents/categories/details | Array in the same order with `name`, direct torrent `count`, and `has_subcategories` for each category. |
+| POST /torrents/categories | JSON `{"name":"Film"}`. Create a category on `client_name` using the default qBittorrent paths. |
+| POST /torrents/categories/remove | JSON `{"name":"Film","expected_count":2}`. Remove one category. The service checks that the category exists, has no subcategories, and still has the reviewed count. |
 | GET /torrents/{hash} | [Torrent data](../../src/clients/base_client.py) including file indexes and names, save path, management mode and available piece counts. |
 | POST /torrents/add | `magnet` accepts a magnet or HTTP(S) URL. Optional `category`. Returns acceptance and a hash from the magnet or a single added torrent ID reported by Web API 2.14, otherwise null. Prefer JSON over legacy query parameters to keep links out of URLs. |
 | POST /torrents/inspect-file | Multipart `file` part containing one local `.torrent`. Returns `{"hashes":[...]}` with the v1, v2 or hybrid info hashes. Validation only. This route does not contact qBittorrent. |
@@ -38,6 +41,8 @@ The same records expose `added_on` (positive integer Unix seconds when qBittorre
 Stop and removal return HTTP 200 with `{"status":"ok","outcome":"confirmed"}` when verified or `{"status":"pending","outcome":"pending"}` when verification is incomplete. Refresh the list before retrying.
 
 An accepted add, recheck, rename or location change includes `{"status":"ok","outcome":"accepted"}`. Read the resource again to confirm what changed. For a check, observe the active phase ending and compare piece counts. See [operation tracking](decisions/D-05.md).
+
+Category writes return `{"status":"ok","outcome":"confirmed"}` after reading back the configured names. A duplicate name, a count mismatch or a category with subcategories returns 409. A missing category returns 404. After a lost response, refresh the list before trying again.
 
 Multipart requests accept files up to 10 MiB and allow an additional 64 KiB for the multipart envelope. A request over either limit returns 413. Missing, empty or invalid metadata returns 422. An already present torrent or a confirmed rejection returns 409. The browser inspects the file before adding it so the identity remains available if the add response is lost. Subsequent result checks read the torrent list.
 

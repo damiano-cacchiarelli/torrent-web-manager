@@ -48,6 +48,34 @@ class UploadTests(unittest.TestCase):
         return self.api.post(url, params=PARAMS, data={"category": "Empty category"},
                              files={"file": (name, data, "application/octet-stream")})
 
+    def test_category_details_and_creation(self):
+        url = "/api/torrents/categories"
+        self.client.list_categories.return_value = ["Media", "Media/Film"]
+        rows = self.api.get(url + "/details", params=PARAMS).json()
+        self.assertEqual(rows, [{"name": "Media", "count": 0, "has_subcategories": True},
+                                {"name": "Media/Film", "count": 0, "has_subcategories": False}])
+        self.assertEqual(self.api.post(url, params=PARAMS, json={"name": "Media"}).status_code, 409)
+        self.client.create_category.assert_not_called()
+        self.client.list_categories.side_effect = [[], ["New"]]
+        result = self.api.post(url, params=PARAMS, json={"name": " New "})
+        self.assertEqual(result.json()["outcome"], "confirmed")
+        self.client.create_category.assert_called_once_with("New")
+
+    def test_category_removal_validates_scope_and_count(self):
+        url = "/api/torrents/categories/remove"
+        self.client.list_categories.return_value = ["Media", "Media/Film"]
+        self.client.list_torrents.return_value = [Torrent("a" * 40, "Film", 1, "pausedUP", category="Media/Film")]
+        for name, count, status in [("Media\nMedia/Film", 0, 422), ("Media", 0, 409),
+                                    ("Missing", 0, 404), ("Media/Film", 0, 409)]:
+            response = self.api.post(url, params=PARAMS, json={"name": name, "expected_count": count})
+            self.assertEqual(response.status_code, status, response.text)
+        self.client.remove_category.assert_not_called()
+        self.client.list_categories.side_effect = [["Media", "Media/Film"], ["Media"]]
+        result = self.api.post(url, params=PARAMS, json={"name": "Media/Film", "expected_count": 1})
+        self.assertEqual(result.json()["outcome"], "confirmed")
+        self.client.remove_category.assert_called_once_with("Media/Film")
+        self.client.remove.assert_not_called()
+
     def test_categories_and_inspection(self):
         self.client.list_categories.return_value = ["Empty category", "Linux"]
         response = self.api.get("/api/torrents/categories", params=PARAMS)

@@ -87,6 +87,10 @@ Use the same vertical order on desktop and phones. Place the link textarea and i
 
 Label the textarea and category selector, give the dialog an accessible title, and return focus to **Add torrent** on close. Let results show the original line number or filename until a matching torrent supplies a name. Keep names and actions within the dialog at 320 CSS pixels. **Check again** reads the torrent list, and **Open torrent** uses the dashboard's detail destination.
 
+### Torrent categories
+
+Place the category management panel in **Settings**, after **Default torrent order**. Show each name and its direct torrent count. Give the remove button an accessible name that includes the category. Explain when a category has subcategories and focus **Cancel** when the confirmation opens. On close, return focus to the opener or the category name field if the row is gone.
+
 ### Multiple selection
 
 The [original preview](previews/bulk-actions.html) and [initial approval](https://github.com/damiano-cacchiarelli/torrent-web-manager/issues/38#issuecomment-8094521814) document the workflow. The [S33 C3 revision](../planning/steps/S33-bulk-actions.md#work-history) supersedes the toolbar layout. Keep the selection toggle beside the list heading. Pair the checkmark with **Select** and the cross with **Exit selection**. Through 40rem, show only the icon, preserve the accessible label and let the count wrap below the heading. Hide the inspector, replace name links with labelled checkboxes and keep the selected hashes independent of the visible page.

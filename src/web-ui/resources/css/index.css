@@ -427,6 +427,17 @@ progress::-moz-progress-bar { background: currentColor; border-radius: 999px; }
 }
 .settings-page { max-width: 46rem; }
 .settings-page .task-panel + .task-panel { margin-block-start: 1rem; }
+.category-settings-list { list-style: none; margin: 0; padding: 0; }
+.category-settings-list li {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+    gap: 0.75rem; padding-block: 0.5rem; border-block-end: 1px solid var(--app-border);
+    overflow-wrap: anywhere;
+}
+.category-settings-remove { width: 2.75rem; padding-inline: 0; }
+.category-settings-refresh { justify-self: start; }
+.category-settings-form { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; }
+.category-settings-form .field { flex: 1 1 12rem; }
+.category-settings-form input { min-height: 2.75rem; }
 .tasks-page { max-width: 56rem; }
 
 .detail-heading {

@@ -82,6 +82,7 @@ If an outcome is uncertain, the user can check the list again without resending 
 
 - Valid magnets, HTTP(S) URLs and one valid local torrent file each add the corresponding torrent to qBittorrent.
 - The category menu includes empty categories. The first addition to a category can be found with the dashboard's Category filter.
+- Categories created from Settings appear in qBittorrent and in the add dialog. Removing one requires confirmation and leaves its torrents uncategorized. Parents with subcategories cannot be removed from Settings until their children are cleared.
 - Mixed submissions report each outcome, identify invalid lines and skip repeated entries. Correcting a rejected entry preserves additions from the first submission.
 - The server rejects malformed, empty and oversized files. Cancelling leaves qBittorrent unchanged.
 - With diagnostics enabled at INFO, an operator can trace each received add by ID. The events omit submitted links, filenames and file contents. A matching list observation confirms presence.

@@ -1,6 +1,7 @@
 import ntpath
 import re
 import time
+from collections import Counter
 from collections.abc import Mapping
 from pathlib import PurePosixPath, PureWindowsPath
 from typing import Annotated, Literal
@@ -43,6 +44,69 @@ def list_torrents(client_name: str, request: Request):
 @router.get("/categories")
 def list_categories(client_name: str):
     return get_client(client_name).list_categories()
+
+
+def has_subcategories(name, categories):
+    return any(other.startswith(name + "/") for other in categories)
+
+
+@router.get("/categories/details")
+def category_details(client_name: str):
+    client = get_client(client_name)
+    categories = client.list_categories()
+    counts = Counter(torrent.category for torrent in client.list_torrents()) if categories else {}
+    return [{"name": name, "count": counts.get(name, 0), "has_subcategories": has_subcategories(name, categories)}
+            for name in categories]
+
+
+class CategoryRequest(BaseModel):
+    name: str
+
+    def checked_name(self):
+        # removeCategories interprets newlines as separators between categories.
+        if not self.name.strip() or any(ord(char) < 32 or ord(char) == 127 for char in self.name):
+            raise HTTPException(422, "Enter one valid category name.")
+        return self.name
+
+
+class CategoryRemoval(CategoryRequest):
+    expected_count: int = Field(strict=True, ge=0)
+
+
+def confirm_category(client, name, *, present):
+    if (name in client.list_categories()) != present:
+        current.get().outcome = "unknown"
+        raise HTTPException(502, "Could not confirm the category change. Refresh the list before trying again.")
+    current.get().outcome = "confirmed"
+    return {"status": "ok", "outcome": "confirmed"}
+
+
+@router.post("/categories")
+def create_category(client_name: str, body: CategoryRequest):
+    name = body.checked_name().strip()
+    client = get_client(client_name, bulk=True)
+    if name in client.list_categories():
+        raise HTTPException(409, "This category already exists.")
+    try:
+        client.create_category(name)
+    except qbittorrentapi.HTTP409Error:
+        raise HTTPException(409, "qBittorrent could not create this category. Check the name.") from None
+    return confirm_category(client, name, present=True)
+
+
+@router.post("/categories/remove")
+def remove_category(client_name: str, body: CategoryRemoval):
+    name = body.checked_name()
+    client = get_client(client_name, bulk=True)
+    categories = client.list_categories()
+    if name not in categories:
+        raise HTTPException(404, "This category no longer exists.")
+    if has_subcategories(name, categories):
+        raise HTTPException(409, "Remove the subcategories first.")
+    if sum(torrent.category == name for torrent in client.list_torrents()) != body.expected_count:
+        raise HTTPException(409, "The torrent count changed. Review the category again.")
+    client.remove_category(name)
+    return confirm_category(client, name, present=False)
 
 
 @router.get("/{torrent_hash}")

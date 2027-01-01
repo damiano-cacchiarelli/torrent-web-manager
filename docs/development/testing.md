@@ -43,6 +43,8 @@ Run the [upload boundary tests](../../tests/test_torrent_upload.py) with the uni
 
 The [browser walkthrough](../../tests/browser_add.py) covers the vertical layout, keyboard dismissal, replacement, category propagation, partial results and read-only recovery. In the live walkthrough the manager uploads the metadata to the receiving qBittorrent profile. A second disposable profile seeds a synthetic file over loopback. Compare the receiver's category and downloaded bytes after progress reaches 100%. The walkthrough also covers the existing link workflow.
 
+The same live walkthrough creates a category in Settings, checks duplicate feedback and uses the new category in Add torrent. It cancels and then confirms removal at 320 CSS pixels, checks keyboard focus, and verifies that the category disappears while the torrent and its bytes are retained. The API tests cover child categories and a count mismatch.
+
 ## Torrent search and order
 
 The [offline sort checks](../../tests/browser_sort.py) exercise a browser default, explicit overrides, unavailable storage, partial terms, accent and separator handling, each direction across three matching pages, missing values, numeric names, ties and selected hashes. Verify the search field and both buttons at 320, 375 and 390 CSS pixels with two filters and a custom order. Check that Escape and Cancel restore focus without changing the order. The [live workflow](../../tests/browser_workflows.py) compares the addition timestamp and total size with the disposable client's torrent info.

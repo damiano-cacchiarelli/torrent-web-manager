@@ -2,6 +2,7 @@
 import { ref } from "vue";
 import { appearance, modes, setAppearance } from "./appearance.js";
 import AppHeader from "./components/AppHeader.vue";
+import CategorySettings from "./components/CategorySettings.vue";
 import { language, languages, setLanguage, t } from "./i18n.js";
 import { defaultOrder, findOrder, orderLabel, orders, saveOrder } from "./torrent-list.js";
 
@@ -58,5 +59,6 @@ function changeOrder(event) {
       </div>
       <p v-if="saveFailed" class="view-message" data-type="error" role="alert">{{ t("settings.orderError") }}</p>
     </section>
+    <CategorySettings />
   </main>
 </template>

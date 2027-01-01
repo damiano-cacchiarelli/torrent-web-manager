@@ -63,7 +63,8 @@ INSTANCE = r"[\w .()-]{1,100}"
 ClientMethod = Literal["torrents_info", "torrents_properties", "torrents_files", "torrents_add",
                        "torrents_rename_file", "torrents_rename_folder", "torrents_rename",
                        "torrents_recheck", "torrents_stop", "torrents_delete", "torrents_set_location",
-                       "getDirectoryContent", "torrents_categories"]
+                       "getDirectoryContent", "torrents_categories", "torrents_create_category",
+                       "torrents_remove_categories"]
 Metric = Literal["torrent_count", "success_count", "pending_count", "failure_count", "attempt"]
 Count = Annotated[int, Field(ge=0)]
 
@@ -74,7 +75,8 @@ class Event(BaseModel):
     severity: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
     component: Literal["service", "client", "torrents", "tasks", "archive", "api"]
     operation: Literal["startup", "shutdown", "configuration", "connect", "archive", "unknown",
-                       "list_torrents", "list_categories", "inspect_torrent_file", "get_torrent",
+                       "list_torrents", "list_categories", "category_details", "create_category",
+                       "remove_category", "inspect_torrent_file", "get_torrent",
                        "add_torrent", "recheck_torrent", "stop_torrent",
                        "remove_torrent", "rename", "location_contents", "change_location", "list_tasks",
                        "create_task", "set_completion", "edit_task", "delete_task", "ping", "version",

@@ -83,6 +83,12 @@ class QBittorrentClient(BaseTorrentClient):
     def list_categories(self):
         return sorted(self._call("torrents_categories"), key=lambda name: (name.casefold(), name))
 
+    def create_category(self, name):
+        self._call("torrents_create_category", name=name, save_path="")
+
+    def remove_category(self, name):
+        self._call("torrents_remove_categories", categories=[name])
+
     def add_torrent_file(self, data, category=None):
         return self._call("torrents_add", torrent_files={"upload.torrent": data}, category=category)
 
