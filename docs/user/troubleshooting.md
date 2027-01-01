@@ -29,7 +29,7 @@ If **Logs** is missing from the menu, check that `/api/version` reports `log_vie
 
 Enable [persistent logs](configuration.md#persistent-logs) before reproducing a problem. Look for `operation=add_torrent` and group events by `operation_id`. With the optional [read API](../development/api.md#application-logs), count `received` events for the original UTC day and instance. Then query each ID without the date filter to include later observations.
 
-- `validated` means the link passed validation. A known duplicate stops before forwarding. `forwarding` records a call attempt. A returned add response produces `response`.
+- `validated` means the link or uploaded metadata passed validation. A known duplicate stops before forwarding. `forwarding` records a call attempt. A returned add response produces `response`.
 - At `DEBUG`, check whether the duplicate lookup matched, found nothing or was skipped because the link had no known hash. Expand `add_counts` for successful, pending and failed totals as reported by qBittorrent. Older responses such as `Ok.` have no counts. Select **Related events** to see all levels for the same ID.
 - Each subsequent list read on the instance can record a numbered check for an outstanding add. A miss means the torrent was absent from that list. The first read after the one-hour window reports expiration. Reaching the tracking limit can evict an older request sooner. Neither event establishes that the add failed.
 - `accepted_pending` acknowledges submission. Only `confirmed_presence` establishes a match in a later list. The match establishes presence without proving which request created it.

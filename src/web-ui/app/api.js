@@ -10,12 +10,13 @@ function serviceError(feedback, status) {
 export async function api(path, {method = "GET", params = {}, body, signal, validate} = {}) {
   const url = new URL("/api/" + path, location.origin);
   url.search = new URLSearchParams(params);
+  const multipart = body instanceof FormData;
   let response;
   try {
     response = await fetch(url, {
       method, signal, cache: "no-store",
-      headers: body ? {"Content-Type": "application/json"} : {},
-      body: body ? JSON.stringify(body) : undefined
+      headers: body && !multipart ? {"Content-Type": "application/json"} : {},
+      body: multipart ? body : body ? JSON.stringify(body) : undefined
     });
   } catch (error) {
     if (error.name === "AbortError") throw error;

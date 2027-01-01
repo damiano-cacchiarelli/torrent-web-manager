@@ -70,19 +70,21 @@ If a refresh fails, the dashboard reports the failure and retains the time of th
 
 **Main flow**
 
-1. The user submits a magnet link or a torrent URL.
-2. The app sends the link to qBittorrent and displays the request outcome.
-3. The torrent appears on the dashboard once qBittorrent includes it in its torrent list.
+1. The user enters magnet links or HTTP(S) URLs one per line, selects one local `.torrent` file, or combines both inputs in **Add torrent**.
+2. The user can choose a category configured on the active qBittorrent instance. **Uncategorized** is the default.
+3. The app sends the entries to qBittorrent and displays each outcome. The dashboard shows torrents that have become visible on the instance.
 
 **Exception**
 
-If the result is uncertain, the user can check the list again without resending the request. If the link is invalid or the request is rejected, the app shows the error and lets the user edit and resubmit the link.
+If an outcome is uncertain, the user can check the list again without resending the request. The app retains invalid and rejected inputs for correction. If categories cannot be loaded, the user can still add torrents without a category.
 
 **Acceptance criteria**
 
-- A valid magnet link and a valid torrent URL each add the corresponding torrent to qBittorrent.
-- A rejected request displays an error.
-- With diagnostics enabled at INFO, an operator can trace each received add by ID without seeing the submitted link. Only a matching list observation confirms presence.
+- Valid magnets, HTTP(S) URLs and one valid local torrent file each add the corresponding torrent to qBittorrent.
+- The category menu includes empty categories. The first addition to a category can be found with the dashboard's Category filter.
+- Mixed submissions report each outcome, identify invalid lines and skip repeated entries. Correcting a rejected entry preserves additions from the first submission.
+- The server rejects malformed, empty and oversized files. Cancelling leaves qBittorrent unchanged.
+- With diagnostics enabled at INFO, an operator can trace each received add by ID. The events omit submitted links, filenames and file contents. A matching list observation confirms presence.
 
 ## UC-04 Rename a file or folder
 

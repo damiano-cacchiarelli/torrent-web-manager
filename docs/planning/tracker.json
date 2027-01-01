@@ -491,6 +491,48 @@
       "started_on": "2026-12-31",
       "completed_on": "2027-01-01",
       "blocking_reason": null
+    },
+    {
+      "id": "S36",
+      "title": "Design the Add torrent dialog",
+      "path": "steps/S36-add-dialog-design.md",
+      "status": "done",
+      "depends_on": ["S06", "S19"],
+      "feature_ids": ["F-03"],
+      "use_case_ids": ["UC-03"],
+      "decision_ids": ["D-07"],
+      "owner": "Codex",
+      "started_on": "2027-01-01",
+      "completed_on": "2027-01-01",
+      "blocking_reason": null
+    },
+    {
+      "id": "S37",
+      "title": "Select a category and add multiple links",
+      "path": "steps/S37-add-links.md",
+      "status": "in_progress",
+      "depends_on": ["S05", "S06", "S32", "S36"],
+      "feature_ids": ["F-03"],
+      "use_case_ids": ["UC-03"],
+      "decision_ids": ["D-02", "D-05", "D-07"],
+      "owner": "Codex",
+      "started_on": "2027-01-01",
+      "completed_on": null,
+      "blocking_reason": null
+    },
+    {
+      "id": "S38",
+      "title": "Upload a local torrent file",
+      "path": "steps/S38-torrent-file-upload.md",
+      "status": "in_progress",
+      "depends_on": ["S36", "S37"],
+      "feature_ids": ["F-03"],
+      "use_case_ids": ["UC-03"],
+      "decision_ids": ["D-02", "D-05", "D-07"],
+      "owner": "Codex",
+      "started_on": "2027-01-01",
+      "completed_on": null,
+      "blocking_reason": null
     }
   ]
 }

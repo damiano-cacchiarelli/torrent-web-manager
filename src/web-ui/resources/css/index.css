@@ -739,6 +739,29 @@ dialog, .task-panel {
 dialog { width: min(28rem, calc(100% - 2rem)); }
 dialog::backdrop { background: rgb(15 25 39 / 55%); }
 dialog h2, .change-form h3 { margin: 0; font-size: 1.125rem; }
+#add-dialog {
+    width: min(36rem, calc(100% - 2rem));
+    max-height: 92dvh;
+    overflow: auto;
+}
+body:has(#add-dialog[open]) { overflow: hidden; }
+#add-form > * { min-width: 0; }
+#add-form textarea { width: 100%; }
+#add-form select { width: 100%; }
+#add-category-status:empty { display: none; }
+.add-file { display: grid; justify-items: start; gap: 0.5rem; }
+.add-file-name { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+.add-file-name span, .add-results strong { overflow-wrap: anywhere; }
+.add-results { display: grid; gap: 0.625rem; list-style: none; margin: 0; padding: 0; }
+.add-results li {
+    display: grid;
+    gap: 0.375rem;
+    border: 1px solid var(--app-border);
+    border-radius: 0.5rem;
+    padding: 0.625rem;
+}
+.add-results li > span { font-size: 0.875rem; }
+#add-dialog .add-results .action-row { justify-content: flex-start; }
 .torrent-remove-dialog {
     box-sizing: border-box;
     max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));

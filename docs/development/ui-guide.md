@@ -81,6 +81,12 @@ Follow the [approved search and sort preview](previews/search-sort.html). Keep t
 
 Open the dialog on the selected field. Use native radio groups for field and direction. Apply commits the order. Escape and Cancel discard edits. Return focus to Sort on close. Place **Default torrent order** after **Language** in Settings. Use one localized selector for client order and all field and direction combinations. See [S35](../planning/steps/S35-search-sort.md).
 
+### Add torrent
+
+Use the same vertical order on desktop and phones. Place the link textarea and its one-per-line hint first. Put the file picker next, followed by the shared category selector, feedback, and actions. Show a selected file's name, size, and removal control next to the picker. Keep both inputs available in the same dialog.
+
+Label the textarea and category selector, give the dialog an accessible title, and return focus to **Add torrent** on close. Let results show the original line number or filename until a matching torrent supplies a name. Keep names and actions within the dialog at 320 CSS pixels. **Check again** reads the torrent list, and **Open torrent** uses the dashboard's detail destination.
+
 ### Multiple selection
 
 The [original preview](previews/bulk-actions.html) and [initial approval](https://github.com/damiano-cacchiarelli/torrent-web-manager/issues/38#issuecomment-8094521814) document the workflow. The [S33 C3 revision](../planning/steps/S33-bulk-actions.md#work-history) supersedes the toolbar layout. Keep the selection toggle beside the list heading. Pair the checkmark with **Select** and the cross with **Exit selection**. Through 40rem, show only the icon, preserve the accessible label and let the count wrap below the heading. Hide the inspector, replace name links with labelled checkboxes and keep the selected hashes independent of the visible page.

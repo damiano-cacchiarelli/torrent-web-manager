@@ -16,6 +16,7 @@ import yaml
 from playwright.sync_api import expect, sync_playwright
 
 from live_profile import disposable_client, fixture, free_port, until
+from browser_add import check_add_dialog, live_upload
 from browser_logs import check_logs
 from browser_sort import check_search_sort
 from browser_bulk import live_bulk, restart_bulk, selection
@@ -78,9 +79,11 @@ def service(root, qbt_port, password, api_port, *, logs=False):
         process.wait(timeout=10)
 
 
-def add(page, source):
+def add(page, source, category=None):
     page.get_by_role("button", name="Add torrent", exact=True).click()
     page.get_by_label("Magnet link or torrent URL").fill(source)
+    if category:
+        page.locator("#add-category").select_option(category)
     page.get_by_role("button", name="Add", exact=True).click()
 
 
@@ -201,9 +204,11 @@ def live_torrents(page, base, root, client):
         route.fulfill(status=200, content_type="text/html", body="<html>Unexpected response</html>")
 
     page.route(add_route, replace_add_response)
-    add(page, magnet)
+    client.torrents_create_category("Magnet test")
+    add(page, magnet, category="Magnet test")
     expect(page.locator("#add-feedback")).to_have_text("Torrent added to the instance.")
     assert writes == ["POST"], writes
+    assert client.torrents_info(torrent_hashes=magnet_hash)[0].category == "Magnet test"
     page.unroute(add_route, replace_add_response)
     page.get_by_role("button", name="Close", exact=True).click()
     metadata_view = requests.get(base + "/api/torrents/" + magnet_hash, params={"client_name": "Test studio"}, timeout=5)
@@ -389,6 +394,7 @@ def run(client_path, browser_channel):
         with service(root, qport, password, port) as base:
             assert requests.get(base + "/api/version", timeout=2).ok
             live_torrents(page, base, root, client)
+            live_upload(page, base, client, client_path)
             live_transfer_controls(page, base, root, client)
             location_cases(base, root, client)
             live_bulk(browser, base, root, client)
@@ -471,7 +477,7 @@ def run_offline(browser_channel):
             for page in [recovery_page, task_page, selection_page, version_page]:
                 page.on("pageerror", lambda error: errors.append(str(error)))
             for check in [check_pagination, check_language, check_appearance_and_navigation, check_mockup_alignment,
-                          add_recovery, location_browser, transfer_controls]:
+                          add_recovery, check_add_dialog, location_browser, transfer_controls]:
                 page = context.new_page()
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 check(page, base)

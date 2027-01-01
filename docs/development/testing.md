@@ -37,6 +37,12 @@ On Linux, CI uses `python -m playwright install --with-deps chromium` to install
 
 CI also builds a Linux container with a legacy YAML version and checks ping, embedded version and task storage. The image runs as UID 10001. In restrictive checkouts ensure copied application files and the mounted YAML are readable by that UID. Keep credentials in the environment. See the [release guide](releases.md) for publication.
 
+## Torrent addition
+
+Run the [upload boundary tests](../../tests/test_torrent_upload.py) with the unit suite. They cover empty categories, metadata identity, duplicates, malformed bodies, byte limits, rejection, timeout, diagnostic redaction and cleanup of spooled uploads.
+
+The [browser walkthrough](../../tests/browser_add.py) covers the vertical layout, keyboard dismissal, replacement, category propagation, partial results and read-only recovery. In the live walkthrough the manager uploads the metadata to the receiving qBittorrent profile. A second disposable profile seeds a synthetic file over loopback. Compare the receiver's category and downloaded bytes after progress reaches 100%. The walkthrough also covers the existing link workflow.
+
 ## Torrent search and order
 
 The [offline sort checks](../../tests/browser_sort.py) exercise a browser default, explicit overrides, unavailable storage, partial terms, accent and separator handling, each direction across three matching pages, missing values, numeric names, ties and selected hashes. Verify the search field and both buttons at 320, 375 and 390 CSS pixels with two filters and a custom order. Check that Escape and Cancel restore focus without changing the order. The [live workflow](../../tests/browser_workflows.py) compares the addition timestamp and total size with the disposable client's torrent info.
