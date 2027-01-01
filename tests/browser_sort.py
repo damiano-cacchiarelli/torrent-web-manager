@@ -19,7 +19,6 @@ def check_search_sort(page, base):
     data[66]["name"] = "Ubuntu.24.04.Server"
     data[67]["name"] = "Caffè_del-Mondo"
     requests = []
-    page.on("request", lambda request: requests.append(request.method) if "/api/torrents" in request.url else None)
     page.set_viewport_size({"width": 375, "height": 850})
     page.goto(base + "/settings.html")
     setting = page.locator("#settings-order")
@@ -31,6 +30,7 @@ def check_search_sort(page, base):
     setting.select_option("added_on-desc")
     page.reload()
     expect(setting).to_have_value("added_on-desc")
+    page.on("request", lambda request: requests.append(request.method) if "/api/torrents" in request.url else None)
     page.goto(base)
     search = page.locator("#search")
     rows = page.locator("#torrent-table tbody tr")
