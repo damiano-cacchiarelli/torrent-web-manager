@@ -89,7 +89,7 @@ Label the textarea and category selector, give the dialog an accessible title, a
 
 ### Torrent categories
 
-Place the category management panel in **Settings**, after **Default torrent order**. Show each name and its direct torrent count. Give the remove button an accessible name that includes the category. Explain when a category has subcategories and focus **Cancel** when the confirmation opens. On close, return focus to the opener or the category name field if the row is gone.
+Place the category management panel in **Settings**, after **Default torrent order**. Show each name and its direct torrent count. Give the remove button an accessible name that includes the category. Explain when a category has subcategories and focus **Cancel** when the confirmation opens. On close, return focus to the opener or the panel heading if the row is gone. This keeps the phone's keyboard closed until the user chooses the text field.
 
 ### Multiple selection
 

@@ -108,6 +108,46 @@ def check_add_dialog(page, base):
     print("S36–S38: vertical dialog, batch and file results, category filter, and read-only recovery", flush=True)
 
 
+def check_category_removal_focus(page, base):
+    categories = [{"name": "Temporary", "count": 0, "has_subcategories": False}]
+
+    def remove_category(route):
+        assert route.request.post_data_json == {"name": "Temporary", "expected_count": 0}
+        categories.clear()
+        route.fulfill(json={"status": "ok", "outcome": "confirmed"})
+
+    page.route("**/api/torrents/categories/details?*", lambda route: route.fulfill(json=categories))
+    page.route("**/api/torrents/categories/remove?*", remove_category)
+    page.goto(base + "/settings.html")
+    field = page.get_by_label("New category name")
+    remove = page.get_by_role("button", name="Remove category “Temporary”")
+    dialog = page.get_by_role("dialog")
+    cancel = dialog.get_by_role("button", name="Cancel")
+    expect(remove).to_be_enabled()
+    # Model touch browsers that leave focus on the input when a button is tapped.
+    remove.evaluate("button => button.addEventListener('pointerdown', event => event.preventDefault())")
+    field.fill("Draft category")
+    field.focus()
+    field.evaluate("""field => {
+        window.categoryInputFocused = false;
+        field.addEventListener('focus', () => { window.categoryInputFocused = true; });
+    }""")
+    remove.tap()
+    expect(cancel).to_be_focused()
+    cancel.tap()
+    expect(remove).to_be_focused()
+    remove.tap()
+    dialog.get_by_role("button", name="Remove category", exact=True).tap()
+    expect(dialog).to_be_hidden()
+    expect(remove).to_have_count(0)
+    expect(page.get_by_role("heading", name="Torrent categories")).to_be_focused()
+    assert not page.evaluate("window.categoryInputFocused")
+    expect(field).to_have_value("Draft category")
+    page.keyboard.press("Tab")
+    expect(field).to_be_focused()
+    print("S37: category removal preserves the draft and keeps focus out of the text field on touch", flush=True)
+
+
 def live_upload(page, base, client, client_path):
     with disposable_client(client_path) as (root, seeder, _, _):
         seed_port = free_port()
@@ -177,7 +217,7 @@ def verify_seeded_upload(page, base, client, seeder, seed_dir, seed_port):
     confirmation.get_by_role("button", name="Remove category", exact=True).click()
     expect(progress).to_contain_text("removed")
     expect(remove).to_have_count(0)
-    expect(category_input).to_be_focused()
+    expect(page.get_by_role("heading", name="Torrent categories")).to_be_focused()
     assert not client.torrents_info(torrent_hashes=torrent_hash)[0].category
     assert destination.read_bytes() == data
     page.goto(base)

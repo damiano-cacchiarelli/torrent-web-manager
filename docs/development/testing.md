@@ -45,6 +45,8 @@ The [browser walkthrough](../../tests/browser_add.py) covers the vertical layout
 
 The same live walkthrough creates a category in Settings, checks duplicate feedback and uses the new category in Add torrent. It cancels and then confirms removal at 320 CSS pixels, checks keyboard focus, and verifies that the category disappears while the torrent and its bytes are retained. The API tests cover child categories and a count mismatch.
 
+The offline touch check starts with focus in the category name field, then cancels and confirms removal. It verifies that the draft survives, the field receives no focus during removal, and the next Tab can reach the field from the panel heading.
+
 ## Torrent search and order
 
 The [offline sort checks](../../tests/browser_sort.py) exercise a browser default, explicit overrides, unavailable storage, partial terms, accent and separator handling, each direction across three matching pages, missing values, numeric names, ties and selected hashes. Verify the search field and both buttons at 320, 375 and 390 CSS pixels with two filters and a custom order. Check that Escape and Cancel restore focus without changing the order. The [live workflow](../../tests/browser_workflows.py) compares the addition timestamp and total size with the disposable client's torrent info.

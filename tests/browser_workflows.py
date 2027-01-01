@@ -16,7 +16,7 @@ import yaml
 from playwright.sync_api import expect, sync_playwright
 
 from live_profile import disposable_client, fixture, free_port, until
-from browser_add import check_add_dialog, live_upload
+from browser_add import check_add_dialog, check_category_removal_focus, live_upload
 from browser_logs import check_logs
 from browser_sort import check_search_sort
 from browser_bulk import live_bulk, restart_bulk, selection
@@ -487,6 +487,10 @@ def run_offline(browser_channel):
                 sort_page.on("pageerror", lambda error: errors.append(str(error)))
                 check_search_sort(sort_page, base)
                 sort_page.close()
+            with browser.new_context(has_touch=True, is_mobile=True, viewport={"width": 320, "height": 640}) as touch_context:
+                category_page = touch_context.new_page()
+                category_page.on("pageerror", lambda error: errors.append(str(error)))
+                check_category_removal_focus(category_page, base)
             with browser.new_context(has_touch=True) as touch_context:
                 status_page = touch_context.new_page()
                 status_page.on("pageerror", lambda error: errors.append(str(error)))

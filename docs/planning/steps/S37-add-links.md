@@ -21,6 +21,7 @@ The browser uses the existing link endpoint and keeps the submission in the curr
 - The [user guide](../../user/torrents.md#add-a-torrent), [API reference](../../development/api.md) and [coverage table](../plan.md#requirement-coverage) describe the behavior. See the [testing guide](../../development/testing.md#torrent-addition) for the disposable walkthrough.
 - 2027-01-01 — The maintainer tried the initial [PR #48](https://github.com/damiano-cacchiarelli/torrent-web-manager/pull/48) preview and requested category management. Approved the Settings design using qBittorrent as the source of categories. Implemented the panel with direct counts, a removal confirmation, a stale-count check and a guard for parent categories. The new revision requires functional acceptance.
 - The Vite build, documentation checks and 83 Python tests passed. The live browser test created a category on qBittorrent 5.1.2, assigned a downloaded torrent to it, cancelled removal with Escape at 320 CSS pixels and then confirmed removal. The torrent appeared as uncategorized and its data matched the seed bytes.
+- The maintainer reported that confirming removal on a phone opened the keyboard. The confirmation now focuses the remove button before opening and returns focus to the panel heading if the row is gone. The touch regression also covers a category name draft that already has focus.
 
 ## Next action
 

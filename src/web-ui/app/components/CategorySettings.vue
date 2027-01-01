@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from "vue";
+import { nextTick, onMounted, ref } from "vue";
 import { activeInstance, api } from "../api.js";
 import { msg, t } from "../i18n.js";
 import AppIcon from "./AppIcon.vue";
@@ -8,7 +8,7 @@ import StatusMessage from "./StatusMessage.vue";
 const instance = ref("");
 const categories = ref([]);
 const name = ref("");
-const input = ref(null);
+const heading = ref(null);
 const dialog = ref(null);
 const removal = ref(null);
 const busy = ref(true);
@@ -41,13 +41,15 @@ onMounted(refresh);
 function openRemoval(category, event) {
   if (busy.value || loadError.value || category.has_subcategories) return;
   opener = event.currentTarget;
+  // A tap can leave a text input focused. Let the native dialog record the button instead.
+  opener.focus();
   removal.value = category;
   dialog.value.showModal();
 }
 
 function restoreFocus() {
   removal.value = null;
-  (opener?.isConnected && !opener.disabled ? opener : input.value)?.focus();
+  (opener?.isConnected && !opener.disabled ? opener : heading.value)?.focus();
   opener = null;
 }
 
@@ -72,14 +74,17 @@ async function changeCategory(remove = false) {
   } finally {
     await loadCategories();
     busy.value = false;
-    if (remove) dialog.value.close();
+    if (remove) {
+      await nextTick();
+      dialog.value.close();
+    }
   }
 }
 </script>
 
 <template>
   <section class="task-panel" aria-labelledby="category-settings-heading" :aria-busy="busy">
-    <h2 id="category-settings-heading">{{ t("categorySettings.title") }}</h2>
+    <h2 id="category-settings-heading" ref="heading" tabindex="-1">{{ t("categorySettings.title") }}</h2>
     <StatusMessage v-if="loadError" :message="loadError" error />
     <button v-if="loadError" class="app-button category-settings-refresh" type="button" :disabled="busy" @click="refresh">
       {{ t("common.refresh") }}
@@ -104,7 +109,7 @@ async function changeCategory(remove = false) {
     <form class="category-settings-form" @submit.prevent="changeCategory()">
       <label class="field" for="category-name">
         {{ t("categorySettings.name") }}
-        <input id="category-name" ref="input" v-model="name" type="text" autocomplete="off" :readonly="busy">
+        <input id="category-name" v-model="name" type="text" autocomplete="off" :readonly="busy">
       </label>
       <button class="app-button app-button-primary" :disabled="busy || Boolean(loadError) || !name.trim()">
         {{ t("categorySettings.add") }}
