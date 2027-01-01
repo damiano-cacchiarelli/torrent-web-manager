@@ -17,7 +17,7 @@ Find torrents from partial words in any order and sort the complete result befor
 - [x] Combine local search, filters and stable sorting before pagination. Preserve selection and round trips through details.
 - [x] Integrate the approved controls, keyboard behavior and translations.
 - [x] Automate the issue scenarios, update the affected guides and check the [definition of done](../../development/documentation.md#definition-of-done).
-- [ ] Record functional acceptance of the tested PR revision.
+- [x] Record functional acceptance of the tested PR revision.
 
 ## Validation and completion criteria
 
@@ -33,7 +33,8 @@ Verify every issue criterion with more than 20 rows, tied and missing values, bo
 - **Decisions** — Settings uses a single native selector below Language. Keep the default local to the browser. A valid URL order wins, including explicit client order when the saved preference differs. Missing or invalid settings fall back to client order. A failed save shows an error. The dashboard sorts a filtered copy without changing the qBittorrent queue.
 - **Documentation impact** — Updated the README, [coverage](../plan.md#requirement-coverage), tracker, product requirements, use cases, user settings and torrents, UI, API, architecture, testing and Unreleased. No migration or operator configuration is needed.
 - **Local verification** — The [documented checks](../../development/testing.md) passed with Python 3.14 and Chrome. Dependency check, 76 unit tests including `tests/test_workflows.py`, Vite production build, 423 matching translation keys and parameters, both browser suites, structural checks and documentation impact reviews passed without outstanding exceptions. The live test compared both fields with the disposable client. The offline [sort scenarios](../../../tests/browser_sort.py) checked 125 fixtures, 60 matching rows, all ten directions, cancellation, focus, invalid defaults, blocked storage, selection across pages, explicit client order on reload and return, and layouts at 320, 375, 390, 640, 641, 1025 and 1440 px. Reviewed the Italian screens at 320 px. The [status check](../../../tests/browser_preferences.py) now includes Sample 001 among matches for the partial term 01.
-- **Next action** — Verify the [isolated preview](../../development/preview-environments.md) for [Draft PR #46](https://github.com/damiano-cacchiarelli/torrent-web-manager/pull/46) and obtain the maintainer's functional decision on the tested SHA. Physical phone testing remains with the maintainer.
+- **Functional acceptance** — On 2027-01-01 the maintainer reported that everything worked in the [PR #46 preview](https://github.com/damiano-cacchiarelli/torrent-web-manager/pull/46) and authorized merging into `develop`. The [publication run](https://github.com/damiano-cacchiarelli/torrent-web-manager/actions/runs/52992537308) identifies the tested tag `pr-46` as `pr-46-3dc1da0bc831` from `3dc1da0bc8310de2fa058841e5494cb44459050f`. The maintainer gave overall acceptance without specifying a device or client version.
+- **Next action** — After final review and successful checks, merge PR #46 into `develop`. Verify the integrated image before closing #40 and retiring its preview. No release is scheduled by this decision.
 
 ### Work history
 
@@ -42,3 +43,4 @@ Verify every issue criterion with more than 20 rows, tied and missing values, bo
 - 2026-12-31 — Verified that a sandboxed preview could block form submission. Apply now closes the dialog directly. Confirmed sorting by date in a frame with form submission disabled.
 - 2026-12-31 — The maintainer approved `87cac24` and requested a default order in Settings. Opened Draft PR #46 into `develop` for milestone 0.3.0.
 - 2026-12-31 — Implemented the approved design and browser preference. Verified local workflows and submitted the application revision for CI. Functional acceptance remains open.
+- 2027-01-01 — Recorded acceptance of `3dc1da0` on PR #46 and completed S35. Only this record and the tracker changed after acceptance.
